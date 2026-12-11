@@ -4,9 +4,9 @@
 
 Satisfies: design "Repo layout" and "npm scripts".
 
-- [ ] 1.1 Create the root `package.json` with workspaces `shared`, `server` and `web`, a base `tsconfig`, and `.gitignore` entries for `node_modules`, `dist` and `*.db`. Verify `npm install` (local) succeeds and a lockfile exists.
-- [ ] 1.2 Add dependencies in each workspace (Hono, @hono/node-server, better-sqlite3, zod, tsx, React, Vite, Vitest, TypeScript). Verify `node -e "new (require('better-sqlite3'))(':memory:')"` runs from `server/`; if it fails, report it before going on.
-- [ ] 1.3 Add the root scripts `dev`, `build` and `test`, and a Vite skeleton in `web/` that builds an empty page. Verify `npm run build` exits 0.
+- [x] 1.1 Create the root `package.json` with workspaces `shared`, `server` and `web`, a base `tsconfig`, and `.gitignore` entries for `node_modules`, `dist` and `*.db`. Verify `npm install` (local) succeeds and a lockfile exists.
+- [x] 1.2 Add dependencies in each workspace (Hono, @hono/node-server, better-sqlite3, zod, tsx, React, Vite, Vitest, TypeScript). Verify `node -e "new (require('better-sqlite3'))(':memory:')"` runs from `server/`; if it fails, report it before going on.
+- [x] 1.3 Add the root scripts `dev`, `build` and `test`, and a Vite skeleton in `web/` that builds an empty page. Verify `npm run build` exits 0.
 
 ## 2. Shared types and database
 
