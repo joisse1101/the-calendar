@@ -25,9 +25,9 @@ Change A must be applied first. Paths below are relative to the client folder th
 
 ## 4. Page shell
 
-- [ ] 4.1 Add the page shell with header title, the "Editing as" placeholder, the ThemeToggle and the content area. Satisfies: Page shell, Toggle on every screen. Verify with a render test that the three header parts are present and the placeholder is focusable.
-- [ ] 4.2 Add the legend with a fixed example set of categories, each shown as colour plus name, visible at desktop and phone widths. Satisfies: Legend visible on every screen size, Tap targets on touch devices. Verify with a test that every category name is rendered and no rule hides the legend at a narrow width.
-- [ ] 4.3 Add the touch rule that sets the 44 px minimum for interactive elements under the coarse-pointer query. Satisfies: Tap targets on touch devices. Verify with a test that reads the stylesheet rule and covers every interactive component.
+- [x] 4.1 Add the page shell with header title, the "Editing as" placeholder, the ThemeToggle and the content area. Satisfies: Page shell, Toggle on every screen. Verify with a render test that the three header parts are present and the placeholder is focusable.
+- [x] 4.2 Add the legend with a fixed example set of categories, each shown as colour plus name, visible at desktop and phone widths. Satisfies: Legend visible on every screen size, Tap targets on touch devices. Verify with a test that every category name is rendered and no rule hides the legend at a narrow width.
+- [x] 4.3 Add the touch rule that sets the 44 px minimum for interactive elements under the coarse-pointer query. Satisfies: Tap targets on touch devices. Verify with a test that reads the stylesheet rule and covers every interactive component.
 
 ## 5. Docs
 
