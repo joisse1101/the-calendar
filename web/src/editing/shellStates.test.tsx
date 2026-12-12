@@ -254,6 +254,8 @@ describe.each([
     expect(clash).toHaveTextContent("deleted");
     expect(within(form).queryByRole("button", { name: "Reload their version" })).toBeNull();
     expect(within(form).getByRole("textbox", { name: "Title" })).toHaveValue("My draft");
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(form).getByRole("button", { name: "Delete" })).toBeDisabled();
 
     await userEvent.click(within(form).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Edit event" })).toBeNull();
