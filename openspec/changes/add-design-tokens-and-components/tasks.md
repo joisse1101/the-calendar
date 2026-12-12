@@ -37,4 +37,4 @@ Change A must be applied first. Paths below are relative to the client folder th
 
 ## 6. Final check
 
-- [ ] 6.1 Run the whole client test suite with Vitest, including the contrast test, and verify every command exits with code 0.
+- [x] 6.1 Run the whole client test suite with Vitest, including the contrast test, and verify every command exits with code 0.
