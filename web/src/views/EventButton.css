@@ -1,19 +1,21 @@
 .event-button {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
   font-family: var(--font-family-body);
-  font-size: var(--font-sm);
   color: var(--text-main);
   background: none;
   border: none;
+  border-radius: var(--radius-md);
   padding: 0;
   cursor: pointer;
   text-align: left;
 }
 
-.event-button__time {
-  color: var(--text-muted);
+.event-button:hover .event-chip {
+  box-shadow: var(--shadow-glow-md);
+  outline: thin solid var(--dot);
 }
 
 .event-button:focus-visible {

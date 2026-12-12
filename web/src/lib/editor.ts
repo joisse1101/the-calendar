@@ -1,5 +1,6 @@
-import { DEFAULT_EDITOR, EDITOR_MAX_LENGTH } from "@calendar/shared";
+import { EDITOR_MAX_LENGTH } from "@calendar/shared";
 import { safeLocalStorage } from "../theme/theme";
+import { DEFAULT_PERSON } from "./people";
 
 export const EDITOR_NAME_KEY = "calendar-editor-name";
 
@@ -29,11 +30,11 @@ export function isEditorNameTooLong(raw: string): boolean {
 
 /**
  * Name sent as `editor` on every write: the stored name, else the in-memory name,
- * else the fallback "Someone". Never throws.
+ * else the default person. Never throws.
  */
 export function getEditorName(): string {
   const name = readStored(safeLocalStorage()) ?? memoryName;
-  return name ? name : DEFAULT_EDITOR;
+  return name ? name : DEFAULT_PERSON;
 }
 
 /**

@@ -78,7 +78,7 @@ describe("phone Calendar tab", () => {
     renderPhone();
     await screen.findByRole("group", { name: "Days of the week" });
     const legend = screen.getByRole("list", { name: "Event categories" });
-    for (const name of ["Meeting", "Task", "Holiday", "Personal"]) {
+    for (const name of ["Work", "Social", "Home", "Travel", "Other"]) {
       expect(within(legend).getByText(name)).toBeVisible();
     }
   });

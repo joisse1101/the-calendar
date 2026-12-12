@@ -51,6 +51,37 @@ describe("ViewSelector", () => {
     expect(screen.getByRole("radio", { name: "Week" })).toHaveAttribute("tabindex", "-1");
   });
 
+  test("takes its own options, names the group and can show the label", async () => {
+    const onChange = vi.fn();
+    render(
+      <ViewSelector
+        label="Category"
+        showLabel
+        options={[
+          { value: "work", label: "Work" },
+          { value: "home", label: "Home" },
+        ]}
+        value="work"
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Category" })).toBeInTheDocument();
+    expect(screen.getByText("Category")).toBeVisible();
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Work", "Home"]);
+    await userEvent.click(screen.getByRole("radio", { name: "Home" }));
+    expect(onChange).toHaveBeenCalledWith("home");
+  });
+
+  test("keeps the first option reachable when the value is not among the options", () => {
+    render(<ViewSelector options={[{ value: "work", label: "Work" }]} value="meeting" onChange={() => {}} />);
+    expect(screen.getByRole("radio", { name: "Work" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("radio", { name: "Work" })).not.toBeChecked();
+  });
+
+  test("wraps the options below 640 px", () => {
+    expect(readComponentCss("ViewSelector")).toMatch(/@media \(max-width: 639px\) \{\s*\.view-selector__options \{\s*flex-wrap: wrap;/);
+  });
+
   test("has a 44 px target rule under the coarse pointer", () => {
     expect(hasCoarseTarget(readComponentCss("ViewSelector"), ".view-selector__option")).toBe(true);
   });

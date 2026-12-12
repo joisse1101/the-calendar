@@ -43,7 +43,7 @@ describe("CalendarApp", () => {
 
     expect(await screen.findByText("Lunch with carol")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(server.writes()).toEqual([{ action: "added", eventId: 2, editor: "Someone" }]);
+    expect(server.writes()).toEqual([{ action: "added", eventId: 2, editor: "Alice Doe" }]);
   });
 
   test("the toolbar New event button opens the form on the shown date", async () => {
@@ -67,7 +67,7 @@ describe("CalendarApp", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     const [stored] = server.events();
     expect(stored).toMatchObject({ title: "Retro", version: 2, end: at(4, 11) });
-    expect(server.writes()).toEqual([{ action: "edited", eventId: 1, editor: "Someone" }]);
+    expect(server.writes()).toEqual([{ action: "edited", eventId: 1, editor: "Alice Doe" }]);
   });
 
   test("a failed save keeps the form open and the view unchanged", async () => {
@@ -105,7 +105,7 @@ describe("CalendarApp deletion", () => {
     await waitFor(() => expect(screen.queryByText("Standup")).toBeNull());
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(server.events()).toEqual([]);
-    expect(server.writes()).toEqual([{ action: "removed", eventId: 1, editor: "Someone" }]);
+    expect(server.writes()).toEqual([{ action: "removed", eventId: 1, editor: "Alice Doe" }]);
   });
 
   test("while the request is in flight the actions are disabled and a second click sends nothing", async () => {
@@ -189,7 +189,7 @@ describe("CalendarApp recent changes", () => {
 
     const panel = await screen.findByRole("list", { name: "Recent changes" });
     const items = within(panel).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("Someone added Lunch <b>x</b>");
+    expect(items[0]).toHaveTextContent("Alice Doe added Lunch <b>x</b>");
     expect(panel.querySelector("b")).toBeNull();
   });
 
@@ -206,8 +206,8 @@ describe("CalendarApp recent changes", () => {
 
     await waitFor(() => {
       const items = within(screen.getByRole("list", { name: "Recent changes" })).getAllByRole("listitem");
-      expect(items[0]).toHaveTextContent("Someone removed Standup");
-      expect(items[1]).toHaveTextContent("Someone edited Standup");
+      expect(items[0]).toHaveTextContent("Alice Doe removed Standup");
+      expect(items[1]).toHaveTextContent("Alice Doe edited Standup");
     });
   });
 
@@ -227,8 +227,8 @@ describe("CalendarApp recent changes", () => {
     await screen.findByRole("list", { name: "Recent changes" });
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
     const dialog = screen.getByRole("dialog", { name: "Edit event" });
-    expect(within(dialog).getByText("bob")).toHaveClass("editor-badge");
-    expect(within(dialog).queryByText("alice")).toBeNull();
+    expect(within(dialog).getByRole("img", { name: "bob" })).toHaveClass("editor-badge");
+    expect(within(dialog).queryByRole("img", { name: "alice" })).toBeNull();
   });
 
   test("the board lists entries from the panel and Back to calendar returns", async () => {
@@ -243,7 +243,7 @@ describe("CalendarApp recent changes", () => {
     await userEvent.click(screen.getByRole("button", { name: "See what changed" }));
     const board = screen.getByRole("region", { name: "What changed" });
     const all = await within(board).findByRole("list", { name: "All changes" });
-    expect(within(all).getAllByRole("listitem")[0]).toHaveTextContent("Someone added Picnic");
+    expect(within(all).getAllByRole("listitem")[0]).toHaveTextContent("Alice Doe added Picnic");
     expect(screen.queryByRole("button", { name: "Add event" })).toBeNull();
 
     await userEvent.click(within(board).getByRole("button", { name: "Back to calendar" }));

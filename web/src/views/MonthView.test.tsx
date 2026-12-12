@@ -9,7 +9,7 @@ const MARCH_4 = new Date(2030, 2, 4);
 function setup() {
   const onSelectDate = vi.fn();
   const onSelectEvent = vi.fn();
-  const events = [mockEvent("Standup with alice", MARCH_4, 9), mockEvent("Review with bob", new Date(2030, 2, 6), 14, "ritual")];
+  const events = [mockEvent("Standup with alice", MARCH_4, 9, "work"), mockEvent("Review with bob", new Date(2030, 2, 6), 14, "ritual")];
   render(<MonthView events={events} date={MARCH_4} onSelectDate={onSelectDate} onSelectEvent={onSelectEvent} />);
   return { onSelectDate, onSelectEvent, events };
 }
@@ -29,10 +29,10 @@ describe("MonthView", () => {
     setup();
     const cell = screen.getByRole("gridcell", { name: "Monday, March 4, 2030" });
     expect(within(cell).getByText("Standup with alice")).toBeInTheDocument();
-    expect(within(cell).getByText("Meeting")).toBeInTheDocument();
+    expect(within(cell).getByRole("button", { name: "09:00 Standup with alice, Work" })).toBeInTheDocument();
     const other = screen.getByRole("gridcell", { name: "Wednesday, March 6, 2030" });
     expect(within(other).getByText("Review with bob")).toBeInTheDocument();
-    expect(within(other).getByText("ritual")).toBeInTheDocument();
+    expect(within(other).getByRole("button", { name: "14:00 Review with bob, ritual" })).toBeInTheDocument();
     expect(within(cell).queryByText("Review with bob")).toBeNull();
   });
 

@@ -69,42 +69,46 @@ h1 {
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-2) var(--space-5);
   margin: 0;
   padding: var(--space-3) var(--space-4);
   list-style: none;
   border-top: thin solid var(--border-subtle);
-  font-size: var(--font-sm);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 
 .legend__item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--gap-tight);
 }
 
 .legend__swatch {
   display: inline-block;
-  width: var(--space-4);
-  height: var(--space-4);
-  border: thin solid var(--border-color);
-  border-radius: var(--radius-md);
+  width: var(--chip-dot);
+  height: var(--chip-dot);
+  border-radius: 50%;
 }
 
-.legend__swatch--meeting {
+.legend__swatch--work {
   background: var(--event-work);
 }
 
-.legend__swatch--task {
+.legend__swatch--social {
+  background: var(--event-social);
+}
+
+.legend__swatch--home {
   background: var(--event-home);
 }
 
-.legend__swatch--holiday {
+.legend__swatch--travel {
   background: var(--event-travel);
 }
 
-.legend__swatch--personal {
-  background: var(--event-social);
+.legend__swatch--other {
+  background: var(--event-other);
 }
 
 /* Phone: keep the fixed tab bar from covering the foot of the page. */

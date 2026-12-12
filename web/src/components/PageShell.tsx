@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useViewport } from "../hooks/useViewport";
 import { CATEGORIES } from "./categories";
 import { ThemeToggle } from "./ThemeToggle";
 import "./PageShell.css";
@@ -10,7 +11,12 @@ export interface PageShellProps {
   children?: ReactNode;
 }
 
-export function Legend() {
+export interface LegendProps {
+  /** Also explains the ring on an editor badge. */
+  ringNote?: boolean;
+}
+
+export function Legend({ ringNote = false }: LegendProps) {
   return (
     <ul className="legend" aria-label="Event categories">
       {CATEGORIES.map((category) => (
@@ -19,11 +25,13 @@ export function Legend() {
           <span className="legend__name">{category.label}</span>
         </li>
       ))}
+      {ringNote && <li className="legend__item">Ring on a badge: who last changed it</li>}
     </ul>
   );
 }
 
 export function PageShell({ title, editingAs, children }: PageShellProps) {
+  const isPhone = useViewport() === "phone";
   return (
     <div className="page-shell">
       <header className="page-shell__header">
@@ -32,7 +40,7 @@ export function PageShell({ title, editingAs, children }: PageShellProps) {
         <ThemeToggle />
       </header>
       <main className="page-shell__content">{children}</main>
-      <Legend />
+      <Legend ringNote={!isPhone} />
     </div>
   );
 }

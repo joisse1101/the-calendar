@@ -1,4 +1,4 @@
-import { DEFAULT_EDITOR, EDITOR_MAX_LENGTH } from "@calendar/shared";
+import { EDITOR_MAX_LENGTH } from "@calendar/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEvent, deleteEvent, updateEvent } from "../api/client";
 import { createMockServer, type MockServer } from "../api/mockServer";
@@ -27,8 +27,8 @@ afterEach(() => {
 });
 
 describe("editor name store", () => {
-  it("returns the fallback name when none was chosen", () => {
-    expect(editor.getEditorName()).toBe(DEFAULT_EDITOR);
+  it("returns Alice Doe when no name was chosen", () => {
+    expect(editor.getEditorName()).toBe("Alice Doe");
   });
 
   it("keeps the trimmed name after a reload", async () => {
@@ -63,7 +63,7 @@ describe("editor name store", () => {
 
   it("rejects a name over the limit and accepts one at the limit", () => {
     expect(editor.setEditorName("a".repeat(EDITOR_MAX_LENGTH + 1))).toBe(false);
-    expect(editor.getEditorName()).toBe(DEFAULT_EDITOR);
+    expect(editor.getEditorName()).toBe("Alice Doe");
 
     expect(editor.setEditorName("a".repeat(EDITOR_MAX_LENGTH))).toBe(true);
     expect(editor.getEditorName()).toHaveLength(EDITOR_MAX_LENGTH);
@@ -106,11 +106,11 @@ describe("editor name on writes", () => {
     expect(fetchStub.mock.calls.map(([, init]) => init?.method)).toEqual(["POST", "PUT", "DELETE"]);
   });
 
-  it("sends the fallback name on all three writes when none was chosen", async () => {
+  it("sends Alice Doe on all three writes when none was chosen", async () => {
     const created = await createEvent(fields);
     const updated = await updateEvent(created.id, { ...fields, version: created.version });
     await deleteEvent(created.id, updated.version);
 
-    expect(server.writes().map((write) => write.editor)).toEqual([DEFAULT_EDITOR, DEFAULT_EDITOR, DEFAULT_EDITOR]);
+    expect(server.writes().map((write) => write.editor)).toEqual(["Alice Doe", "Alice Doe", "Alice Doe"]);
   });
 });

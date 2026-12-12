@@ -60,7 +60,8 @@ describe("EventForm layout and fields", () => {
     expect(titleInput()).toHaveValue("");
     expect(screen.getByLabelText("Start")).toHaveValue("2030-03-06T09:00");
     expect(endInput()).toHaveValue("2030-03-06T10:00");
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("meeting");
+    expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("other");
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Work", "Social", "Home", "Travel", "Other"]);
     expect(screen.getByRole("checkbox", { name: "All day" })).not.toBeChecked();
   });
 

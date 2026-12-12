@@ -44,7 +44,7 @@ function valuesForNewEvent(date: Date): FormValues {
   const end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), DEFAULT_START_HOUR + DEFAULT_DURATION_HOURS);
   return {
     title: "",
-    category: CATEGORIES[0].id,
+    category: "other",
     start: isoToLocalInput(start.toISOString()),
     end: isoToLocalInput(end.toISOString()),
     allDay: false,
@@ -189,7 +189,7 @@ export function EventForm(props: EventFormProps) {
   }
 
   const isDeleted = failure?.kind === "deleted";
-  const knownCategory =CATEGORIES.some((category) => category.id === values.category);
+  const knownCategory = CATEGORIES.some((category) => category.id === values.category);
 
   const heading = base ? "Edit event" : "New event";
   const body = (

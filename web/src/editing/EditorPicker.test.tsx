@@ -1,8 +1,8 @@
-import { DEFAULT_EDITOR } from "@calendar/shared";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { getEditorName, resetEditorNameMemory } from "../lib/editor";
+import { DEFAULT_PERSON } from "../lib/people";
 import { EditorPicker } from "./EditorPicker";
 
 beforeEach(() => {
@@ -15,10 +15,10 @@ function toggle() {
 }
 
 describe("EditorPicker", () => {
-  test("shows the closed control with the fallback name and no menu", () => {
+  test("shows the closed control with the default name and no menu", () => {
     render(<EditorPicker />);
 
-    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_EDITOR}`);
+    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_PERSON}`);
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -60,9 +60,9 @@ describe("EditorPicker", () => {
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_EDITOR}`);
+    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_PERSON}`);
     expect(document.activeElement).toBe(toggle());
-    expect(getEditorName()).toBe(DEFAULT_EDITOR);
+    expect(getEditorName()).toBe(DEFAULT_PERSON);
   });
 
   test("the Close button closes the menu without changing the name", async () => {
@@ -73,7 +73,7 @@ describe("EditorPicker", () => {
     await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_EDITOR}`);
+    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_PERSON}`);
   });
 
   test("a click outside closes the menu", async () => {
@@ -103,7 +103,7 @@ describe("EditorPicker", () => {
 
     expect(screen.getByRole("alert").textContent).toBe("Use at most 60 characters.");
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(getEditorName()).toBe(DEFAULT_EDITOR);
+    expect(getEditorName()).toBe(DEFAULT_PERSON);
   });
 
   test("an empty name shows an error and stores nothing", async () => {
@@ -115,7 +115,7 @@ describe("EditorPicker", () => {
     await user.click(screen.getByRole("button", { name: "Use this name" }));
 
     expect(screen.getByRole("alert").textContent).toBe("Enter a name.");
-    expect(getEditorName()).toBe(DEFAULT_EDITOR);
+    expect(getEditorName()).toBe(DEFAULT_PERSON);
   });
 
   test("a new mount shows the remembered name (reload)", async () => {

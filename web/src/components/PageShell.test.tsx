@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { CATEGORIES } from "./categories";
 import { readComponentCss } from "./cssRules";
 import { PageShell } from "./PageShell";
+import { setViewportWidth } from "../test/mockViewport";
 
 describe("PageShell", () => {
   test("shows the title, the editingAs slot and the theme toggle in the header", () => {
@@ -29,9 +30,6 @@ describe("PageShell", () => {
 });
 
 describe("Legend", () => {
-  /** The design event colour each of the current category ids borrows. */
-  const COLOURS = { meeting: "work", task: "home", holiday: "travel", personal: "social" } as const;
-
   test("lists every category name inside the shell", () => {
     render(<PageShell title="Calendar" />);
     const legend = screen.getByRole("list", { name: "Event categories" });
@@ -50,11 +48,24 @@ describe("Legend", () => {
     }
   });
 
-  test("colours each swatch from its category token", () => {
+  test("shows a coloured dot per category from its token", () => {
+    render(<PageShell title="Calendar" />);
+    const legend = screen.getByRole("list", { name: "Event categories" });
     const css = readComponentCss("PageShell");
     for (const category of CATEGORIES) {
-      expect(css).toContain(`.legend__swatch--${category.id}`);
-      expect(css).toContain(`var(--event-${COLOURS[category.id]})`);
+      expect(legend.querySelector(`.legend__swatch--${category.id}`)).toHaveAttribute("aria-hidden", "true");
+      expect(css).toContain(`var(--event-${category.id})`);
     }
+  });
+
+  test("explains the badge ring on the calendar", () => {
+    render(<PageShell title="Calendar" />);
+    expect(screen.getByText("Ring on a badge: who last changed it")).toBeTruthy();
+  });
+
+  test("leaves the ring note out at phone width", () => {
+    setViewportWidth(390);
+    render(<PageShell title="Calendar" />);
+    expect(screen.queryByText(/Ring on a badge/)).toBeNull();
   });
 });

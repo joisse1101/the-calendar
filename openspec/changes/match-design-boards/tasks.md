@@ -9,10 +9,10 @@
 
 ## 2. Shared pieces
 
-- [ ] 2.1 Categories Work, Social, Home, Travel, Other (older ids show as Other with their text); `EventChip` as one line with dot, optional time and title on a tint, with the category in its accessible name; legend with dots and, on the calendar, "Ring on a badge: who last changed it". Verify with chip, legend and form tests and the contrast test.
-- [ ] 2.2 People list with colour slots and default "Alice Doe" in `web/src/lib/`; `EditorBadge` with initials, ring and sizes. Verify with editor and badge tests.
-- [ ] 2.3 `Switch` as a track and thumb with a small size (no large checkbox), and `ViewSelector` as a segmented row that takes its options. Verify with their tests and the touch-target test.
-- [ ] 2.4 Docs task: modified CLAUDE.md (the category list is fixed, the current state no longer says views are missing). Verify: python scripts/check_docs.py passes.
+- [x] 2.1 Categories Work, Social, Home, Travel, Other (older ids show as Other with their text); `EventChip` as one line with dot, optional time and title on a tint, with the category in its accessible name; legend with dots and, on the calendar, "Ring on a badge: who last changed it". Verify with chip, legend and form tests and the contrast test.
+- [x] 2.2 People list with colour slots and default "Alice Doe" in `web/src/lib/`; `EditorBadge` with initials, ring and sizes. Verify with editor and badge tests.
+- [x] 2.3 `Switch` as a track and thumb with a small size (no large checkbox), and `ViewSelector` as a segmented row that takes its options. Verify with their tests and the touch-target test.
+- [x] 2.4 Docs task: modified CLAUDE.md (the category list is fixed, the current state no longer says views are missing). Verify: python scripts/check_docs.py passes.
 
 ## 3. Desktop and tablet page
 

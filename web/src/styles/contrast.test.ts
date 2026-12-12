@@ -131,6 +131,10 @@ describe("contrast", () => {
         const background = blend(resolve(tokens[theme], tint), resolve(tokens[theme], base));
         expect(ratio(resolve(tokens[theme], "--text-main"), background)).toBeGreaterThanOrEqual(4.5);
       });
+      test(`chip time on ${tint} over ${base} >= 4.5:1 (${theme})`, () => {
+        const background = blend(resolve(tokens[theme], tint), resolve(tokens[theme], base));
+        expect(ratio(resolve(tokens[theme], "--text-muted"), background)).toBeGreaterThanOrEqual(4.5);
+      });
     }
     for (const pair of largePairs) {
       test(`large text and icons ${pair[0]} on ${pair[1]} >= 3:1 (${theme})`, () => check(theme, pair, 3));
