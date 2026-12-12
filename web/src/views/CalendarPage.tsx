@@ -79,6 +79,9 @@ export function CalendarPage({
           Next {period}
         </Button>
         <h2 className="calendar-page__period">{periodLabel(view, date)}</h2>
+        <Button className="calendar-page__nav" onClick={() => onAddEvent(date)}>
+          New event
+        </Button>
       </div>
       {status === "loading" && (
         <p role="status" className="calendar-page__status">

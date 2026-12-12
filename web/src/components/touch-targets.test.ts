@@ -12,6 +12,7 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["../views/WeekView", ".week-view__date"],
   ["../views/EventButton", ".event-button"],
   ["../views/CalendarPage", ".calendar-page__nav"],
+  ["../editing/EventForm", ".event-form__input"],
 ];
 
 describe("tap targets on touch devices", () => {

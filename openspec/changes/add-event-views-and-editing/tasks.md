@@ -17,9 +17,9 @@
 
 ## 3. Event form
 
-- [ ] 3.1 Build the form for new and edit with the A schema fields and validation (required fields, end not before start), and verify the test shows no request on invalid input and a message beside the field.
-- [ ] 3.2 Connect create and edit saves with the version number and the editor name, and verify the test shows the new event in the view after create and updated values after edit.
-- [ ] 3.3 Handle 409, 429 and other failures by keeping the form input and showing a message, and verify the test drives each status from the mock server.
+- [x] 3.1 Build the form for new and edit with the A schema fields and validation (required fields, end not before start), and verify the test shows no request on invalid input and a message beside the field.
+- [x] 3.2 Connect create and edit saves with the version number and the editor name, and verify the test shows the new event in the view after create and updated values after edit.
+- [x] 3.3 Handle 409, 429 and other failures by keeping the form input and showing a message, and verify the test drives each status from the mock server.
 
 ## 4. Event deletion
 

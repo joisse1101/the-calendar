@@ -26,6 +26,7 @@ const textPairs: Array<[string, string]> = [
   ["--color-text-muted", "--color-surface-raised"],
   ["--color-accent-text", "--color-accent"],
   ["--color-danger-text", "--color-danger"],
+  ["--color-danger", "--color-surface-raised"],
   ["--color-cat-meeting-text", "--color-cat-meeting-bg"],
   ["--color-cat-task-text", "--color-cat-task-bg"],
   ["--color-cat-holiday-text", "--color-cat-holiday-bg"],
