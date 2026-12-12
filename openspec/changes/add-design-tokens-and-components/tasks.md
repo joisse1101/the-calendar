@@ -4,10 +4,10 @@ Change A must be applied first. Paths below are relative to the client folder th
 
 ## 1. Test setup and design tokens
 
-- [ ] 1.1 Add testing-library packages and the jsdom test environment to the client dev dependencies, installed inside the project only, and verify a trivial component test runs under Vitest.
-- [ ] 1.2 Create the token stylesheet with placeholder values under final role names, light values at the root and dark values under the dark theme attribute, plus size, type, radius, focus and 44 px target tokens. Satisfies: One shared token stylesheet, Light and dark token sets, Exported design values replace placeholders. Verify with a test that both themes define the same colour names.
-- [ ] 1.3 Add the contrast test over the list of text and background token pairs, and the focus ring pairs at 3:1, in both themes. Satisfies: Text contrast, Visible focus indicator. Verify the test passes, then fails when a pair value is temporarily lowered.
-- [ ] 1.4 Add a style check test that component and shell style files contain no literal colour or size. Satisfies: One shared token stylesheet. Verify it passes on the stylesheets and fails on a sample file with a literal colour.
+- [x] 1.1 Add testing-library packages and the jsdom test environment to the client dev dependencies, installed inside the project only, and verify a trivial component test runs under Vitest.
+- [x] 1.2 Create the token stylesheet with placeholder values under final role names, light values at the root and dark values under the dark theme attribute, plus size, type, radius, focus and 44 px target tokens. Satisfies: One shared token stylesheet, Light and dark token sets, Exported design values replace placeholders. Verify with a test that both themes define the same colour names.
+- [x] 1.3 Add the contrast test over the list of text and background token pairs, and the focus ring pairs at 3:1, in both themes. Satisfies: Text contrast, Visible focus indicator. Verify the test passes, then fails when a pair value is temporarily lowered.
+- [x] 1.4 Add a style check test that component and shell style files contain no literal colour or size. Satisfies: One shared token stylesheet. Verify it passes on the stylesheets and fails on a sample file with a literal colour.
 
 ## 2. Theme toggle
 

@@ -1,0 +1,73 @@
+/*
+ * Design tokens. Placeholder values until the design system token export lands;
+ * swapping in the exported values touches this file only. This is the only file
+ * that may hold a literal colour or size. Names are by role and are final.
+ */
+
+:root {
+  /* Colour, light theme */
+  --color-text: #1a1a1a;
+  --color-text-muted: #595959;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f5f5f5;
+  --color-border: #8a8a8a;
+  --color-accent: #1d4ed8;
+  --color-accent-text: #ffffff;
+  --color-focus: #1d4ed8;
+  --color-danger: #b91c1c;
+  --color-danger-text: #ffffff;
+
+  /* Event categories, light theme */
+  --color-cat-meeting-bg: #dbeafe;
+  --color-cat-meeting-text: #1e3a8a;
+  --color-cat-task-bg: #dcfce7;
+  --color-cat-task-text: #14532d;
+  --color-cat-holiday-bg: #fee2e2;
+  --color-cat-holiday-text: #7f1d1d;
+  --color-cat-personal-bg: #f3e8ff;
+  --color-cat-personal-text: #581c87;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Type */
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+
+  /* Shape and focus */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --focus-ring-width: 3px;
+
+  /* Minimum touch target, applied by components under the coarse-pointer media query */
+  --target-min: 44px;
+}
+
+:root[data-theme="dark"] {
+  --color-text: #f2f2f2;
+  --color-text-muted: #b3b3b3;
+  --color-surface: #121212;
+  --color-surface-raised: #1e1e1e;
+  --color-border: #7a7a7a;
+  --color-accent: #93c5fd;
+  --color-accent-text: #0b1220;
+  --color-focus: #93c5fd;
+  --color-danger: #f87171;
+  --color-danger-text: #1a0505;
+
+  --color-cat-meeting-bg: #1e3a8a;
+  --color-cat-meeting-text: #dbeafe;
+  --color-cat-task-bg: #14532d;
+  --color-cat-task-text: #dcfce7;
+  --color-cat-holiday-bg: #7f1d1d;
+  --color-cat-holiday-text: #fee2e2;
+  --color-cat-personal-bg: #581c87;
+  --color-cat-personal-text: #f3e8ff;
+}
