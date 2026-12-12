@@ -39,3 +39,13 @@ The source is the design canvas "Calendar" (boards for desktop, tablet, phone, s
 - [The restyle touches most tests] → change a test only where the wording or structure it checks changed, and keep the behaviour it checks.
 - [Offline writes can now be attempted] → the form and dialog stay open with everything typed.
 - [Two-letter badges on small screens] → the badge has the full name as its accessible name.
+
+## Design review result
+
+The final `ui-reviewer` run found no blocking difference. Left as they are:
+
+- Spacing of 2 to 18 px: week column header and event rows, day box height, legend gaps, the "Editing as" button and strip, the phone "Today" button and day-list rows.
+- With a mouse the confirm dialog buttons are 37 px tall (board 44); on touch they are 44. Its title is 17.5 px at 600 (board 16.8 at 700).
+- An empty title also gives the field a red border, and the form focuses the title when it opens, both for accessibility.
+- "Your earlier text" after a reload is on no board; the spec asks for it.
+- Offline with nothing read, the Recent changes panel is empty below its intro; no board draws this.
