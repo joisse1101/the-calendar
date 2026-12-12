@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEvent, deleteEvent, listEvents, updateEvent } from "./client";
+import { createEvent, deleteEvent, listChangeLog, listEvents, updateEvent } from "./client";
 import { ApiError } from "./errors";
 import { createMockServer, type MockServer } from "./mockServer";
 
@@ -90,5 +90,22 @@ describe("api client", () => {
 
     expect(error.status).toBe(500);
     expect(error.code).toBe("internal");
+  });
+
+  it("listChangeLog returns entries newest first and passes the limit", async () => {
+    await createEvent(fields);
+    await createEvent({ ...fields, title: "Later" });
+
+    const entries = await listChangeLog(1);
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ action: "added", eventTitle: "Later" });
+    expect(await listChangeLog()).toHaveLength(2);
+  });
+
+  it("listChangeLog throws an ApiError on failure", async () => {
+    server.failNext(500);
+
+    await expect(listChangeLog()).rejects.toBeInstanceOf(ApiError);
   });
 });

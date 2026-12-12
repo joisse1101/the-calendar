@@ -3,6 +3,7 @@ import {
   eventInputSchema,
   eventUpdateSchema,
   type CalendarEvent,
+  type ChangeLogEntry,
   type ErrorCode,
 } from "@calendar/shared";
 
@@ -26,6 +27,8 @@ export interface MockServer {
   seed: (event: SeedEvent) => CalendarEvent;
   /** Every create, edit and delete the server accepted, in order. */
   writes: () => MockWrite[];
+  /** Copy of the change log, newest first, as GET /api/change-log returns it. */
+  changeLog: () => ChangeLogEntry[];
   /** Number of requests received, including failed ones. */
   requestCount: () => number;
   /** The next request answers `status` (default 500), or fails like a network error. */
@@ -80,6 +83,7 @@ async function readBody(init: RequestInit | undefined): Promise<unknown> {
 export function createMockServer(initial: SeedEvent[] = []): MockServer {
   const store = new Map<number, CalendarEvent>();
   const writes: MockWrite[] = [];
+  const log: ChangeLogEntry[] = [];
   const stallGates: Array<Promise<void>> = [];
   const pending: Array<"network" | number> = [];
   let nextId = 1;
@@ -100,6 +104,25 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   }
 
   initial.forEach(seed);
+
+  function record(action: MockWrite["action"], event: CalendarEvent, editor: string) {
+    const id = log.length + 1;
+    const at = new Date(Date.parse(FIXED_NOW) + id * 1000).toISOString();
+    log.push({ id, eventId: event.id, editor, action, eventTitle: event.title, at });
+  }
+
+  function newestFirst(): ChangeLogEntry[] {
+    return [...log].reverse();
+  }
+
+  function changes(url: URL): Response {
+    const raw = url.searchParams.get("limit");
+    const limit = raw === null ? undefined : Number(raw);
+    if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+      return errorResponse(400, "limit must be a positive integer");
+    }
+    return jsonResponse(200, { entries: newestFirst().slice(0, limit) });
+  }
 
   function sortedEvents(): CalendarEvent[] {
     return [...store.values()].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id);
@@ -123,6 +146,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     const { editor, ...fields } = parsed.data;
     const created = seed(fields);
     writes.push({ action: "added", eventId: created.id, editor });
+    record("added", created, editor);
     return jsonResponse(201, created);
   }
 
@@ -142,6 +166,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     const updated: CalendarEvent = { ...existing, ...fields, version: existing.version + 1 };
     store.set(id, updated);
     writes.push({ action: "edited", eventId: id, editor });
+    record("edited", updated, editor);
     return jsonResponse(200, updated);
   }
 
@@ -159,6 +184,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     }
     store.delete(id);
     writes.push({ action: "removed", eventId: id, editor: parsed.data.editor });
+    record("removed", existing, parsed.data.editor);
     return new Response(null, { status: 204 });
   }
 
@@ -168,6 +194,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
       if (method === "GET") return list(url);
       if (method === "POST") return create(init);
     }
+    if (url.pathname === "/api/change-log" && method === "GET") return changes(url);
     const match = /^\/api\/events\/(\d+)$/.exec(url.pathname);
     if (match) {
       const id = Number(match[1]);
@@ -198,6 +225,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     events: sortedEvents,
     seed,
     writes: () => [...writes],
+    changeLog: newestFirst,
     requestCount: () => requests,
     failNext: (status = 500) => {
       pending.push(status);

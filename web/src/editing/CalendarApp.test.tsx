@@ -174,3 +174,80 @@ describe("CalendarApp deletion", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("CalendarApp recent changes", () => {
+  test("the panel is a list and a new add appears at its top without reload", async () => {
+    renderApp();
+    const list = await screen.findByRole("list", { name: "Recent changes" }).catch(() => undefined);
+    expect(list).toBeUndefined(); // empty log shows the empty state, not a list
+    expect(await screen.findByText("No changes yet.")).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
+    const dialog = screen.getByRole("dialog", { name: "New event" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch <b>x</b>");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    const panel = await screen.findByRole("list", { name: "Recent changes" });
+    const items = within(panel).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Someone added Lunch <b>x</b>");
+    expect(panel.querySelector("b")).toBeNull();
+  });
+
+  test("newest entry is listed first", async () => {
+    renderApp();
+    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    let dialog = screen.getByRole("dialog", { name: "Edit event" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await screen.findByRole("list", { name: "Recent changes" });
+    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    dialog = screen.getByRole("dialog", { name: "Edit event" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(screen.getByRole("dialog", { name: /Delete/ })).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      const items = within(screen.getByRole("list", { name: "Recent changes" })).getAllByRole("listitem");
+      expect(items[0]).toHaveTextContent("Someone removed Standup");
+      expect(items[1]).toHaveTextContent("Someone edited Standup");
+    });
+  });
+
+  test("the edit form shows the badge with the newest editor of that event", async () => {
+    const standup = server.events()[0];
+    await server.fetch(`/api/events/${standup.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...standup, editor: "alice", version: 1 }),
+    });
+    await server.fetch(`/api/events/${standup.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...standup, editor: "bob", version: 2 }),
+    });
+    renderApp();
+    await screen.findByRole("list", { name: "Recent changes" });
+    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    const dialog = screen.getByRole("dialog", { name: "Edit event" });
+    expect(within(dialog).getByText("bob")).toHaveClass("editor-badge");
+    expect(within(dialog).queryByText("alice")).toBeNull();
+  });
+
+  test("the board lists entries from the panel and Back to calendar returns", async () => {
+    server.seed({ title: "Old", category: "task", start: at(5, 9), end: at(5, 10) });
+    renderApp();
+    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
+    const dialog = screen.getByRole("dialog", { name: "New event" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Picnic");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await screen.findByRole("list", { name: "Recent changes" });
+
+    await userEvent.click(screen.getByRole("button", { name: "See what changed" }));
+    const board = screen.getByRole("region", { name: "What changed" });
+    const all = await within(board).findByRole("list", { name: "All changes" });
+    expect(within(all).getAllByRole("listitem")[0]).toHaveTextContent("Someone added Picnic");
+    expect(screen.queryByRole("button", { name: "Add event" })).toBeNull();
+
+    await userEvent.click(within(board).getByRole("button", { name: "Back to calendar" }));
+    expect(screen.queryByRole("region", { name: "What changed" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Add event" })).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,18 @@
+.recent-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-self: flex-start;
+  min-width: 0;
+  padding: var(--space-4);
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.recent-changes__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}

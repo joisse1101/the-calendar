@@ -1,8 +1,10 @@
 import {
+  changeLogEntrySchema,
   errorBodySchema,
   eventListBodySchema,
   eventSchema,
   type CalendarEvent,
+  type ChangeLogEntry,
   type EventDelete,
   type EventInput,
   type EventUpdate,
@@ -11,6 +13,7 @@ import { getEditorName } from "../lib/editor";
 import { ApiError, NETWORK_FAILURE_STATUS } from "./errors";
 
 const EVENTS_PATH = "/api/events";
+const CHANGE_LOG_PATH = "/api/change-log";
 
 
 export interface DateRange {
@@ -100,4 +103,15 @@ export async function updateEvent(id: number, input: EventUpdateFields): Promise
 export async function deleteEvent(id: number, version: number): Promise<void> {
   const body: EventDelete = { version, editor: getEditorName() };
   await request(eventPath(id), jsonInit("DELETE", body));
+}
+
+/** GET /api/change-log: the newest entries first. `limit` caps how many come back. */
+export async function listChangeLog(limit?: number): Promise<ChangeLogEntry[]> {
+  const query = limit === undefined ? "" : `?${new URLSearchParams({ limit: String(limit) }).toString()}`;
+  const response = await request(`${CHANGE_LOG_PATH}${query}`);
+  const body: unknown = await response.json();
+  if (typeof body !== "object" || body === null || !("entries" in body)) {
+    throw new ApiError(response.status, "unknown", "Unexpected change log response");
+  }
+  return changeLogEntrySchema.array().parse(body.entries);
 }

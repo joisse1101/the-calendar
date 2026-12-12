@@ -15,10 +15,10 @@
 
 ## 3. Client: Recent changes and EditorBadge
 
-- [ ] 3.1 Build the Recent changes panel as a `ul` with one `li` per entry, newest first, with names rendered as text. Verify with testing-library that the list role, order and wording appear. (specs: Recent changes panel, Log entry wording)
-- [ ] 3.2 Re-fetch the log after each successful write and replace the list. Verify with a test that an add shows its entry at the top without reload. (specs: Log refreshes after writes)
-- [ ] 3.3 Show EditorBadge with the last editor on events where the design shows it. Verify with a test that the badge shows the newest editor's name. (specs: Editor badge on events)
-- [ ] 3.4 Build the read-changes board, opened from the panel, reusing the list with a larger limit, with a way back to the calendar. Verify with a test that opens the board, lists entries and returns. (specs: See what changed flow)
+- [x] 3.1 Build the Recent changes panel as a `ul` with one `li` per entry, newest first, with names rendered as text. Verify with testing-library that the list role, order and wording appear. (specs: Recent changes panel, Log entry wording)
+- [x] 3.2 Re-fetch the log after each successful write and replace the list. Verify with a test that an add shows its entry at the top without reload. (specs: Log refreshes after writes)
+- [x] 3.3 Show EditorBadge with the last editor on events where the design shows it. Verify with a test that the badge shows the newest editor's name. (specs: Editor badge on events)
+- [x] 3.4 Build the read-changes board, opened from the panel, reusing the list with a larger limit, with a way back to the calendar. Verify with a test that opens the board, lists entries and returns. (specs: See what changed flow)
 
 ## 4. Docs
 

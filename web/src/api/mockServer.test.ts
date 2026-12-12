@@ -100,4 +100,33 @@ describe("mock server", () => {
     release();
     expect((await pending).status).toBe(200);
   });
+
+  it("logs each write with the title at write time, newest first, and honours limit", async () => {
+    const server = createMockServer();
+    const created = await server.fetch("/api/events", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ...standup, allDay: false, editor: "alice" }),
+    });
+    const event = (await created.json()) as { id: number };
+    await server.fetch(`/api/events/${event.id}`, put(1));
+    await server.fetch(`/api/events/${event.id}`, {
+      method: "DELETE",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ version: 2, editor: "bob" }),
+    });
+
+    const all = (await (await server.fetch("/api/change-log")).json()) as {
+      entries: Array<{ editor: string; action: string; eventTitle: string; eventId: number }>;
+    };
+    expect(all.entries.map((e) => [e.editor, e.action, e.eventTitle])).toEqual([
+      ["bob", "removed", "Renamed"],
+      ["alice", "edited", "Renamed"],
+      ["alice", "added", "Standup"],
+    ]);
+    const limited = (await (await server.fetch("/api/change-log?limit=1")).json()) as { entries: unknown[] };
+    expect(limited.entries).toHaveLength(1);
+    expect((await server.fetch("/api/change-log?limit=0")).status).toBe(400);
+    expect(server.changeLog()).toHaveLength(3);
+  });
 });

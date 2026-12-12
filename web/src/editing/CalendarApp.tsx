@@ -1,8 +1,15 @@
 import type { CalendarEvent } from "@calendar/shared";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useChangeLog } from "../hooks/useChangeLog";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
+import { ChangesBoard } from "./ChangesBoard";
 import { DeleteDialog } from "./DeleteDialog";
 import { EventForm } from "./EventForm";
+import { RecentChanges } from "./RecentChanges";
+import "./CalendarApp.css";
+
+/** Entries the app keeps so the panel and the last editor of each event come from one fetch. */
+const LOG_LIMIT = 50;
 
 type OpenForm = { mode: "new"; date: Date } | { mode: "edit"; event: CalendarEvent };
 
@@ -11,6 +18,18 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
   const pageRef = useRef<CalendarPageHandle>(null);
   const [openForm, setOpenForm] = useState<OpenForm | undefined>();
   const [deleting, setDeleting] = useState<CalendarEvent | undefined>();
+  const [boardOpen, setBoardOpen] = useState(false);
+  const log = useChangeLog(LOG_LIMIT);
+  const reloadLog = log.reload;
+
+  /** Event id -> name from its newest log entry (entries come newest first). */
+  const lastEditors = useMemo(() => {
+    const names = new Map<number, string>();
+    for (const entry of log.entries) {
+      if (!names.has(entry.eventId)) names.set(entry.eventId, entry.editor);
+    }
+    return names;
+  }, [log.entries]);
 
   function closeForm() {
     setOpenForm(undefined);
@@ -19,6 +38,7 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
   function onSaved() {
     closeForm();
     pageRef.current?.reload();
+    reloadLog();
   }
 
   function finishDelete() {
@@ -28,17 +48,21 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
 
   return (
     <>
-      <CalendarPage
-        {...pageProps}
-        ref={pageRef}
-        onAddEvent={(date) => setOpenForm({ mode: "new", date })}
-        onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
-      />
+      {boardOpen && <ChangesBoard onBack={() => setBoardOpen(false)} />}
+      <div className="calendar-app" hidden={boardOpen}>
+        <CalendarPage
+          {...pageProps}
+          ref={pageRef}
+          onAddEvent={(date) => setOpenForm({ mode: "new", date })}
+          onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
+        />
+        <RecentChanges log={log} onOpenBoard={() => setBoardOpen(true)} />
+      </div>
       {openForm?.mode === "new" && (
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} />
       )}
       {openForm?.mode === "edit" && (
-        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} onDelete={setDeleting} />
+        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} lastEditor={lastEditors.get(openForm.event.id)} onClose={closeForm} onSaved={onSaved} onDelete={setDeleting} />
       )}
       {deleting && (
         <DeleteDialog

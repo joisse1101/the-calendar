@@ -2,7 +2,7 @@ import type { CalendarEvent } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { createEvent, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
-import { Button, CATEGORIES } from "../components";
+import { Button, CATEGORIES, EditorBadge } from "../components";
 import { isoToLocalInput } from "./localDateTime";
 import { StaleMessage } from "./StaleMessage";
 import { validateForm, type FormErrors, type FormValues } from "./validateForm";
@@ -21,6 +21,8 @@ export type EventFormProps = {
       event: CalendarEvent;
       /** When given, the form shows a Delete button that calls it with the event. */
       onDelete?: (event: CalendarEvent) => void;
+      /** Name of the last editor, from the change log. The form shows it as an EditorBadge when given. */
+      lastEditor?: string;
     }
 );
 
@@ -172,6 +174,11 @@ export function EventForm(props: EventFormProps) {
       <h2 id={titleId} className="event-form__title">
         {base ? "Edit event" : "New event"}
       </h2>
+      {props.mode === "edit" && props.lastEditor && (
+        <p className="event-form__last-editor">
+          Last edited by <EditorBadge name={props.lastEditor} />
+        </p>
+      )}
       <form className="event-form__form" noValidate onSubmit={save}>
         <Field
           label="Title"

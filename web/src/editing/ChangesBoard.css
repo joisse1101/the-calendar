@@ -1,0 +1,20 @@
+.changes-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-family: var(--font-family);
+  color: var(--color-text);
+}
+
+.changes-board__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.changes-board__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
