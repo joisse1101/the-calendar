@@ -1,0 +1,17 @@
+# One unit per name: avahi-alias@calendar.service announces calendar.local.
+# The script is expected at /usr/local/bin/avahi-alias.sh.
+[Unit]
+Description=Announce %i.local on the home network
+Wants=network-online.target
+After=network-online.target avahi-daemon.service
+Requires=avahi-daemon.service
+# Never give up restarting, however long the network takes.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/bin/avahi-alias.sh %i
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
