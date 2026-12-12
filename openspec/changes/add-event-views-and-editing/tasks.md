@@ -35,4 +35,4 @@
 
 ## 6. Final test
 
-- [ ] 6.1 Run the whole Vitest suite and the project's type-check and lint commands, and verify every command exits with code 0.
+- [x] 6.1 Run the whole Vitest suite and the project's type-check and lint commands, and verify every command exits with code 0.
