@@ -9,9 +9,9 @@
 
 ## 2. Client: the Editing as name
 
-- [ ] 2.1 Add a name store that keeps the name in `localStorage`, falls back to memory when storage is blocked, and applies the 60 character limit. Verify with Vitest that a reload keeps the name. (specs: Name is remembered in the browser)
-- [ ] 2.2 Build the "Editing as" picker with closed and open menu states using change B components, and text saying the name is a label only. Verify with testing-library tests that open, pick, dismiss and over-long entry behave as the specs say. (specs: Editing as name picker)
-- [ ] 2.3 Send the name as the `editor` body field on every add, edit and delete from change C's code. Verify with a Vitest test on a stubbed fetch for all three writes and for the fallback name. (specs: Name is sent with every write)
+- [x] 2.1 Add a name store that keeps the name in `localStorage`, falls back to memory when storage is blocked, and applies the 60 character limit. Verify with Vitest that a reload keeps the name. (specs: Name is remembered in the browser)
+- [x] 2.2 Build the "Editing as" picker with closed and open menu states using change B components, and text saying the name is a label only. Verify with testing-library tests that open, pick, dismiss and over-long entry behave as the specs say. (specs: Editing as name picker)
+- [x] 2.3 Send the name as the `editor` body field on every add, edit and delete from change C's code. Verify with a Vitest test on a stubbed fetch for all three writes and for the fallback name. (specs: Name is sent with every write)
 
 ## 3. Client: Recent changes and EditorBadge
 

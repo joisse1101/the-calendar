@@ -27,22 +27,6 @@
   padding: var(--space-4);
 }
 
-.editing-as {
-  font-family: var(--font-family);
-  font-size: var(--font-size-md);
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-4);
-  cursor: not-allowed;
-}
-
-.editing-as:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
-  outline-offset: var(--space-1);
-}
-
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -82,11 +66,4 @@
 
 .legend__swatch--personal {
   background: var(--color-cat-personal-bg);
-}
-
-@media (pointer: coarse) {
-  .editing-as {
-    min-height: var(--target-min);
-    min-width: var(--target-min);
-  }
 }

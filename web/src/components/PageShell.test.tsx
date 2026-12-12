@@ -5,22 +5,21 @@ import { readComponentCss } from "./cssRules";
 import { PageShell } from "./PageShell";
 
 describe("PageShell", () => {
-  test("shows the title, the Editing as placeholder and the theme toggle in the header", () => {
-    render(<PageShell title="Calendar">content</PageShell>);
+  test("shows the title, the editingAs slot and the theme toggle in the header", () => {
+    render(
+      <PageShell title="Calendar" editingAs={<button type="button">Editing as: alice</button>}>
+        content
+      </PageShell>,
+    );
     const header = screen.getByRole("banner");
     expect(within(header).getByRole("heading", { name: "Calendar" })).toBeTruthy();
     expect(within(header).getByRole("button", { name: /Editing as/ })).toBeTruthy();
     expect(within(header).getByRole("button", { name: "Dark theme" })).toBeTruthy();
   });
 
-  test("renders the Editing as placeholder focusable and marked not functional", () => {
+  test("renders no Editing as control when none is given", () => {
     render(<PageShell title="Calendar" />);
-    const placeholder = screen.getByRole("button", { name: /Editing as/ });
-    expect(placeholder.getAttribute("aria-disabled")).toBe("true");
-    expect(placeholder.hasAttribute("disabled")).toBe(false);
-    expect(placeholder.textContent).toContain("not available yet");
-    placeholder.focus();
-    expect(document.activeElement).toBe(placeholder);
+    expect(screen.queryByRole("button", { name: /Editing as/ })).toBeNull();
   });
 
   test("renders its children in the content area", () => {

@@ -7,12 +7,14 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["Switch", ".switch"],
   ["ThemeToggle", ".theme-toggle"],
   ["ConfirmDialog", ".confirm-dialog__button"],
-  ["PageShell", ".editing-as"],
   ["../views/MonthView", ".month-view__cell"],
   ["../views/WeekView", ".week-view__date"],
   ["../views/EventButton", ".event-button"],
   ["../views/CalendarPage", ".calendar-page__nav"],
   ["../editing/EventForm", ".event-form__input"],
+  ["../editing/EditorPicker", ".editor-picker__toggle"],
+  ["../editing/EditorPicker", ".editor-picker__action"],
+  ["../editing/EditorPicker", ".editor-picker__input"],
 ];
 
 describe("tap targets on touch devices", () => {

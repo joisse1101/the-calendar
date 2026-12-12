@@ -5,6 +5,8 @@ import "./PageShell.css";
 
 export interface PageShellProps {
   title: string;
+  /** The "Editing as" control, shown in the header. */
+  editingAs?: ReactNode;
   children?: ReactNode;
 }
 
@@ -21,15 +23,12 @@ export function Legend() {
   );
 }
 
-export function PageShell({ title, children }: PageShellProps) {
+export function PageShell({ title, editingAs, children }: PageShellProps) {
   return (
     <div className="page-shell">
       <header className="page-shell__header">
         <h1 className="page-shell__title">{title}</h1>
-        {/* Placeholder: stays focusable (aria-disabled, not disabled) until the editor menu exists. */}
-        <button type="button" className="editing-as" aria-disabled="true">
-          Editing as: not available yet
-        </button>
+        {editingAs}
         <ThemeToggle />
       </header>
       <main className="page-shell__content">{children}</main>
