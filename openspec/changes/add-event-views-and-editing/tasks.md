@@ -23,9 +23,9 @@
 
 ## 4. Event deletion
 
-- [ ] 4.1 Add delete through the ConfirmDialog with cancel and confirm, and verify the test shows no request on cancel and the event removed on success.
-- [ ] 4.2 Add the waiting state (actions disabled, no double submit) and verify the test with a stalled mock request.
-- [ ] 4.3 Add the failed state with retry and the 409 message, and verify the test covers a server error then a successful retry, and a 409 that leaves the event in place.
+- [x] 4.1 Add delete through the ConfirmDialog with cancel and confirm, and verify the test shows no request on cancel and the event removed on success.
+- [x] 4.2 Add the waiting state (actions disabled, no double submit) and verify the test with a stalled mock request.
+- [x] 4.3 Add the failed state with retry and the 409 message, and verify the test covers a server error then a successful retry, and a 409 that leaves the event in place.
 
 ## 5. Docs
 

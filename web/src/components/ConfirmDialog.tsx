@@ -8,11 +8,26 @@ export interface ConfirmDialogProps {
   cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** While true both actions are disabled, Escape is ignored and `busyText` is announced. */
+  busy?: boolean;
+  busyText?: string;
+  /** A failure shown under the title; the dialog stays open so the user can retry or cancel. */
+  error?: string;
 }
 
 const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
 
-export function ConfirmDialog({ open, title, confirmLabel, cancelLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  open,
+  title,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+  busy = false,
+  busyText,
+  error,
+}: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -32,7 +47,7 @@ export function ConfirmDialog({ open, title, confirmLabel, cancelLabel, onConfir
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key === "Escape") {
       event.preventDefault();
-      onCancel();
+      if (!busy) onCancel();
       return;
     }
     if (event.key !== "Tab") return;
@@ -51,7 +66,7 @@ export function ConfirmDialog({ open, title, confirmLabel, cancelLabel, onConfir
   // The native cancel event is the browser's Escape; route it to the same cancel action.
   function onNativeCancel(event: SyntheticEvent<HTMLDialogElement>) {
     event.preventDefault();
-    onCancel();
+    if (!busy) onCancel();
   }
 
   return (
@@ -65,11 +80,26 @@ export function ConfirmDialog({ open, title, confirmLabel, cancelLabel, onConfir
       <h2 id={titleId} className="confirm-dialog__title">
         {title}
       </h2>
+      {busy && busyText && (
+        <p role="status" className="confirm-dialog__message">
+          {busyText}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="confirm-dialog__message confirm-dialog__message--error">
+          {error}
+        </p>
+      )}
       <div className="confirm-dialog__actions">
-        <button type="button" className="confirm-dialog__button" onClick={onCancel}>
+        <button type="button" className="confirm-dialog__button" disabled={busy} onClick={onCancel}>
           {cancelLabel}
         </button>
-        <button type="button" className="confirm-dialog__button confirm-dialog__button--confirm" onClick={onConfirm}>
+        <button
+          type="button"
+          className="confirm-dialog__button confirm-dialog__button--confirm"
+          disabled={busy}
+          onClick={onConfirm}
+        >
           {confirmLabel}
         </button>
       </div>

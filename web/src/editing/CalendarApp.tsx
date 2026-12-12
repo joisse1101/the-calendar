@@ -1,6 +1,7 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useRef, useState } from "react";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
+import { DeleteDialog } from "./DeleteDialog";
 import { EventForm } from "./EventForm";
 
 type OpenForm = { mode: "new"; date: Date } | { mode: "edit"; event: CalendarEvent };
@@ -9,6 +10,7 @@ type OpenForm = { mode: "new"; date: Date } | { mode: "edit"; event: CalendarEve
 export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSelectEvent" | "ref">) {
   const pageRef = useRef<CalendarPageHandle>(null);
   const [openForm, setOpenForm] = useState<OpenForm | undefined>();
+  const [deleting, setDeleting] = useState<CalendarEvent | undefined>();
 
   function closeForm() {
     setOpenForm(undefined);
@@ -17,6 +19,11 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
   function onSaved() {
     closeForm();
     pageRef.current?.reload();
+  }
+
+  function finishDelete() {
+    setDeleting(undefined);
+    onSaved();
   }
 
   return (
@@ -31,7 +38,15 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} />
       )}
       {openForm?.mode === "edit" && (
-        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} />
+        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} onDelete={setDeleting} />
+      )}
+      {deleting && (
+        <DeleteDialog
+          event={deleting}
+          onCancel={() => setDeleting(undefined)}
+          onDeleted={finishDelete}
+          onStale={finishDelete}
+        />
       )}
     </>
   );

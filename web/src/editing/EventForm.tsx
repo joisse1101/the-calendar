@@ -15,7 +15,13 @@ export type EventFormProps = {
   onSaved: (event: CalendarEvent) => void;
 } & (
   | { mode: "new"; /** The day the new event starts on. */ initialDate: Date }
-  | { mode: "edit"; /** The event as it was when the form was opened; its version is sent with the save. */ event: CalendarEvent }
+  | {
+      mode: "edit";
+      /** The event as it was when the form was opened; its version is sent with the save. */
+      event: CalendarEvent;
+      /** When given, the form shows a Delete button that calls it with the event. */
+      onDelete?: (event: CalendarEvent) => void;
+    }
 );
 
 type SaveFailure =
@@ -250,6 +256,9 @@ export function EventForm(props: EventFormProps) {
           </p>
         )}
         <div className="event-form__actions">
+          {props.mode === "edit" && props.onDelete && (
+            <Button onClick={() => props.onDelete?.(base ?? props.event)}>Delete</Button>
+          )}
           <Button onClick={onClose}>Cancel</Button>
           <button type="submit" className="button" disabled={isSaving}>
             {isSaving ? "Saving…" : "Save"}

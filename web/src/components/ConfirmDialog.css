@@ -17,6 +17,15 @@
   margin: 0 0 var(--space-4);
 }
 
+.confirm-dialog__message {
+  margin: 0 0 var(--space-4);
+}
+
+.confirm-dialog__message--error {
+  padding: var(--space-3);
+  border: thin solid var(--color-danger);
+}
+
 .confirm-dialog__actions {
   display: flex;
   justify-content: flex-end;
@@ -38,6 +47,10 @@
   color: var(--color-accent-text);
   background: var(--color-accent);
   border-color: var(--color-accent);
+}
+
+.confirm-dialog__button:disabled {
+  cursor: not-allowed;
 }
 
 .confirm-dialog__button:focus-visible {
