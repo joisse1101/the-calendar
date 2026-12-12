@@ -1,0 +1,44 @@
+.tab-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-tab-bar);
+  display: flex;
+  box-sizing: border-box;
+  min-height: var(--tabbar-h);
+  /* Opaque: the page scrolls underneath. */
+  background: var(--bg-surface);
+  border-top: thin solid var(--border-subtle);
+  font-family: var(--font-family-body);
+}
+
+.tab-bar__tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--switch-track-pad);
+  padding: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  text-decoration: none;
+}
+
+.tab-bar__tab[aria-current="page"] {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+
+.tab-bar__tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+@media (pointer: coarse) {
+  .tab-bar__tab {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

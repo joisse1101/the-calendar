@@ -1,0 +1,72 @@
+.sheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet__backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--scrim);
+}
+
+.sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: var(--panel-pad) var(--space-4) var(--space-4);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-lg);
+  border-top: thin solid var(--border-color);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sheet__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.sheet__close {
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-md);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+
+.sheet__close:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .sheet__close {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "the-calendar",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"npm run dev -w @calendar/server\" \"npm run dev -w @calendar/web\"",
+    "build": "npm run build -w @calendar/shared && npm run build -w @calendar/server && npm run build -w @calendar/web",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

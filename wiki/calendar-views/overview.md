@@ -1,0 +1,60 @@
+# Calendar views
+
+The web app shows events in a month, a week and a day view, and lets anyone add, edit and delete an event. This page says what a visitor sees and does in each screen. The code sits in `web/src/views/` and `web/src/editing/`.
+
+| I want to | Do this |
+| --- | --- |
+| See a whole month | Choose Month in the view selector, see [The three views](#the-three-views) |
+| See one week or one day | Choose Week or Day, see [The three views](#the-three-views) |
+| Move to another period | Use Previous, Next or Today, see [Header](#header) |
+| Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
+| Change an event | Select the event, edit the form and press "Save event", see [Add or edit an event](#add-or-edit-an-event) |
+| Delete an event | Open the event, press Delete and confirm, see [Delete an event](#delete-an-event) |
+| Understand a failure message | See [When something goes wrong](#when-something-goes-wrong) |
+| Understand how it is built | Read the [design](design.md) |
+
+## Header
+
+The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the "Editing as" menu, the dark mode button and the Add event button. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone shows a week strip with its own add button, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
+
+## The three views
+
+All three views show the same events for the period on screen, so a change made in one is visible in the others. A line above the view names the selected day and counts its events, such as "Saturday 12 December" and "2 events". A legend under the view explains the category colours and the ring on an editor badge, which marks who last changed an event.
+
+Month shows a grid of days. A cell holds at most three events, and a "+N more" button opens the Day view for the rest. On a desktop each event carries its last editor's badge, which a tablet leaves out to save room. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
+
+Week shows one column per day with a date button that selects the day, and each event carries its last editor's badge and first name. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
+
+Day shows the events of one date as rows with the time, the event, the category and "Last changed by" with the editor's first name. A day with no events says "Nothing planned for this day." and offers Add event.
+
+While events load the page shows "Loading events…". When the server answers with an error the page shows an alert with the reason and a Retry button.
+
+## When the server cannot be reached
+
+The header then says "Refresh failed" and a banner under it says "Can't reach the server. What you see may be out of date." with a Retry button. The events loaded earlier stay on screen. Add, Save and Delete stay usable, and a write that cannot reach the server fails with its usual failure message and keeps what was typed. The banner goes away, and the events and the change list are read again, when Retry succeeds or the browser reports that the network is back.
+
+## Add or edit an event
+
+An Add event button opens a form for the chosen day, at 12:00 in the category Other. Selecting an existing event opens the same form with its values. The form says "Saving as" with the current name and has a Title, a Date, a Time, an "All day" switch and a Category choice. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
+
+The form checks the input before it sends anything. It needs a title and a date, and says "Give the event a title." or "Pick a date."; typing clears the message. "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
+
+## Delete an event
+
+The edit form has a "Delete event" button ("Delete" on a phone). It opens "Delete this event?", which names the event and the person the change is recorded under. Cancel has the focus, and Cancel, Escape or a press outside closes the question without deleting. While the request runs the dialog shows "Deleting…". After success the dialog closes and the views reload.
+
+## When something goes wrong
+
+Every message keeps the form or dialog open, so nothing typed is lost.
+
+- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying. A delete says the event changed and offers Reload.
+- Too many requests: the message says to try again shortly.
+- Any other failure: the form says `Couldn't save "<title>". Check your connection and try again.` and the delete dialog says the same with "delete".
+
+## Who is shown as the editor
+
+Every write carries an editor name. It is the name chosen in the "Editing as" menu in the page header, which the browser remembers under the key calendar-editor-name. See the [change log overview](../change-log/overview.md).
+
+## Checked and unchecked
+
+Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).

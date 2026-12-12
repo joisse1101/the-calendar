@@ -1,0 +1,230 @@
+/* Nothing may push the page wider than the screen, down to 320 px. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--text-main);
+  background: var(--bg-main);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-family-display);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: var(--heading-tracking);
+}
+
+h1 {
+  font-size: var(--font-size-xl);
+}
+
+.page-shell {
+  box-sizing: border-box;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-main);
+}
+
+.page-shell__header {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  min-height: var(--header-h);
+  padding: var(--space-3) var(--page-gutter-x);
+  background: var(--bg-glass);
+  border-bottom: thin solid var(--border-subtle);
+}
+
+.page-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-gap);
+  margin-right: var(--space-2);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  letter-spacing: var(--heading-tracking);
+}
+
+.page-shell__brand .icon {
+  width: var(--brand-icon-size);
+  height: var(--brand-icon-size);
+  color: var(--brand-accent);
+}
+
+.page-shell__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.page-shell__title {
+  min-width: var(--period-min-width);
+  margin: 0 var(--space-2);
+  font-size: var(--font-size-xl);
+}
+
+.page-shell__spacer {
+  flex: 1 1 0;
+}
+
+.page-shell__failed {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+/* The calendar column, with the side panel beside it on desktop. */
+.page-shell__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  align-items: start;
+  gap: var(--page-gap);
+  padding: var(--page-gap) var(--page-gutter-x) var(--space-6);
+}
+
+.page-shell__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-shell__content:only-child {
+  grid-column: 1 / -1;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-tight);
+}
+
+.legend__swatch {
+  display: inline-block;
+  width: var(--chip-dot);
+  height: var(--chip-dot);
+  border-radius: 50%;
+}
+
+.legend__swatch--work {
+  background: var(--event-work);
+}
+
+.legend__swatch--social {
+  background: var(--event-social);
+}
+
+.legend__swatch--home {
+  background: var(--event-home);
+}
+
+.legend__swatch--travel {
+  background: var(--event-travel);
+}
+
+.legend__swatch--other {
+  background: var(--event-other);
+}
+
+/* Tablet and phone: the side panel goes under the calendar. */
+@media (max-width: 1023px) {
+  .page-shell__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phone: the title leads a one-line header, "Editing as" is a strip under it, and the Changes
+   tab replaces the side panel. The fixed tab bar must not cover the foot of the page. */
+@media (max-width: 639px) {
+  html {
+    /* Focused controls scroll clear of the footer and the tab bar. */
+    scroll-padding-bottom: calc(var(--tabbar-h) + var(--footer-h));
+  }
+
+  .page-shell {
+    padding-bottom: var(--tabbar-h);
+  }
+
+  .page-shell__header {
+    gap: var(--space-1);
+    min-height: var(--header-h);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  }
+
+  .page-shell__brand,
+  .page-shell__spacer {
+    display: none;
+  }
+
+  .page-shell__nav {
+    flex: 1 1 0;
+  }
+
+  .page-shell__title {
+    order: -1;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--title-size-phone);
+  }
+
+  .page-shell__nav .button {
+    padding: var(--space-2);
+  }
+
+  .page-shell__failed {
+    flex-basis: 100%;
+  }
+
+  .page-shell__body {
+    gap: 0;
+    padding: 0 0 var(--space-6);
+  }
+
+  .page-shell__content {
+    gap: 0;
+  }
+
+  /* The page's own legend, shown while the phone view and its legend are not there. */
+  .page-shell__content > .legend {
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  .page-shell__body > .recent-changes {
+    display: none;
+  }
+}

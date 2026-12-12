@@ -1,0 +1,62 @@
+.button {
+  min-height: var(--tap);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-md);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  color: var(--brand-text-hover);
+}
+
+.button--primary {
+  color: var(--text-on-accent);
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.button--primary:hover:not(:disabled) {
+  color: var(--text-on-accent);
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+.button--primary:active:not(:disabled) {
+  background: var(--brand-active);
+  border-color: var(--brand-active);
+}
+
+/* A quiet destructive action: text in the danger colour. The bold fill is only for the confirm step. */
+.button--danger {
+  color: var(--color-danger);
+  background: transparent;
+  border-color: transparent;
+}
+
+.button--danger:hover:not(:disabled) {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}
