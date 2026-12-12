@@ -49,6 +49,8 @@ The first release creates the image package on GitHub, and the Pi can only pull 
 
 Do the steps in this order. Publish the first release and make the image public before you start. The Pi also needs Tailscale installed and signed in.
 
+The calendar runs under its own service account, an account that exists only to run it. You create that account before the first start, in [Create the service account](#create-the-service-account). Do not use your own account or the first user of the Pi, because the calendar is a network service and would get that account's ownership of files.
+
 ### Install the tools
 
 1. Install Docker Engine with its Compose plugin. Assumed: Docker's guide for Debian (`https://docs.docker.com/engine/install/debian/`) fits the system OMV runs on.
@@ -60,6 +62,18 @@ sudo apt install -y avahi-utils
 sudo systemctl enable --now docker
 sudo docker compose version
 ```
+
+### Create the service account
+
+Create an account named `calendar` that cannot sign in and has no home folder, then note its two numbers:
+
+```sh
+sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin calendar
+id -u calendar
+id -g calendar
+```
+
+If `useradd` says the user already exists, keep it and run the two `id` commands. The account needs no password and must not be added to the `sudo` or `docker` group. You still run the `docker compose` commands yourself with `sudo`.
 
 ### Unpack the bundle and set it up
 
@@ -81,19 +95,21 @@ tailscale ip -4
 nano .env
 ```
 
-In `.env`, set `TAILSCALE_ADDRESS` to the address that `tailscale ip -4` printed. The release has already filled in `CALENDAR_IMAGE`. The other settings can stay:
+In `.env`, set `TAILSCALE_ADDRESS` to the address that `tailscale ip -4` printed, and `CALENDAR_UID` and `CALENDAR_GID` to the numbers that the two `id` commands printed. The release has already filled in `CALENDAR_IMAGE`. The other settings can stay:
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
 | `TAILSCALE_ADDRESS` | The address the name server listens on and answers with | A placeholder you must replace |
 | `CALENDAR_IMAGE` | Where the image is pulled from | Filled in by the release |
 | `CALENDAR_VERSION` | `latest`, or a release tag such as `v1.0.0` | `latest` |
+| `CALENDAR_UID` | The user id the calendar runs as | None: you must set it |
+| `CALENDAR_GID` | The group id the calendar runs as | None: you must set it |
 | `CALENDAR_DATA_DIR` | The folder that holds the database | `data`, beside `compose.yaml` |
 
-3. Create the data folder, owned by user id 1000, before the first start. The calendar runs as that user and cannot write to a folder it does not own:
+3. Create the data folder, owned by the service account, before the first start. The calendar cannot write to a folder it does not own:
 
 ```sh
-sudo install -d -o 1000 -g 1000 ~/calendar/data
+sudo install -d -o calendar -g calendar ~/calendar/data
 ```
 
 ### Move OMV to port 8080
@@ -213,8 +229,11 @@ cd ~/calendar
 sudo docker compose stop calendar
 sudo mv data data-before-restore-$(date +%s)
 sudo tar -xzf ~/calendar-backup-<date>.tar.gz -C ~/calendar
+sudo chown -R calendar:calendar data
 sudo docker compose start calendar
 ```
+
+The `chown` line matters on a rebuilt Pi, where the service account may have other numbers than in the backup. Put the new numbers in `.env` too.
 
 ## When the Pi's address changes
 
@@ -230,7 +249,7 @@ If the Pi's Tailscale address changes, put the new one in `.env` and in the Tail
 
 Each app gets one port on the Pi that only the Pi itself can reach, one name block in the proxy, one alias unit and one entry in the name server. In the steps, `<app>` is the new name and `<port>` a free port.
 
-1. Add a service to `compose.yaml` that publishes `127.0.0.1:<port>` and has `restart: unless-stopped`.
+1. Add a service to `compose.yaml` that publishes `127.0.0.1:<port>` and has `restart: unless-stopped`. Give it a service account of its own, as the calendar has.
 2. Add a `server` block to `nginx.conf` with `server_name <app>.local <app>.home.arpa;` that passes requests to `127.0.0.1:<port>`.
 3. In `Corefile`, add `<app>` to both `match` lines, so they read `(calendar|omv|<app>)`.
 4. Apply it and announce the name:
@@ -255,7 +274,7 @@ sudo systemctl disable --now avahi-alias@calendar avahi-alias@omv
 2. Set OMV's port back to 80.
 3. Remove the `home.arpa` nameserver in the Tailscale admin page.
 
-The data folder stays until you delete it.
+The data folder stays until you delete it. The service account can be removed with `sudo userdel calendar` once you no longer need that data.
 
 ## Checked and unchecked
 

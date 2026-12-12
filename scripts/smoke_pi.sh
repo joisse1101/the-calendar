@@ -20,17 +20,22 @@ flooder=127.0.0.7
 neighbour=127.0.0.8
 # The calendar's rate limit: requests per 60 seconds for one device.
 limit=120
+# Stands in for the Pi's service account. Not 1000, the image's own user, so the check shows
+# that the calendar works under another account.
+service_id=990
 
 mkdir -p "$work/data"
 work="$(cd "$work" && pwd)"
-# The container writes the database as user id 1000.
-chown 1000:1000 "$work/data" 2>/dev/null || sudo chown 1000:1000 "$work/data"
+chown "$service_id:$service_id" "$work/data" 2>/dev/null ||
+  sudo chown "$service_id:$service_id" "$work/data"
 cp "$repo/deploy/pi/compose.yaml" "$repo/deploy/pi/nginx.conf" "$repo/deploy/pi/Corefile" "$work/"
 
 cat >"$work/.env" <<EOF
 TAILSCALE_ADDRESS=$dns
 CALENDAR_IMAGE=$image
 CALENDAR_VERSION=$tag
+CALENDAR_UID=$service_id
+CALENDAR_GID=$service_id
 CALENDAR_DATA_DIR=$work/data
 EOF
 
@@ -137,6 +142,10 @@ request calendar.home.arpa /api/events -H "Content-Type: application/json" \
 request calendar.local /api/change-log
 [[ $body == *'Smoke check'* ]] || fail "the added event is not in the change log"
 pass "an event can be added, so the data folder is writable"
+
+owner=$(stat -c '%u:%g' "$work/data/calendar.db")
+[[ $owner == "$service_id:$service_id" ]] || fail "the database belongs to $owner, not the service account"
+pass "the calendar runs as the service account"
 
 for name in omv.local omv.home.arpa; do
   request "$name" /

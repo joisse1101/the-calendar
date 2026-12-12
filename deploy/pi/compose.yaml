@@ -6,6 +6,8 @@ services:
   calendar:
     image: ${CALENDAR_IMAGE:?set CALENDAR_IMAGE in .env}:${CALENDAR_VERSION:-latest}
     init: true
+    # The Pi's service account, so the calendar never runs as a person's account.
+    user: "${CALENDAR_UID:?set CALENDAR_UID in .env}:${CALENDAR_GID:?set CALENDAR_GID in .env}"
     restart: unless-stopped
     # Only nginx on this machine can reach it, so the address nginx reports can be trusted.
     ports:

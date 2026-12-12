@@ -80,7 +80,9 @@ Alternatives: dnsmasq, rejected because it has no official image; the Tailscale 
 
 ### Settings and data on the Pi
 
-The bundle holds `.env.example`, which the owner copies to `.env` once, so unpacking a newer bundle never overwrites settings. It sets the Tailscale address, the image name (filled in by the workflow), `CALENDAR_VERSION` (default `latest`) and the data folder (default `./data`), owned by user id 1000. An update is `docker compose pull` then `docker compose up -d`.
+The bundle holds `.env.example`, which the owner copies to `.env` once, so unpacking a newer bundle never overwrites settings. It sets the Tailscale address, the image name (filled in by the workflow), `CALENDAR_VERSION` (default `latest`) the user and group id of the service account (no default) and the data folder (default `./data`), owned by that account. An update is `docker compose pull` then `docker compose up -d`.
+
+The calendar runs as a service account that cannot sign in, set through `user:` in `compose.yaml`. Alternative: the image's `node` user, rejected because its id, 1000, is usually the first person account on the Pi.
 
 ## Risks / Trade-offs
 
@@ -98,7 +100,7 @@ The bundle holds `.env.example`, which the owner copies to `.env` once, so unpac
 ## Migration Plan
 
 1. Merge, then publish the first release.
-2. On the Pi: install Docker and `avahi-utils`, unpack the bundle, create `.env` and the data folder.
+2. On the Pi: install Docker and `avahi-utils`, unpack the bundle, create the service account, `.env` and the data folder.
 3. Move OMV to port 8080 and confirm it opens.
 4. Start the compose setup, enable the two alias units, then add the split DNS setting in Tailscale.
 5. Check all four names, then reboot and check again.

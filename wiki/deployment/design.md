@@ -43,6 +43,10 @@ The machine needs ports 80, 3000 and 8080 free. On Docker Desktop, containers th
 
 Any name not listed, or no name, is closed without a response, so the Pi's own name and address show nothing.
 
+### Service account
+
+The calendar runs as a service account on the Pi, an account that cannot sign in, named by `CALENDAR_UID` and `CALENDAR_GID` in `.env`. It owns the data folder and nothing else. Running as the image's own `node` user was passed over because its id, 1000, is usually the first person account on the Pi. Neither setting has a default, so the calendar does not start under an account nobody chose.
+
 ### Names
 
 On the home network a small script, run by one `avahi-alias@<name>` unit per name, announces `<name>.local` with the address of the network that holds the default route. A name server for the home network was passed over because the router cannot hand it out.
