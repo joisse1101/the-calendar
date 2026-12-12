@@ -30,6 +30,15 @@
 
 - [ ] 4.1 Confirm the five boards (tablet at 768 px, phone at 390 x 844 px, Site map, Who sees what, Shell states) and the three workflow boards are exported into the repo or otherwise supplied. Verify: the files are present. Fallback when they are not: verify against the specs at 1280, 768 and 390 px, mark the board comparison and 4.4 as not done, and do not call issue 1 done.
 - [ ] 4.2 Walk through the workflow boards in the running page at 1280, 768 and 390 px: add or change an event, delete an event, and see what changed. Verify: each step matches its board, and each difference is fixed or listed.
-- [ ] 4.3 Walk through the states and tap targets by hand: empty, offline (stop the server), clash (save from two tabs) and a 320 px width in light and dark themes. Verify: the result is written down as checked or unchecked for each item.
+- [x] 4.3 Walk through the states and tap targets by hand: empty, offline (stop the server), clash (save from two tabs) and a 320 px width in light and dark themes. Verify: the result is written down as checked or unchecked for each item.
 - [ ] 4.4 Run the `ui-reviewer` agent on the artboards (exported boards, or screenshots of the running page if the boards are not supplied). Verify: its report has no open blocking finding, and findings that remain are listed.
-- [ ] 4.5 Run the whole Vitest suite and the docs check. Verify: `npm test` and `python scripts/check_docs.py` both exit with code 0.
+- [x] 4.5 Run the whole Vitest suite and the docs check. Verify: `npm test` and `python scripts/check_docs.py` both exit with code 0.
+
+## Results of group 4
+
+The design boards were not supplied, so 4.1, 4.2 and 4.4 stay unchecked, as the fallback in 4.1 says. Issue 1 is not done until the user supplies the boards and someone compares the page with them.
+
+- 4.1: the five boards and three workflow boards are not in the repo.
+- 4.2: adding, editing and deleting an event and seeing the change worked at 1280, 768 and 390 px in Chromium. No step was compared with a board.
+- 4.3: checked: empty, offline with the server stopped, clash between two tabs including a deleted event, and 320 px in light and dark themes. Unchecked: a real phone or tablet, and browsers other than Chromium.
+- 4.4: `ui-reviewer` ran on screenshots of the running page. Its four blocking findings are fixed and were re-checked by screenshot in the main session, not by a second reviewer run. Its minor findings on button ranking, three add controls on an empty phone screen, the large checkbox on touch screens, raw values in the earlier text and the long Recent changes list are open.
