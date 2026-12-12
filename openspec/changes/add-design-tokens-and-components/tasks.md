@@ -31,9 +31,9 @@ Change A must be applied first. Paths below are relative to the client folder th
 
 ## 5. Docs
 
-- [ ] 5.1 Docs task: add wiki/ui-design/overview.md as an overview page with a table of the components, the theme toggle and how to swap in the exported tokens. Verify with python scripts/check_docs.py.
-- [ ] 5.2 Docs task: add wiki/ui-design/design.md as a design page whose Current design section records the token naming, theme approach, contrast rule and the unchecked items (real device tap size). Verify with python scripts/check_docs.py.
-- [ ] 5.3 Docs task: modify wiki/_Sidebar.md to list both new pages, modify wiki/Home.md to link the ui-design pages in the right audience sections, and modify CLAUDE.md to add the ui-design row to the routing table. Verify with python scripts/check_docs.py.
+- [x] 5.1 Docs task: add wiki/ui-design/overview.md as an overview page with a table of the components, the theme toggle and how to swap in the exported tokens. Verify with python scripts/check_docs.py.
+- [x] 5.2 Docs task: add wiki/ui-design/design.md as a design page whose Current design section records the token naming, theme approach, contrast rule and the unchecked items (real device tap size). Verify with python scripts/check_docs.py.
+- [x] 5.3 Docs task: modify wiki/_Sidebar.md to list both new pages, modify wiki/Home.md to link the ui-design pages in the right audience sections, and modify CLAUDE.md to add the ui-design row to the routing table. Verify with python scripts/check_docs.py.
 
 ## 6. Final check
 

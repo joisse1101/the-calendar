@@ -8,7 +8,7 @@ A simple shared calendar where everybody can read and write. The brief mentions 
 
 ## Current state
 
-An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite, a skeleton so far). Tests use Vitest.
+An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite, with design tokens, a light and dark theme and the shared components, but no calendar views yet). Tests use Vitest.
 
 Commands, all from the repo root:
 
@@ -36,4 +36,5 @@ Two people editing the same event at once is handled without last write wins: ea
 | If you work on | Read first |
 | --- | --- |
 | Anything (start here) | [Home](wiki/Home.md) |
+| Design tokens, themes or the web components | [UI design overview](wiki/ui-design/overview.md) |
 | The server: API, database, rate limit | [Overview](wiki/calendar-server/overview.md), [Reference](wiki/calendar-server/reference.md), [Design](wiki/calendar-server/design.md) |
