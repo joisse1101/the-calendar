@@ -1,5 +1,4 @@
 import { Button, categoryLabel, EditorBadge } from "../components";
-import { useConnection } from "../hooks/useConnection";
 import { formatDate, formatEventTime } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { firstName } from "../lib/people";
@@ -13,7 +12,6 @@ export type DayViewProps = Omit<ViewProps, "onSelectDate"> & {
 };
 
 export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors }: DayViewProps) {
-  const { writesDisabled } = useConnection();
   const dayEvents = groupByDay(events).get(toDayKey(date)) ?? [];
   const label = formatDate(date);
   return (
@@ -21,7 +19,7 @@ export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors }
       {dayEvents.length === 0 ? (
         <div className="day-view__empty">
           <p className="day-view__empty-message">Nothing planned for this day.</p>
-          <Button disabled={writesDisabled} onClick={() => onAddEvent(date)}>
+          <Button onClick={() => onAddEvent(date)}>
             Add event
           </Button>
         </div>

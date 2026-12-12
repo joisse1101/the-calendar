@@ -1,7 +1,7 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useContext, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from "react";
 import { Button, PageShell, ViewSelector, type View } from "../components";
-import { ConnectionContext, ConnectionProvider, OFFLINE_WRITE_MESSAGE, useConnection } from "../hooks/useConnection";
+import { ConnectionContext, ConnectionProvider, useConnection } from "../hooks/useConnection";
 import { useEvents } from "../hooks/useEvents";
 import { useViewport } from "../hooks/useViewport";
 import {
@@ -40,8 +40,12 @@ export interface CalendarPageProps {
   editingAs?: ReactNode;
   /** The panel beside the calendar. */
   aside?: ReactNode;
-  /** Takes the calendar's place while given. */
-  board?: ReactNode;
+  /** The change list; while given it takes the calendar's place (the phone's Changes tab). */
+  changes?: ReactNode;
+  /** True when the change log could not be read because the server cannot be reached. */
+  isLogUnreachable?: boolean;
+  /** Called when the events are read again after the server could not be reached. */
+  onReadRecovered?: () => void;
   ref?: Ref<CalendarPageHandle>;
 }
 
@@ -80,7 +84,9 @@ function CalendarPageBody({
   lastEditors,
   editingAs,
   aside,
-  board,
+  changes,
+  isLogUnreachable = false,
+  onReadRecovered,
   ref,
 }: CalendarPageProps) {
   const [chosenView, setView] = useState<View>(initialView);
@@ -100,12 +106,14 @@ function CalendarPageBody({
   );
   const { events, status, error, hasLoaded, reload } = useEvents({ from, to });
   useImperativeHandle(ref, () => ({ reload }), [reload]);
-  const { offline, writesDisabled, reportRead } = useConnection();
+  const { offline, reportRead } = useConnection();
 
   // A read that failed with no answer means offline; any answer from the server means online.
   useEffect(() => {
-    if (status === "success") reportRead(true);
-    else if (status === "error") reportRead(!error?.isNetworkFailure);
+    if (status === "success") {
+      if (offline || isLogUnreachable) onReadRecovered?.();
+      reportRead(true);
+    } else if (status === "error") reportRead(!error?.isNetworkFailure);
   }, [status, error]);
 
   // The browser says the network is back: read again, and the read result clears the offline state.
@@ -116,11 +124,11 @@ function CalendarPageBody({
 
   const showViews = hasLoaded;
   // Shown at once, before the effect above has passed a failed read on to the connection.
-  const showOffline = offline || (status === "error" && Boolean(error?.isNetworkFailure));
-  const showError = status === "error" && !showOffline;
+  const showOffline = offline || isLogUnreachable || (status === "error" && Boolean(error?.isNetworkFailure));
+  const showError = status === "error" && !error?.isNetworkFailure;
 
   const viewProps = { events, date, onSelectEvent };
-  const isBoardShown = board !== undefined;
+  const isChangesShown = changes !== undefined;
   const navigation = {
     onPrevious: () => setDate(step(view, date, -1)),
     onNext: () => setDate(step(view, date, 1)),
@@ -134,39 +142,30 @@ function CalendarPageBody({
 
   return (
     <PageShell
-      title={isBoardShown ? "Changes" : periodTitle(view, date)}
-      navigation={isBoardShown ? undefined : navigation}
-      views={!isBoardShown && !isPhone && <ViewSelector value={view} onChange={setView} />}
+      title={isChangesShown ? "Recent changes" : periodTitle(view, date)}
+      navigation={isChangesShown ? undefined : navigation}
+      views={!isChangesShown && !isPhone && <ViewSelector value={view} onChange={setView} />}
       editingAs={editingAs}
       action={
-        !isBoardShown &&
+        !isChangesShown &&
         !isPhone && (
-          <Button variant="primary" className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
+          <Button variant="primary" className="calendar-page__nav" onClick={() => onAddEvent(date)}>
             Add event
           </Button>
         )
       }
-      aside={isBoardShown ? undefined : aside}
+      aside={isChangesShown ? undefined : aside}
+      offline={showOffline ? { onRetry: reload } : undefined}
+      hasLegend={!isChangesShown}
     >
-      {board}
-      {/* Hidden, not unmounted, so the view and date survive a visit to the board. */}
-      <div className="calendar-page" hidden={isBoardShown}>
+      {changes}
+      {/* Hidden, not unmounted, so the view and date survive a visit to the Changes tab. */}
+      <div className="calendar-page" hidden={isChangesShown}>
         {showViews && !isPhone && <SelectedDay date={date} events={events} />}
         {status === "loading" && !hasLoaded && !showOffline && (
           <p role="status" className="calendar-page__status">
             Loading events…
           </p>
-        )}
-        {showOffline && (
-          <div role="alert" className="calendar-page__offline">
-            <p className="calendar-page__error-message">
-              {hasLoaded ? "You are offline. The events shown were loaded earlier." : "You are offline. Events could not be loaded."}{" "}
-              {OFFLINE_WRITE_MESSAGE}
-            </p>
-            <Button className="calendar-page__nav" onClick={reload}>
-              Retry
-            </Button>
-          </div>
         )}
         {showError && (
           <div role="alert" className="calendar-page__error">

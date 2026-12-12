@@ -43,6 +43,7 @@ const WIDTHS = [1280, 768, 390];
 
 const EMPTY_DAY = "Nothing planned for this day.";
 const DAY = "Monday, March 4, 2030";
+const OFFLINE = "Can't reach the server. What you see may be out of date.";
 
 /** The add control in the header; phones have it in the day list's footer instead. */
 function headerAdd() {
@@ -96,13 +97,15 @@ describe("offline reads", () => {
     server.failNext("network");
     renderApp();
     const banner = await screen.findByRole("alert");
-    expect(banner).toHaveTextContent("You are offline");
+    expect(banner).toHaveTextContent(OFFLINE);
+    expect(within(screen.getByRole("banner")).getByText("Refresh failed")).toBeInTheDocument();
     expect(screen.queryByText(EMPTY_DAY)).toBeNull();
     expect(screen.queryByText("Standup")).toBeNull();
 
     await userEvent.click(within(banner).getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Standup")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.queryByText("Refresh failed")).toBeNull();
     expect(headerAdd()).toBeEnabled();
   });
 
@@ -116,7 +119,7 @@ describe("offline reads", () => {
       window.dispatchEvent(new Event("online")); // the browser says it is back; the read then fails
     });
     const banner = await screen.findByRole("alert");
-    expect(banner).toHaveTextContent("You are offline");
+    expect(banner).toHaveTextContent(OFFLINE);
     expect(screen.getByText("Standup")).toBeInTheDocument();
 
     server.seed({ title: "Added meanwhile", category: "task", start: at(4, 11), end: at(4, 12) });
@@ -134,7 +137,7 @@ describe("offline reads", () => {
     act(() => {
       window.dispatchEvent(new Event("offline"));
     });
-    expect(await screen.findByRole("alert")).toHaveTextContent("You are offline");
+    expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
     const before = server.requestCount();
     act(() => {
       window.dispatchEvent(new Event("online"));
@@ -147,7 +150,8 @@ describe("offline reads", () => {
   test.each([502, 503, 504])("a %i gateway reply with no API body shows the offline message", async (status) => {
     vi.stubGlobal("fetch", async () => new Response("", { status }));
     renderApp();
-    expect(await screen.findByText(/You are offline/)).toBeInTheDocument();
+    // The page banner and the panel both say it.
+    expect(await screen.findAllByText(OFFLINE)).toHaveLength(2);
   });
 
   test("a server error that is not a lost connection keeps the old error message, not the offline one", async () => {
@@ -155,55 +159,106 @@ describe("offline reads", () => {
     server.failNext(500);
     renderApp();
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load events");
-    expect(screen.queryByText(/You are offline/)).toBeNull();
+    expect(screen.queryByText(OFFLINE)).toBeNull();
   });
 });
 
-describe("offline writes disabled", () => {
-  test.each(WIDTHS)("at %i px going offline disables the add controls and shows the reason", async (width) => {
+describe("writes stay usable offline", () => {
+  function goOffline() {
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+  }
+
+  test.each(WIDTHS)("at %i px going offline leaves the add controls usable", async (width) => {
     setViewportWidth(width);
     useServer([STANDUP]);
     renderApp();
     expect(await screen.findByText("Standup")).toBeInTheDocument();
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
-    expect(await screen.findByRole("alert")).toHaveTextContent("Changes cannot be saved until the connection returns");
-    for (const add of screen.getAllByRole("button", { name: /^Add event/ })) expect(add).toBeDisabled();
+    goOffline();
+    expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
+    for (const add of screen.getAllByRole("button", { name: /^Add event/ })) expect(add).toBeEnabled();
   });
 
-  test("the empty-day add control is disabled while offline after a load", async () => {
-    useServer([]);
-    renderApp();
-    expect(await screen.findByText(EMPTY_DAY)).toBeInTheDocument();
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
-    await screen.findByRole("alert");
-    for (const add of screen.getAllByRole("button", { name: /^Add event/ })) expect(add).toBeDisabled();
-  });
-
-  test("Save and Delete in the form, and the delete confirmation, are disabled with the reason", async () => {
+  test("a save that cannot reach the server keeps the form and the typed text and says so", async () => {
     useServer([STANDUP]);
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
     const form = screen.getByRole("dialog", { name: "Edit event" });
-    expect(within(form).getByRole("button", { name: "Save" })).toBeEnabled();
-    await userEvent.click(within(form).getByRole("button", { name: "Delete" }));
+    goOffline();
+    const title = within(form).getByRole("textbox", { name: "Title" });
+    await userEvent.clear(title);
+    await userEvent.type(title, "My draft");
+    server.failNext("network");
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Could not save the event");
+    expect(title).toHaveValue("My draft");
+    expect(server.writes()).toEqual([]);
+  });
+
+  test("a delete that cannot reach the server keeps the dialog and says so", async () => {
+    useServer([STANDUP]);
+    renderApp();
+    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    goOffline();
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Edit event" })).getByRole("button", { name: "Delete" }));
     const confirm = screen.getByRole("dialog", { name: /Delete "Standup"/ });
-    expect(within(confirm).getByRole("button", { name: "Delete" })).toBeEnabled();
+    server.failNext("network");
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
 
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
+    expect(await within(confirm).findByRole("alert")).toHaveTextContent("Could not delete the event");
+    expect(server.events()).toHaveLength(1);
+  });
+});
+
+describe("offline change list", () => {
+  /** Fails every change log read while `down` is true; event reads answer as usual. */
+  function useServerWithLogDown() {
+    useServer([STANDUP]);
+    const log = { down: true };
+    const answer = server.fetch;
+    vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => {
+      if (log.down && String(args[0]).includes("change-log")) throw new TypeError("Failed to fetch");
+      return answer(...args);
     });
-    expect(await within(confirm).findByRole("alert")).toHaveTextContent("Changes cannot be saved until the connection returns");
-    expect(within(confirm).getByRole("button", { name: "Delete" })).toBeDisabled();
-    await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    return log;
+  }
 
-    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(within(form).getByRole("button", { name: "Delete" })).toBeDisabled();
-    expect(within(form).getByRole("status")).toHaveTextContent("Changes cannot be saved until the connection returns");
-    expect(within(form).getByRole("button", { name: "Cancel" })).toBeEnabled();
+  test("the Changes tab opened with no connection says so once and offers Retry, and Retry recovers", async () => {
+    setViewportWidth(390);
+    window.history.replaceState(null, "", "/changes");
+    useServer([STANDUP]);
+    const answer = server.fetch;
+    let isDown = true;
+    vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => {
+      if (isDown) throw new TypeError("Failed to fetch");
+      return answer(...args);
+    });
+    renderApp();
+
+    const banner = await screen.findByRole("alert");
+    expect(banner).toHaveTextContent(OFFLINE);
+    expect(screen.getAllByText(OFFLINE)).toHaveLength(1);
+    expect(screen.queryByText("Could not load the changes.")).toBeNull();
+
+    isDown = false;
+    await userEvent.click(within(banner).getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText(/No changes yet/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  test("a change log that alone cannot be read shows the offline message, and the panel's Retry recovers it", async () => {
+    const log = useServerWithLogDown();
+    renderApp();
+    const panel = await screen.findByRole("complementary", { name: "Recent changes" });
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(screen.getByText("Refresh failed")).toBeInTheDocument();
+
+    log.down = false;
+    await userEvent.click(within(panel).getByRole("button", { name: "Retry" }));
+    expect(await within(panel).findByText(/No changes yet/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });
 
@@ -289,7 +344,7 @@ describe.each([
 
     await userEvent.click(within(form).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Edit event" })).toBeNull();
-    await waitFor(() => expect(screen.queryByText("Standup")).toBeNull());
+    await waitFor(() => expect(within(screen.getByRole("main")).queryByText("Standup")).toBeNull());
   });
 
   test("a reload that finds the event deleted switches to the deleted message", async () => {

@@ -1,18 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-/** The reason shown beside every write control that is disabled while offline. */
-export const OFFLINE_WRITE_MESSAGE = "Changes cannot be saved until the connection returns.";
-
 export interface Connection {
   /** True after a read failed because the server could not be reached, or the browser said it went offline. */
   offline: boolean;
-  /** Write controls (add, save, delete) are disabled while this is true. */
-  writesDisabled: boolean;
   /** Tell the connection how the latest read ended: true when the server answered, false when it was unreachable. */
   reportRead: (reachable: boolean) => void;
 }
 
-const ONLINE: Connection = { offline: false, writesDisabled: false, reportRead: () => {} };
+const ONLINE: Connection = { offline: false, reportRead: () => {} };
 
 export const ConnectionContext = createContext<Connection | undefined>(undefined);
 
@@ -31,7 +26,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("offline", goOffline);
   }, []);
 
-  const value = useMemo<Connection>(() => ({ offline, writesDisabled: offline, reportRead }), [offline, reportRead]);
+  const value = useMemo<Connection>(() => ({ offline, reportRead }), [offline, reportRead]);
   return <ConnectionContext.Provider value={value}>{children}</ConnectionContext.Provider>;
 }
 

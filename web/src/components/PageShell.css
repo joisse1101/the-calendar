@@ -87,6 +87,12 @@ h1 {
   flex: 1 1 0;
 }
 
+.page-shell__failed {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
 /* The calendar column, with the side panel beside it on desktop. */
 .page-shell__body {
   display: grid;

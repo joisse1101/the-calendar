@@ -1,7 +1,6 @@
 .change-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -11,11 +10,34 @@
 
 .change-list__item {
   display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: thin solid var(--border-subtle);
+}
+
+.change-list__item:last-child {
+  border-bottom: 0;
+}
+
+.change-list__body {
+  display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding-bottom: var(--space-2);
-  border-bottom: thin solid var(--border-subtle);
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.change-list__verb--added {
+  color: var(--change-added);
+}
+
+.change-list__verb--edited {
+  color: var(--change-edited);
+}
+
+.change-list__verb--removed {
+  color: var(--change-removed);
 }
 
 .change-list__time {

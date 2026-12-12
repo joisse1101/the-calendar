@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer } from "../api/mockServer";
 import { CalendarApp } from "../editing/CalendarApp";
+import { setViewportWidth } from "../test/mockViewport";
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -22,29 +23,47 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  setViewportWidth(1280);
 });
 
-const board = () => screen.queryByRole("button", { name: "Back to calendar" });
+const changesHeading = () => screen.queryByRole("heading", { level: 1, name: "Recent changes" });
+const panel = () => screen.queryByRole("complementary", { name: "Recent changes" });
 
 describe("routes", () => {
-  test("/ shows the calendar and no board", async () => {
+  test("/ shows the calendar with the panel", async () => {
     window.history.replaceState(null, "", "/?date=2030-03-04&view=day");
     render(<CalendarApp />);
     expect(await screen.findByRole("button", { name: /Standup/ })).toBeInTheDocument();
-    expect(board()).toBeNull();
+    expect(panel()).toBeInTheDocument();
+    expect(changesHeading()).toBeNull();
   });
 
-  test("/changes shows the board, and a reload of that URL shows it again with the date kept", async () => {
+  test.each([1440, 768])("at %i px /changes shows the calendar with the Recent changes panel", async (width) => {
+    setViewportWidth(width);
+    window.history.replaceState(null, "", "/changes?date=2030-03-04&view=day");
+    render(<CalendarApp />);
+    expect(await screen.findByRole("button", { name: /Standup/ })).toBeInTheDocument();
+    expect(panel()).toBeInTheDocument();
+    expect(changesHeading()).toBeNull();
+    expect(window.location.pathname).toBe("/changes");
+  });
+
+  test("on a phone, a reload of /changes shows the Changes tab again with the date kept", async () => {
+    setViewportWidth(390);
     window.history.replaceState(null, "", "/changes?date=2030-03-04&view=day");
     const first = render(<CalendarApp />);
-    expect(board()).toBeInTheDocument();
+    expect(changesHeading()).toBeInTheDocument();
     first.unmount();
     render(<CalendarApp />);
-    expect(board()).toBeInTheDocument();
+    expect(changesHeading()).toBeInTheDocument();
     expect(window.location.search).toBe("?date=2030-03-04&view=day");
-    await userEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
+    expect(screen.getByText("Every change is saved under the name of whoever was editing.", { selector: ".changes-tab p" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("link", { name: "Calendar" }));
     expect(window.location.pathname).toBe("/");
-    expect(board()).toBeNull();
+    expect(changesHeading()).toBeNull();
     expect(await screen.findByRole("button", { name: /Standup/ })).toBeInTheDocument();
   });
 
@@ -53,7 +72,7 @@ describe("routes", () => {
     render(<CalendarApp />);
     expect(window.location.pathname).toBe("/");
     expect(window.location.search).toBe("?date=2030-03-04&view=day");
-    expect(board()).toBeNull();
+    expect(changesHeading()).toBeNull();
     expect(await screen.findByRole("button", { name: /Standup/ })).toBeInTheDocument();
   });
 
@@ -63,12 +82,5 @@ describe("routes", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Next" }));
     expect(window.location.search).toContain("date=2030-03-05");
     expect(window.location.search).toContain("view=day");
-  });
-
-  test("the See what changed button navigates to /changes", async () => {
-    window.history.replaceState(null, "", "/");
-    render(<CalendarApp />);
-    await userEvent.click(await screen.findByRole("button", { name: "See what changed" }));
-    expect(window.location.pathname).toBe("/changes");
   });
 });

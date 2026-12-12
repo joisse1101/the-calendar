@@ -57,6 +57,12 @@ const textPairs: Pair[] = [
   ["--color-danger", "--bg-overlay"],
   // The filled confirm button.
   ["--bg-main", "--color-danger"],
+  // The offline banner.
+  ["--warn-text", "--warn-bg"],
+  // The verbs on the phone's Changes tab, which lies on the page background.
+  ["--change-added", "--bg-main"],
+  ["--change-edited", "--bg-main"],
+  ["--change-removed", "--bg-main"],
 ];
 
 /** The dark theme writes tinted notes on the hover surface instead, because its brand tint is near white. */
@@ -126,6 +132,10 @@ describe("contrast", () => {
     for (const pair of theme === "light" ? [...textPairs, ...lightOnlyPairs] : textPairs) {
       test(`text ${pair[0]} on ${pair[1]} >= 4.5:1 (${theme})`, () => check(theme, pair, 4.5));
     }
+    test(`"Refresh failed" on the glass header >= 4.5:1 (${theme})`, () => {
+      const header = blend(resolve(tokens[theme], "--bg-glass"), resolve(tokens[theme], "--bg-main"));
+      expect(ratio(resolve(tokens[theme], "--color-danger"), header)).toBeGreaterThanOrEqual(4.5);
+    });
     for (const [tint, base] of chipPairs) {
       test(`chip text on ${tint} over ${base} >= 4.5:1 (${theme})`, () => {
         const background = blend(resolve(tokens[theme], tint), resolve(tokens[theme], base));

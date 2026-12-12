@@ -1,0 +1,14 @@
+.offline-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--page-gutter-x);
+  font-family: var(--font-family-body);
+  color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.offline-banner__message {
+  flex: 1 1 var(--day-chip-basis);
+}

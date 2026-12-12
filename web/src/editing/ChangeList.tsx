@@ -1,32 +1,39 @@
 import type { ChangeLogEntry } from "@calendar/shared";
-import { Button } from "../components";
+import { Button, EditorBadge, OfflineBanner } from "../components";
 import type { UseChangeLog } from "../hooks/useChangeLog";
+import { formatChangeTime } from "../lib/changeTime";
+import { firstName } from "../lib/people";
 import "./ChangeList.css";
+
+/** How many of the newest changes the panel and the Changes tab show. */
+export const CHANGE_LIMIT = 50;
+
+/** The line under the "Recent changes" heading. */
+export const CHANGES_LEDE = "Every change is saved under the name of whoever was editing.";
 
 export interface ChangeListProps {
   /** Accessible name of the list. */
   label: string;
   entries: ChangeLogEntry[];
-  /** Shows at most this many entries. */
-  max?: number;
 }
 
-/** The wording of one entry: "<name> added|edited|removed <event title>". Plain text only. */
-export function describeChange(entry: ChangeLogEntry): string {
-  return `${entry.editor} ${entry.action} ${entry.eventTitle}`;
-}
-
-/** The change log as a list, newest first (the order the server gives). */
-export function ChangeList({ label, entries, max }: ChangeListProps) {
-  const shown = max === undefined ? entries : entries.slice(0, max);
+/** The change log as a list, newest first (the order the server gives). Names and titles are plain text. */
+export function ChangeList({ label, entries }: ChangeListProps) {
   return (
     <ul aria-label={label} className="change-list">
-      {shown.map((entry) => (
+      {entries.map((entry) => (
         <li key={entry.id} className="change-list__item">
-          <span className="change-list__text">{describeChange(entry)}</span>
-          <time className="change-list__time" dateTime={entry.at}>
-            {new Date(entry.at).toLocaleString()}
-          </time>
+          <EditorBadge name={entry.editor} />
+          <div className="change-list__body">
+            <span className="change-list__text">
+              <strong>{firstName(entry.editor)}</strong>{" "}
+              <span className={`change-list__verb change-list__verb--${entry.action}`}>{entry.action}</span>{" "}
+              <strong>{entry.eventTitle}</strong>
+            </span>
+            <time className="change-list__time" dateTime={entry.at}>
+              {formatChangeTime(entry.at)}
+            </time>
+          </div>
         </li>
       ))}
     </ul>
@@ -36,16 +43,20 @@ export function ChangeList({ label, entries, max }: ChangeListProps) {
 export interface ChangeLogBodyProps {
   log: UseChangeLog;
   label: string;
-  max?: number;
+  /** True where the page's own offline banner sits right above, so the list does not repeat it. */
+  isOfflineBannerAbove?: boolean;
 }
 
-/** Loading, error with retry, empty and list states of a change log. */
-export function ChangeLogBody({ log, label, max }: ChangeLogBodyProps) {
+/** Loading, offline, error with retry, empty and list states of a change log. */
+export function ChangeLogBody({ log, label, isOfflineBannerAbove = false }: ChangeLogBodyProps) {
   const { entries, status, error, reload } = log;
   if (status === "loading") {
     return <p className="change-list__status">Loading changes…</p>;
   }
   if (status === "error" && entries.length === 0) {
+    if (error?.isNetworkFailure) {
+      return isOfflineBannerAbove ? null : <OfflineBanner onRetry={reload} />;
+    }
     return (
       <div role="alert" className="change-list__error">
         <p className="change-list__message">
@@ -56,7 +67,7 @@ export function ChangeLogBody({ log, label, max }: ChangeLogBodyProps) {
     );
   }
   if (entries.length === 0) {
-    return <p className="change-list__status">No changes yet.</p>;
+    return <p className="change-list__status">No changes yet. Add, edit or delete an event and it shows up here.</p>;
   }
-  return <ChangeList label={label} entries={entries} max={max} />;
+  return <ChangeList label={label} entries={entries} />;
 }

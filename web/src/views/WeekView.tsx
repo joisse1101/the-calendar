@@ -1,5 +1,4 @@
 import { Button, EditorBadge } from "../components";
-import { useConnection } from "../hooks/useConnection";
 import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { firstName } from "../lib/people";
@@ -15,7 +14,6 @@ export type WeekViewProps = ViewProps & {
 };
 
 export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, lastEditors }: WeekViewProps) {
-  const { writesDisabled } = useConnection();
   const byDay = groupByDay(events);
   const days = weekDays(date);
   const today = new Date();
@@ -25,7 +23,7 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
       {isEmptyWeek && (
         <div className="week-view__note">
           <span>Nothing planned this week.</span>
-          <Button disabled={writesDisabled} onClick={() => onAddEvent(date)}>
+          <Button onClick={() => onAddEvent(date)}>
             Add event
           </Button>
         </div>

@@ -43,16 +43,6 @@
   border-radius: var(--radius-md);
 }
 
-.calendar-page__offline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: thin solid var(--border-color);
-  background: var(--bg-surface);
-}
-
 .calendar-page__error-message {
   margin: 0;
 }

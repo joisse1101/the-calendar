@@ -14,7 +14,7 @@ A shared schema, editorSchema, trims the name and accepts 1 to 60 characters. A 
 
 ### The log stores parts, not sentences
 
-Each log row holds the editor, the action (added, edited or removed), the event title and the time. The row is written in the same transaction as the event write, so the log and the event never disagree. The title is copied when the row is written, so an entry for a removed event still reads correctly. The client builds the sentence "name added title" when it draws the list, so changing the wording never needs a data change.
+Each log row holds the editor, the action (added, edited or removed), the event title and the time. The row is written in the same transaction as the event write, so the log and the event never disagree. The title is copied when the row is written, so an entry for a removed event still reads correctly. The client builds the row "name added title" when it draws the list, so changing the wording never needs a data change.
 
 ### Reading the log
 
@@ -22,15 +22,19 @@ GET `/api/change-log` returns entries with id, eventId, editor, action, eventTit
 
 ### The name is stored in the browser
 
-`web/src/lib/editor.ts` keeps the name in localStorage under the key calendar-editor-name, and falls back to memory when storage is blocked. It exports getEditorName and setEditorName, and enforces the 60 character limit. The picker in `web/src/editing/EditorPicker.tsx` reads and writes through these two functions and is placed in the page header through the editingAs slot, which `web/src/main.tsx` fills.
+`web/src/lib/editor.ts` keeps the name in localStorage under the key calendar-editor-name, and falls back to memory when storage is blocked. It exports getEditorName and setEditorName, and enforces the 60 character limit. The menu in `web/src/editing/EditorPicker.tsx` reads and writes through these two functions and is placed in the page header through the editingAs slot, which `web/src/editing/CalendarApp.tsx` fills.
 
 ### Refresh after every write
 
 The hook in `web/src/hooks/useChangeLog.ts` fetches the log. `web/src/editing/CalendarApp.tsx` fetches 50 entries and reloads them after each successful write, so the server stays the one source of order. Adding the entry locally was passed over because it could drift from the server. The cost is one extra request per write, which is acceptable at this size.
 
-### One list component for the panel and the board
+### One list for the panel and the tab
 
-`web/src/editing/ChangeList.tsx` renders a `ul` with one `li` per entry, as text only, so a name cannot inject markup. RecentChanges.tsx shows 10 entries in an aside with a "See what changed" button, and ChangesBoard.tsx shows up to 200 with a "Back to calendar" button. Sharing one list means ordering is fixed in one place.
+`web/src/editing/ChangeList.tsx` renders a `ul` with one `li` per entry, as text only, so a name cannot inject markup. It also holds the loading, offline, error and empty states. `web/src/editing/RecentChanges.tsx` puts it in the side panel and `web/src/editing/ChangesTab.tsx` puts it in the phone's Changes tab, and both use the same fetched entries, so ordering and wording are fixed in one place. A separate board with more entries was removed because the design keeps the list always in view.
+
+The wording of the time is in `web/src/lib/changeTime.ts`, a pure function of the entry's time and the current time, so it can be tested without a clock.
+
+A read that gets no answer shows the offline banner instead of a load error. On the Changes tab the page's own banner sits right above the list, so the list does not repeat it.
 
 ### Last editor of an event
 

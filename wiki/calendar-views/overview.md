@@ -6,32 +6,36 @@ The web app shows events in a month, a week and a day view, and lets anyone add,
 | --- | --- |
 | See a whole month | Choose Month in the view selector, see [The three views](#the-three-views) |
 | See one week or one day | Choose Week or Day, see [The three views](#the-three-views) |
-| Move to another period | Use Previous, Next or Today, see [Toolbar](#toolbar) |
-| Add an event | Press New event, or the Add button of a day, see [Add or edit an event](#add-or-edit-an-event) |
+| Move to another period | Use Previous, Next or Today, see [Header](#header) |
+| Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
 | Change an event | Select the event, edit the form and press Save, see [Add or edit an event](#add-or-edit-an-event) |
 | Delete an event | Open the event, press Delete and confirm, see [Delete an event](#delete-an-event) |
 | Understand a failure message | See [When something goes wrong](#when-something-goes-wrong) |
 | Understand how it is built | Read the [design](design.md) |
 
-## Toolbar
+## Header
 
-The toolbar at the top holds the view selector (Month, Week, Day), the buttons Previous, Today and Next, the name of the period shown, and the New event button. A Recent changes panel sits beside the views at tablet and desktop width. On a phone the toolbar leaves out the view selector, because the phone shows a week strip instead, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
+The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the "Editing as" menu, the dark mode button and the Add event button. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone shows a week strip with its own add button, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
 
 ## The three views
 
-All three views show the same events for the period on screen, so a change made in one is visible in the others.
+All three views show the same events for the period on screen, so a change made in one is visible in the others. A line above the view names the selected day and counts its events, such as "Saturday 12 December" and "2 events". A legend under the view explains the category colours and the ring on an editor badge, which marks who last changed an event.
 
-Month shows a grid of days with each day's events inside its cell. On a tablet the cell leaves out the editor badge to save room. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
+Month shows a grid of days. A cell holds at most three events, and a "+N more" button opens the Day view for the rest. On a desktop each event carries its last editor's badge, which a tablet leaves out to save room. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
 
-Week shows one list of events per day, each with an Add button, and a date button that selects the day. A day with no events says "No events".
+Week shows one column per day with a date button that selects the day, and each event carries its last editor's badge and first name. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
 
-Day shows the events of one date in a list with their times. A day with no events says "No events on this day", and an Add event button sits below the list.
+Day shows the events of one date as rows with the time, the event, the category and "Last changed by" with the editor's first name. A day with no events says "Nothing planned for this day." and offers Add event.
 
-While events load the page shows "Loading events…". When loading fails it shows an alert with the reason and a Retry button.
+While events load the page shows "Loading events…". When the server answers with an error the page shows an alert with the reason and a Retry button.
+
+## When the server cannot be reached
+
+The header then says "Refresh failed" and a banner under it says "Can't reach the server. What you see may be out of date." with a Retry button. The events loaded earlier stay on screen. Add, Save and Delete stay usable, and a write that cannot reach the server fails with its usual failure message and keeps what was typed. The banner goes away, and the events and the change list are read again, when Retry succeeds or the browser reports that the network is back.
 
 ## Add or edit an event
 
-New event, an Add button or an Add event button opens a form for the chosen day, starting at 09:00 and ending an hour later. Selecting an existing event opens the same form with its values. The form has a title, a category, a start, an end and an All day box.
+An Add event button opens a form for the chosen day, starting at 09:00 and ending an hour later. Selecting an existing event opens the same form with its values. The form has a title, a category, a start, an end and an All day box.
 
 The form checks the input before it sends anything. A title is required, a start and an end are required, and the end must not be before the start. Each message appears next to its field. Save shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
 
@@ -43,13 +47,13 @@ The edit form has a Delete button. It opens a question that names the event and 
 
 Every message keeps the form or dialog open, so nothing typed is lost.
 
-- Someone else changed the event first: the form says the event changed and keeps your input, with a Reload event button that replaces the form with the saved copy. A delete says the event changed and offers Reload.
+- Someone else changed the event first: the form says the event changed and keeps your input, with a "Reload their version" button that shows the saved copy and keeps your text beside it for copying. A delete says the event changed and offers Reload.
 - Too many requests: the message says to try again shortly.
 - Any other failure: the message says the save or delete failed and to try again.
 
 ## Who is shown as the editor
 
-Every write carries an editor name. It is the name chosen in the "Editing as" picker in the page header, which the browser remembers under the key calendar-editor-name. The edit form shows "Last edited by" with an EditorBadge for the event's newest editor. See the [change log overview](../change-log/overview.md).
+Every write carries an editor name. It is the name chosen in the "Editing as" menu in the page header, which the browser remembers under the key calendar-editor-name. The edit form shows "Last edited by" with an EditorBadge for the event's newest editor. See the [change log overview](../change-log/overview.md).
 
 ## Checked and unchecked
 

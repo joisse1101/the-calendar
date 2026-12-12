@@ -41,7 +41,7 @@ describe("CalendarApp", () => {
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch with carol");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Lunch with carol")).toBeInTheDocument();
+    expect(await within(screen.getByRole("main")).findByText("Lunch with carol")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(server.writes()).toEqual([{ action: "added", eventId: 2, editor: "Alice Doe" }]);
   });
@@ -62,8 +62,8 @@ describe("CalendarApp", () => {
     fireEvent.change(within(dialog).getByLabelText("End"), { target: { value: "2030-03-04T11:00" } });
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Retro")).toBeInTheDocument();
-    expect(screen.queryByText("Standup")).toBeNull();
+    expect(await within(screen.getByRole("main")).findByText("Retro")).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByText("Standup")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     const [stored] = server.events();
     expect(stored).toMatchObject({ title: "Retro", version: 2, end: at(4, 11) });
@@ -102,7 +102,7 @@ describe("CalendarApp deletion", () => {
     const dialog = await openDeleteDialog();
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    await waitFor(() => expect(screen.queryByText("Standup")).toBeNull());
+    await waitFor(() => expect(within(screen.getByRole("main")).queryByText("Standup")).toBeNull());
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(server.events()).toEqual([]);
     expect(server.writes()).toEqual([{ action: "removed", eventId: 1, editor: "Alice Doe" }]);
@@ -170,7 +170,7 @@ describe("CalendarApp deletion", () => {
     expect(server.events()).toHaveLength(1);
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Reload" }));
-    expect(await screen.findByText("Moved")).toBeInTheDocument();
+    expect(await within(screen.getByRole("main")).findByText("Moved")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
@@ -180,7 +180,7 @@ describe("CalendarApp recent changes", () => {
     renderApp();
     const list = await screen.findByRole("list", { name: "Recent changes" }).catch(() => undefined);
     expect(list).toBeUndefined(); // empty log shows the empty state, not a list
-    expect(await screen.findByText("No changes yet.")).toBeInTheDocument();
+    expect(await screen.findByText("No changes yet. Add, edit or delete an event and it shows up here.")).toBeInTheDocument();
 
     await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
     const dialog = screen.getByRole("dialog", { name: "New event" });
@@ -189,7 +189,7 @@ describe("CalendarApp recent changes", () => {
 
     const panel = await screen.findByRole("list", { name: "Recent changes" });
     const items = within(panel).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("Alice Doe added Lunch <b>x</b>");
+    expect(items[0]).toHaveTextContent("Alice added Lunch <b>x</b>");
     expect(panel.querySelector("b")).toBeNull();
   });
 
@@ -206,8 +206,8 @@ describe("CalendarApp recent changes", () => {
 
     await waitFor(() => {
       const items = within(screen.getByRole("list", { name: "Recent changes" })).getAllByRole("listitem");
-      expect(items[0]).toHaveTextContent("Alice Doe removed Standup");
-      expect(items[1]).toHaveTextContent("Alice Doe edited Standup");
+      expect(items[0]).toHaveTextContent("Alice removed Standup");
+      expect(items[1]).toHaveTextContent("Alice edited Standup");
     });
   });
 
@@ -231,23 +231,19 @@ describe("CalendarApp recent changes", () => {
     expect(within(dialog).queryByRole("img", { name: "alice" })).toBeNull();
   });
 
-  test("the board lists entries from the panel and Back to calendar returns", async () => {
-    server.seed({ title: "Old", category: "task", start: at(5, 9), end: at(5, 10) });
+  test("the panel shows the newest 50 changes", async () => {
+    for (let count = 1; count <= 51; count += 1) {
+      await server.fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: `Entry ${count}`, category: "task", start: at(5, 9), end: at(5, 10), allDay: false, editor: "bob" }),
+      });
+    }
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
-    const dialog = screen.getByRole("dialog", { name: "New event" });
-    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Picnic");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await screen.findByRole("list", { name: "Recent changes" });
-
-    await userEvent.click(screen.getByRole("button", { name: "See what changed" }));
-    const board = screen.getByRole("region", { name: "What changed" });
-    const all = await within(board).findByRole("list", { name: "All changes" });
-    expect(within(all).getAllByRole("listitem")[0]).toHaveTextContent("Alice Doe added Picnic");
-    expect(screen.queryByRole("button", { name: "Add event" })).toBeNull();
-
-    await userEvent.click(within(board).getByRole("button", { name: "Back to calendar" }));
-    expect(screen.queryByRole("region", { name: "What changed" })).toBeNull();
-    expect(await screen.findByRole("button", { name: "Add event" })).toBeInTheDocument();
+    const list = await screen.findByRole("list", { name: "Recent changes" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(50);
+    expect(items[0]).toHaveTextContent("bob added Entry 51");
+    expect(items[49]).toHaveTextContent("bob added Entry 2");
   });
 });

@@ -7,14 +7,12 @@ import { useViewport } from "../hooks/useViewport";
 import { useRoute } from "../routing/useRoute";
 import { readQuery, writeQuery } from "../routing/queryState";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
-import { ChangesBoard } from "./ChangesBoard";
+import { CHANGE_LIMIT } from "./ChangeList";
+import { ChangesTab } from "./ChangesTab";
 import { DeleteDialog } from "./DeleteDialog";
 import { EditorPicker } from "./EditorPicker";
 import { EventForm } from "./EventForm";
 import { RecentChanges } from "./RecentChanges";
-
-/** Entries the app keeps so the panel and the last editor of each event come from one fetch. */
-const LOG_LIMIT = 50;
 
 /** What a caller may set on the page; the app supplies the rest. */
 export type CalendarAppProps = Pick<CalendarPageProps, "initialDate" | "initialView">;
@@ -33,14 +31,25 @@ export function CalendarApp(pageProps: CalendarAppProps) {
 function CalendarAppBody(pageProps: CalendarAppProps) {
   const { route, navigate } = useRoute();
   const isPhone = useViewport() === "phone";
-  const boardOpen = route === "changes";
+  // Wider screens keep the list beside the calendar, so only a phone shows it in the calendar's place.
+  const isChangesTab = isPhone && route === "changes";
   // The query string supplies the date and view on first render and on reload; props win when given.
   const [initial] = useState(() => readQuery());
   const pageRef = useRef<CalendarPageHandle>(null);
   const [openForm, setOpenForm] = useState<OpenForm | undefined>();
   const [deleting, setDeleting] = useState<CalendarEvent | undefined>();
-  const log = useChangeLog(LOG_LIMIT);
+  // One fetch serves the list and the last editor of each event.
+  const log = useChangeLog(CHANGE_LIMIT);
   const reloadLog = log.reload;
+  const isLogUnreachable = log.status === "error" && Boolean(log.error?.isNetworkFailure);
+  // The list's own Retry reads the events again too, so both recover together.
+  const retryableLog = {
+    ...log,
+    reload: () => {
+      pageRef.current?.reload();
+      reloadLog();
+    },
+  };
 
   /** Event id -> name from its newest log entry (entries come newest first). */
   const lastEditors = useMemo(() => {
@@ -82,8 +91,10 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         onAddEvent={(date) => setOpenForm({ mode: "new", date })}
         onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
         editingAs={<EditorPicker />}
-        aside={<RecentChanges log={log} onOpenBoard={() => navigate("changes")} />}
-        board={boardOpen ? <ChangesBoard onBack={() => navigate("calendar")} /> : undefined}
+        aside={<RecentChanges log={retryableLog} />}
+        changes={isChangesTab ? <ChangesTab log={retryableLog} /> : undefined}
+        isLogUnreachable={isLogUnreachable}
+        onReadRecovered={reloadLog}
       />
       {openForm?.mode === "new" && (
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onGone={onGone} />

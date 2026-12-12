@@ -4,26 +4,25 @@ The calendar keeps a log of who added, edited or removed an event, and shows the
 
 | I want to | Do this |
 | --- | --- |
-| Set the name my changes appear under | Open "Editing as" in the page header, type a name and press "Use this name", see [Editing as](#editing-as) |
-| See the latest changes | Look at the Recent changes panel beside the calendar, see [Recent changes](#recent-changes) |
-| See more than the latest changes | Press "See what changed", see [See what changed](#see-what-changed) |
+| Set the name my changes appear under | Open "Editing as" in the page header and pick or type a name, see [Editing as](#editing-as) |
+| See the latest changes | Look at the Recent changes panel, or the Changes tab on a phone, see [Recent changes](#recent-changes) |
 | See who last edited an event | Open the event, see "Last edited by" in the form, see [Last edited by](#last-edited-by) |
 | Know whether the name protects anything | It does not, see [The name is only a label](#the-name-is-only-a-label) |
 | Understand how it is built | Read the [design](design.md) |
 
 ## Editing as
 
-The page header shows a button that reads "Editing as: " followed by your name. Pressing it opens a small dialog (a bottom sheet on a phone) with a field called "Your name", a Close button and a "Use this name" button. The new name is used for every add, edit and delete you make from then on. Escape, Close or a click outside the dialog closes it without changing anything.
+The page header has an "Editing as" button that shows your name. Pressing it opens a menu (a bottom sheet on a phone) that lists four sample people, marks the current one and has an "Another name" field with a "Use this name" button. Picking or entering a name closes the menu, and the name is used for every add, edit and delete you make from then on. Escape or a click outside closes it without changing anything.
 
-The name must have between 1 and 60 characters once spaces at both ends are removed. The browser remembers the name on this device, so it is still there after a reload. If you never set a name, changes appear under "Someone".
+A name must have between 1 and 60 characters once spaces at both ends are removed. The browser remembers the name on this device, so it is still there after a reload. If you never choose a name, changes appear under "Alice Doe", which the button already shows.
 
 ## Recent changes
 
-The Recent changes panel sits beside the calendar at tablet and desktop width and lists the 10 newest entries, newest first. Each entry reads like "alice added Team lunch" or "bob removed Dentist", with the verb added, edited or removed. The panel updates after each change you make, so your own entry appears at the top. On a phone the panel is hidden, and the Changes tab at the bottom opens the full board at `/changes`.
+The list holds the 50 newest changes, newest first. On a desktop it is a panel beside the calendar, on a tablet the panel sits under the calendar, and on a phone it is the Changes tab at `/changes`. On a wider screen `/changes` shows the calendar with the panel. There is no way to see older changes.
 
-## See what changed
+Each row shows the editor's badge, then the first name, the verb added, edited or removed in its own colour, and the event title, such as "Carol removed Old standup". Under it is the time: "Just now", "10 min ago", "2 h ago", "Yesterday, 16:42", a weekday such as "Mon, 08:20" within the last week, or a date such as "4 Dec, 08:20". The list updates after each change you make, so your own entry appears at the top. The times are worked out when the page draws the list and do not tick while you wait.
 
-The "See what changed" button in the panel opens a board with up to 200 of the newest entries in the same wording. The "Back to calendar" button returns to the views.
+With no changes the list says "No changes yet. Add, edit or delete an event and it shows up here." When the server cannot be reached it shows the offline message with Retry, see [calendar views](../calendar-views/overview.md#when-the-server-cannot-be-reached).
 
 ## Last edited by
 

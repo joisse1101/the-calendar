@@ -100,7 +100,7 @@ describe("phone tab bar", () => {
     expect(window.location.pathname).toBe("/changes");
     expect(changes).toHaveAttribute("aria-current", "page");
     expect(calendar).not.toHaveAttribute("aria-current");
-    expect(screen.getByRole("button", { name: "Back to calendar" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Recent changes" })).toBeInTheDocument();
 
     await userEvent.click(calendar);
     expect(window.location.pathname).toBe("/");

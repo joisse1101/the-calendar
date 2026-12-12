@@ -4,6 +4,7 @@ import { CATEGORIES } from "./categories";
 import { IconButton } from "./IconButton";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { Button } from "./Button";
+import { OfflineBanner } from "./OfflineBanner";
 import { ThemeToggle } from "./ThemeToggle";
 import "./PageShell.css";
 
@@ -27,6 +28,10 @@ export interface PageShellProps {
   action?: ReactNode;
   /** Shown beside the content on desktop and under it on tablet. */
   aside?: ReactNode;
+  /** Given while the server cannot be reached: the header says so and a banner offers Retry. */
+  offline?: { onRetry: () => void };
+  /** Explains the category colours under the content; left out where no events are shown. */
+  hasLegend?: boolean;
   children?: ReactNode;
 }
 
@@ -49,7 +54,7 @@ export function Legend({ ringNote = false }: LegendProps) {
   );
 }
 
-export function PageShell({ title, navigation, views, editingAs, action, aside, children }: PageShellProps) {
+export function PageShell({ title, navigation, views, editingAs, action, aside, offline, hasLegend = true, children }: PageShellProps) {
   const isPhone = useViewport() === "phone";
   return (
     <div className="page-shell">
@@ -73,15 +78,17 @@ export function PageShell({ title, navigation, views, editingAs, action, aside, 
           {navigation && <Button onClick={navigation.onToday}>Today</Button>}
         </div>
         <div className="page-shell__spacer" />
+        {offline && <span className="page-shell__failed">Refresh failed</span>}
         {views}
         {editingAs && <div className="page-shell__editing">{editingAs}</div>}
         <ThemeToggle />
         {action}
       </header>
+      {offline && <OfflineBanner onRetry={offline.onRetry} />}
       <div className="page-shell__body">
         <main className="page-shell__content">
           {children}
-          <Legend ringNote={!isPhone} />
+          {hasLegend && <Legend ringNote={!isPhone} />}
         </main>
         {aside}
       </div>
