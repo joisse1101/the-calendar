@@ -1,0 +1,88 @@
+.confirm-dialog {
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 0;
+  width: var(--dialog-width);
+}
+
+.confirm-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.confirm-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog__title {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+.confirm-dialog__message {
+  margin: 0;
+}
+
+/* Heard by screen readers only: the disabled actions already show the wait. */
+.confirm-dialog__status {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.confirm-dialog__message--error {
+  color: var(--color-danger);
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.confirm-dialog__button {
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-md);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+}
+
+.confirm-dialog__button--danger {
+  color: var(--bg-main);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  font-weight: 600;
+}
+
+.confirm-dialog__button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.confirm-dialog__button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .confirm-dialog__button {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

@@ -1,0 +1,89 @@
+# UI design
+
+The web screens share one set of design tokens (named colours, sizes and type), a light and a dark theme, and a small set of React components. The tokens, their names and the three fonts come from the design system "The Calendar". This page lists them, says where the files are, and says how to change a token. Everything is in the calendar web package under `web/`.
+
+| I want to | Do this |
+| --- | --- |
+| Use a component | Import it from `web/src/components/index.ts`, see [Components](#components) |
+| Change a colour or size | Edit `web/src/styles/tokens.css` only, see [Change a token](#change-a-token) |
+| Switch the theme | Use the theme toggle, see [Theme toggle](#theme-toggle) |
+| Run the web tests | Run `npm test` from the repo root |
+| Start the web dev server | Run `npm run dev` from the repo root |
+| Check the web build | Run `npm run build` from the repo root |
+| Understand why it is built this way | Read the [design](design.md) |
+
+## Folder layout
+
+The UI code sits in three folders under `web/src/`.
+
+- `web/src/styles/` holds `tokens.css`, the only file with literal colours and sizes, plus the token reader and the contrast and style-check tests.
+- `web/src/theme/` holds `theme.ts`, the theme logic that reads, applies and saves the choice.
+- `web/src/components/` holds each component with its own stylesheet and test, an `index.ts` that exports them all, and `categories.ts` with the category list.
+
+`web/index.html` holds a small script that sets the theme before the page paints, and the stylesheet link that loads the fonts.
+
+## Components
+
+Every component takes plain props and carries its own stylesheet. Each stylesheet uses token names only.
+
+| Component | Props | What it is |
+| --- | --- | --- |
+| Button | All standard button attributes except `type`, plus `variant` (`primary`, `default` or `danger`) | A native button, see [Button variants](#button-variants) |
+| IconButton | All standard button attributes except `type` | A borderless button that holds one icon and needs a label |
+| ViewSelector | `value`, `onChange`, and optional `options`, `label`, `showLabel` | A row of choices as a radio group; Month, Week and Day unless `options` says otherwise, and the form uses it for the category |
+| Switch | `checked`, `onChange(checked)`, `label`, optional `size` | A track and thumb with the switch role |
+| EventChip | `title`, `category`, optional `time` | One line with a category dot, the time and the title on a tint; screen readers also hear the category name |
+| EditorBadge | `name`, optional `size` | Initials in a ring of that person's colour, with the full name for screen readers |
+| ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `destructive`, `message`, `error` | A native modal dialog; Cancel has the focus, and Escape or a press outside cancels |
+| Sheet | `title`, `onClose`, `children`, optional `hasCloseButton` | A panel that slides up from the bottom of a phone screen |
+| TabBar | `current`, `onNavigate` | The phone's Calendar and Changes tabs |
+| OfflineBanner | `onRetry` | The "cannot reach the server" message with Retry |
+| ThemeToggle and ThemeSwitch | none | The dark mode icon button in the header, and the "Dark" switch on a phone |
+| PageShell | see `PageShell.tsx` | The header, the content area, the side panel and the legend |
+| Legend | none on a phone; see `PageShell.tsx` | The category colours, and on wider screens what a badge ring means |
+
+The category list in `web/src/components/categories.ts` is Work, Social, Home, Travel and Other. An event saved with any other category shows in the Other style with its own text. The people behind the badge colours are listed in `web/src/lib/people.ts`.
+
+## Button variants
+
+Only the one main action of a view is `primary`, which means "Add event" on the calendar page and "Save event" in the event form. A `danger` button is text in the danger colour, such as "Delete event" in the form. Every other button is `default`. The confirm button of a ConfirmDialog is filled in the danger colour when `destructive` is set, as it is for a delete.
+
+## Tokens
+
+Token names are the design system's names and say what a value is for. They are CSS custom properties on the root element.
+
+| Group | Tokens |
+| --- | --- |
+| Surfaces | `--bg-main` (page), `--bg-surface` (cards), `--bg-surface-hover`, `--bg-overlay` (menus and sheets), `--bg-glass` (header and tab bar) |
+| Text | `--text-main`, `--text-muted`, `--text-dim`, `--text-on-accent` |
+| Brand | `--brand-accent`, `--brand-hover`, `--brand-active`, `--brand-text` and related `--brand-*` names |
+| Status | `--color-danger`, `--color-success`, `--color-info`, `--color-warning` |
+| Borders and inputs | `--border-subtle`, `--border-color`, `--border-focus`, `--input-bg`, `--input-border` |
+| Events | `--event-<category>` and `--event-<category>-tint` for work, social, home, travel and other |
+| People and changes | `--editor-0` to `--editor-3`, `--change-added`, `--change-edited`, `--change-removed` |
+| Shape and size | `--tap` (the 2.75rem touch target), `--radius-md`, `--radius`, `--header-h`, `--tabbar-h`, `--shadow-sm` to `--shadow-lg` |
+| Type | `--font-family-display` (Newsreader), `--font-family-body` (Inter), `--font-family-mono` (JetBrains Mono), `--font-xs`, `--font-sm` |
+
+The design system has no spacing scale or larger type steps, so the file also holds the app's own `--space-1` to `--space-6` (4 px to 32 px), `--font-size-md`, `--font-size-lg`, `--font-size-xl` and a few layout sizes. The dark values sit under `:root[data-theme="dark"]` in the same file.
+
+The fonts load from Google Fonts through the link in `web/index.html`, and each font token ends in system fallbacks.
+
+## Theme toggle
+
+The toggle sets a `data-theme` attribute of `light` or `dark` on the root element and saves the choice in the browser's local storage under the key `calendar-theme`. On the next visit the script in `web/index.html` reads that choice, or the device's colour preference when nothing is saved, and sets the attribute before first paint so the page does not flash the wrong theme. When storage is blocked the toggle still works and only the memory between visits is lost.
+
+## Change a token
+
+`web/src/styles/tokens.css` holds the design system's values. To change one:
+
+1. Edit the value in `web/src/styles/tokens.css`, keeping the name, and write colours as 6 or 8 digit hex.
+2. Run `npm test` from the repo root.
+3. Fix any contrast failure the test names, which lists the theme, the pair and the ratio.
+
+A design value changes only when a listed text pair would fall below 4.5:1, by the smallest step that passes, with the design value noted in a comment beside it. Every listed pair passes with the design values today. No component changes, because components use token names only.
+
+## Checked and unchecked
+
+Checked by the tests in `web/src/`: the contrast of every listed token pair and of event text on every category tint, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
+
+Unchecked: tap size measured on a real device, because jsdom does no layout. The responsive-layout change covers that. Unchecked: the dialog's focus behaviour in every real browser, because the tests run it under jsdom with stubbed methods. Assumed: no content security policy blocks the inline theme script, because the foundations change sets none.

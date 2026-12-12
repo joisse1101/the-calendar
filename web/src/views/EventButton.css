@@ -1,0 +1,31 @@
+.event-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.event-button:hover .event-chip {
+  box-shadow: var(--shadow-glow-md);
+  outline: thin solid var(--dot);
+}
+
+.event-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .event-button {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

@@ -1,0 +1,86 @@
+.calendar-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+}
+
+.calendar-page[hidden] {
+  display: none;
+}
+
+.calendar-page__selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.calendar-page__selected-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.calendar-page__selected-count {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.calendar-page__status {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.calendar-page__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: thin solid var(--color-danger);
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+}
+
+.calendar-page__error-message {
+  margin: 0;
+}
+
+.calendar-page__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+}
+
+.calendar-page__tools .view-selector {
+  flex: 1;
+}
+
+.calendar-page__tools .switch {
+  margin-left: auto;
+}
+
+/* Phone: the grid runs to both edges, so each part keeps its own padding. */
+@media (max-width: 639px) {
+  .calendar-page {
+    gap: 0;
+  }
+
+  .calendar-page__status {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .calendar-page__error {
+    flex-wrap: wrap;
+    margin: var(--space-3) var(--space-4);
+  }
+}
+
+@media (pointer: coarse) {
+  .calendar-page__nav {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

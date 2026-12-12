@@ -1,0 +1,291 @@
+/*
+ * The design system's tokens, under its names. This is the only file that may hold a
+ * literal colour or size. Colours are written as 6 or 8 digit hex so the contrast test
+ * can read them. A design value that failed 4.5:1 in a listed pair is noted beside it.
+ */
+
+:root {
+  /* Tells the browser to draw its own controls and icons for this theme */
+  color-scheme: light;
+
+  /* Surfaces and text */
+  --bg-main: #f3eef0;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f7eef1;
+  --bg-overlay: #fbf3f6;
+  --bg-glass: #ffffffbf;
+  --text-main: #241820;
+  --text-muted: #6b5a61;
+  --text-dim: #7a686f;
+  --text-on-accent: #ffffff;
+
+  /* Brand */
+  --brand-accent: #8a4a5e;
+  --brand-hover: #9d5a70;
+  --brand-active: #6f3b4b;
+  --brand-text: #8a4a5e;
+  --brand-text-hover: #6f3b4b;
+  --brand-text-dark: #6e2e43;
+  --brand-surface-subtle: #f6e3ea;
+  --brand-border-muted: #f0d8de;
+  --brand-border-strong: #c98da0;
+  --brand-disabled: #7a686f;
+  --accent-pink-soft: #a1345f;
+
+  /* Status */
+  --color-stretch: #0e7490;
+  --color-success: #036b4d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #0369a1;
+  --danger-text: #991b1b;
+  --warn-bg: #fff4d6;
+  --warn-text: #5c3d00;
+  --toast-success-icon: #066443;
+  --toast-warning-icon: #a24a0b;
+  --toast-danger-icon: #aa1924;
+  --toast-info-icon: #046499;
+  --disabled-bg: #ece6e8;
+  --disabled-text: #7a686f;
+  --scrim: #00000073;
+
+  /* Borders and inputs */
+  --border-subtle: #e7dfe2;
+  --border-color: #d8ccd1;
+  --border-focus: #c14b73;
+  --border-hover: #9d5a70;
+  --border-active: #f0d8de;
+  --input-bg: #ffffff;
+  --input-border: #8f7f86;
+  --input-focus-border: #c14b73;
+  --input-focus-ring: #c14b7340;
+
+  /* Code colours, unused by the calendar but part of the design system */
+  --syntax-keyword: #7e22ce;
+  --syntax-string: #047857;
+
+  /* Categorical colours and the roles that use them */
+  --cat-0: #d6487e;
+  --cat-1: #0891b2;
+  --cat-2: #d97706;
+  --cat-3: #059669;
+  --cat-4: #3b82f6;
+  --cat-5: #e06d53;
+  --cat-6: #a259ff;
+  --cat-7: #65a30d;
+  --muted-ink: #898781;
+  --editor-0: var(--cat-4);
+  --editor-1: var(--cat-6);
+  --editor-2: var(--cat-5);
+  --editor-3: var(--cat-7);
+  --event-work: var(--cat-1);
+  --event-work-tint: #0891b226;
+  --event-social: var(--cat-0);
+  --event-social-tint: #d6487e26;
+  --event-home: var(--cat-3);
+  --event-home-tint: #05966926;
+  --event-travel: var(--cat-2);
+  --event-travel-tint: #d9770626;
+  --event-other: var(--muted-ink);
+  --event-other-tint: #89878126;
+  --today-ring: var(--brand-accent);
+  --change-added: var(--color-success);
+  --change-edited: var(--color-info);
+  --change-removed: var(--color-danger);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 #00000014;
+  --shadow-md: 0 4px 6px -1px #0000001a;
+  --shadow-lg: 0 10px 15px -3px #00000024;
+  --shadow-glow-md: 0 0 8px -3px #e8a2b82e;
+  --shadow-glow: 0 0 20px -3px #e8a2b82e;
+  --shadow-focus-ring: 0 0 0 3px #e8a2b826;
+  --shadow-hover-glow: 0 0 8px #24182014;
+  --shadow-text-sm: 0 1px 2px #00000014;
+  --shadow-text: 0 2px 3px #0000001a;
+
+  /* Size and shape */
+  --tap: 2.75rem; /* minimum touch target */
+  --gutter: 1rem;
+  --page-gutter-x: clamp(1rem, 3vw, 2rem);
+  --header-h: 3.5rem;
+  --tabbar-h: 3.5rem;
+  --cell-min-h: 6.5rem;
+  --rail-w: 20rem;
+  --radius-md: 0.5rem;
+  --radius: 0.625rem;
+
+  /* Shared pieces: event chip, legend, editor badge, switch and segmented selector */
+  --hairline: 1px;
+  --gap-tight: 0.375rem;
+  --chip-min-h: 1.5rem;
+  --chip-pad-y: 0.125rem;
+  --chip-dot: 0.5rem;
+  --badge-sm: 1.5rem;
+  --badge-md: 2rem;
+  --badge-lg: 2.75rem;
+  --badge-ring: 2px;
+  --switch-width: 2.5rem;
+  --switch-height: 1.375rem;
+  --switch-thumb: 1rem;
+  --switch-width-sm: 2rem;
+  --switch-height-sm: 1.125rem;
+  --switch-thumb-sm: 0.75rem;
+  --switch-track-pad: 2px;
+  --switch-inset: 0.375rem; /* track padding and border on both sides */
+  --selector-pad-y: 0.625rem;
+  --selector-pad-x: 1.25rem;
+
+  /* Type */
+  --font-xs: 0.75rem;
+  --font-sm: 0.8125rem;
+  --font-family-display: Newsreader, Georgia, "Times New Roman", serif;
+  --font-family-body: Inter, system-ui, -apple-system, sans-serif;
+  --font-family-mono: "JetBrains Mono", monospace;
+
+  /* Not in the design system: the app's own spacing, type steps, focus and layout sizes */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --font-size-md: 0.9375rem; /* body text */
+  --font-size-lg: 1.0968rem; /* section heading */
+  --font-size-xl: 1.4rem; /* page heading */
+  --heading-tracking: -0.02em;
+  --focus-ring-width: 2px;
+  /* Narrowest the period heading gets, so the arrows stay put as the title changes */
+  --period-min-width: 10.5rem;
+  /* Desktop and tablet page, from the boards */
+  --page-gap: 1.5rem;
+  --icon-size: 1.375rem;
+  --menu-width: 19rem;
+  --day-number-size: 2rem;
+  --brand-icon-size: 1.75rem;
+  --brand-gap: 0.625rem;
+  --weekday-pad-x: 0.625rem;
+  /* Padding of a raised panel: the change list, the day box, the event dialog and the sheet's top */
+  --panel-pad: 1.25rem;
+  --day-row-pad: 0.875rem;
+  /* Room above and below the text of an empty list or day */
+  --empty-pad-y: 2.5rem;
+  --log-time-gap: 2px;
+  --form-title-size: 1.40625rem;
+  /* Phone day grid and the footer above the tab bar */
+  --day-row-h: 3.25rem;
+  --day-circle: 1.75rem;
+  --day-dot: 0.375rem;
+  --footer-h: 4.25rem;
+  --caps-tracking: 0.04em;
+  --week-column-min-h: 26rem;
+  --day-box-min-h: 24rem;
+  --day-time-width: 5rem;
+  --day-category-width: 4.5rem;
+  --day-chip-basis: 14rem;
+  --day-editor-basis: 12rem;
+  /* Width of the event dialog, so it does not resize as messages come and go */
+  --form-width: 30rem;
+  /* Narrowest a Date or Time field gets before they stack */
+  --field-basis: 8rem;
+  /* The confirm dialog, never wider than the screen */
+  --dialog-width: min(28rem, calc(100vw - 2rem));
+  /* The phone's period title, smaller only on the narrowest screens so it stays on one line */
+  --title-size-phone: clamp(1.0968rem, 6vw, 1.4rem);
+  /* Stacking order of the bottom sheet and the tab bar */
+  --z-sheet: 20;
+  --z-tab-bar: 10;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-main: #121214;
+  --bg-surface: #1a1a1e;
+  --bg-surface-hover: #26262b;
+  --bg-overlay: #2d2d34;
+  --bg-glass: #1a1a1ebf;
+  --text-main: #ffffff;
+  --text-muted: #a1a1aa;
+  --text-dim: #94949d;
+  --text-on-accent: #ffffff;
+
+  --brand-accent: #96556c;
+  --brand-hover: #a5607a;
+  --brand-active: #7d4457;
+  --brand-text: #d17f9b;
+  --brand-text-hover: #e8a2ba;
+  --brand-text-dark: #6e2e43;
+  --brand-surface-subtle: #fdf2f6;
+  --brand-border-muted: #4d2c36;
+  --brand-border-strong: #b8738a;
+  --brand-disabled: #94949d;
+  --accent-pink-soft: #fce7f3;
+
+  --color-stretch: #06b6d4;
+  --color-success: #70f4c3;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #38bdf8;
+  --danger-text: #f87171;
+  --warn-bg: #3d2f00;
+  --warn-text: #ffe29a;
+  --toast-success-icon: #52c396;
+  --toast-warning-icon: #d4961e;
+  --toast-danger-icon: #d65560;
+  --toast-info-icon: #299fd6;
+  --disabled-bg: #27272a;
+  --disabled-text: #94949d;
+  --scrim: #00000073;
+
+  --border-subtle: #27272a;
+  --border-color: #3f3f46;
+  --border-focus: #f2a9c4;
+  --border-hover: #a5607a;
+  --border-active: #4d2c36;
+  --input-bg: #18181b;
+  --input-border: #6b6b73;
+  --input-focus-border: #f2a9c4;
+  --input-focus-ring: #f2a9c440;
+
+  --syntax-keyword: #c084fc;
+  --syntax-string: #34d399;
+
+  --cat-0: #c26d88;
+  --cat-1: #0099ca;
+  --cat-2: #c87b00;
+  --cat-3: #009362;
+  --cat-4: #0094da;
+  --cat-5: #e65f2a;
+  --cat-6: #a260df;
+  --cat-7: #5a9400;
+  --muted-ink: #898781;
+  --editor-0: var(--cat-4);
+  --editor-1: var(--cat-6);
+  --editor-2: var(--cat-5);
+  --editor-3: var(--cat-7);
+  --event-work: var(--cat-1);
+  --event-work-tint: #0099ca40;
+  --event-social: var(--cat-0);
+  --event-social-tint: #c26d8840;
+  --event-home: var(--cat-3);
+  --event-home-tint: #00936240;
+  --event-travel: var(--cat-2);
+  --event-travel-tint: #c87b0040;
+  --event-other: var(--muted-ink);
+  --event-other-tint: #89878140;
+  --today-ring: var(--brand-accent);
+  --change-added: var(--color-success);
+  --change-edited: var(--color-info);
+  --change-removed: var(--color-danger);
+
+  --shadow-sm: 0 1px 2px 0 #00000066;
+  --shadow-md: 0 4px 6px -1px #00000080;
+  --shadow-lg: 0 10px 15px -3px #00000099;
+  --shadow-glow-md: 0 0 8px -3px #e8a2b84d;
+  --shadow-glow: 0 0 20px -3px #e8a2b84d;
+  --shadow-focus-ring: 0 0 0 3px #e8a2b840;
+  --shadow-hover-glow: 0 0 8px #ffffff26;
+  --shadow-text-sm: 0 1px 2px #00000066;
+  --shadow-text: 0 2px 3px #00000080;
+}

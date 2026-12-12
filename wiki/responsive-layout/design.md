@@ -1,0 +1,80 @@
+# Responsive layout design
+
+## Current design
+
+This section says how one page serves three widths and why. For what a visitor sees, see the [overview](overview.md).
+
+### Breakpoints
+
+The edges live in `web/src/styles/breakpoints.ts`. A phone is up to 639 px, a tablet is 640 to 1023 px and a desktop is 1024 px and wider, as the design canvas says. CSS media queries cannot read custom properties, so the numbers are constants there, and the style test checks that each width in a stylesheet's media condition is one of these edges. Keeping them in one place makes a change one edit.
+
+### One component tree
+
+All widths render the same components from the same data, so there is one set of tests and one fetch. Separate phone pages were passed over because they double the tests and drift apart. CSS media queries decide most differences. Script decides what CSS cannot: the choice between sheet and dialog, the phone day grid in place of the desktop views, and the places of the "Editing as" control and the dark mode control. A small hook in `web/src/hooks/useViewport.ts` reads `matchMedia` and returns phone, tablet or desktop.
+
+### Routes
+
+The routes are `/` and `/changes`, and an unknown path falls back to `/`. The date and view stay in query parameters, so a reload keeps them. The phone tab bar renders two links to these routes. Client-side tab state was passed over because routes give reload and the back button for free. On a wider screen `/changes` shows the calendar, because the panel already lists the changes.
+
+### Visibility table
+
+`web/src/styles/visibility.ts` holds the table of parts by width, and the test `web/src/views/visibility.test.tsx` renders 1280, 768 and 390 px with one data set and checks it.
+
+| Part | Phone | Tablet | Desktop | Hidden by |
+| --- | --- | --- | --- | --- |
+| View selector | shown | shown | shown | not hidden |
+| Month grid | hidden | shown | shown | script |
+| Day grid with dots and day list | shown | hidden | hidden | script |
+| Tab bar | shown | hidden | hidden | script |
+| Recent changes panel | hidden | shown | shown | CSS |
+| Colour legend | shown | shown | shown | not hidden |
+| Editor badge in month cells | hidden | hidden | shown | CSS |
+| "Editing as" control | shown | shown | shown | not hidden |
+
+The Recent changes panel stays in the markup and CSS hides it on a phone, because the Changes tab already shows the log. The two column grid of the page becomes one column on a tablet.
+
+### Phone page
+
+`web/src/views/PhoneCalendar.tsx` draws the day grid, the legend, the day list and the footer button. The view a phone shows is the chosen view, except that the day view shows as the month, so widening the screen brings the day view back. A phone therefore reads the same range a desktop reads in month and week view, and width changes no data. A week strip that always read one week was replaced for this reason.
+
+The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: one day is reachable by Tab, and the arrow, Home and End keys move from it. On a phone the focused element is the day's button inside its `gridcell`, which carries `aria-selected`.
+
+`web/src/components/PageShell.tsx` draws the "Editing as" control below the header on a phone and leaves the header's moon icon out. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Dark" switch above both tabs, so there is only one switch to keep in step. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
+
+### Month cells
+
+A month cell is about 75 px wide on a tablet, so each event is a one-line chip whose title is cut short with "..." instead of wrapping. The grid columns are `minmax(0, 1fr)`, which stops a long title from widening its column.
+
+### Theme and native controls
+
+Each theme in `web/src/styles/tokens.css` sets `color-scheme`, so the browser draws date icons and checkboxes to match it.
+
+### Sheet
+
+One `Sheet` component in `web/src/components/Sheet.tsx` wraps the "Who is editing?" list and the event form at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as the list's Cancel button. Wider widths keep the popover and the dialog. A sheet library was passed over to avoid a new dependency.
+
+### Touch targets and no sideways scroll
+
+The token `--tap` is 44 px. Each interactive class sets it as a minimum height and width inside `@media (pointer: coarse)`, and `web/src/components/touch-targets.test.ts` lists the classes and fails when one is missing. The day grid runs to both edges of the screen, so its seven columns stay at least 44 px wide down to 320 px. The page sets a maximum width of 100% and hides horizontal overflow, grid columns use `minmax(0, ...)` and long words wrap, so nothing widens the page. The tokens `--tabbar-h` and `--footer-h` are the heights of the fixed bars, and at phone width the page adds that much room at the foot.
+
+### Contrast
+
+`web/src/styles/contrast.test.ts` computes the contrast ratio of colour token pairs in both themes. Text pairs need 4.5 to 1, and large text, icons, control borders and the focus ring need 3 to 1. It covers the pairs the tab bar, the sheet and the "Editing as" strip use. A test feeds the checker a low contrast sample pair and expects a failure, which shows the check can fail.
+
+### Connection state
+
+`web/src/hooks/useConnection.tsx` holds one flag, offline, in a provider that `CalendarApp` mounts and that `CalendarPage` mounts for itself when used alone. Reads decide the flag: the page reports a read that did not reach the server as offline and any read that got an answer from it as online. A read did not reach the server when it got no answer, or got a 502, 503 or 504 without the API's error body, which is what the Vite dev proxy or another gateway sends when the server is down. Reads decide it because the browser's own online flag can say online while the server is down. The browser's offline event also sets the flag, and its online event makes the page read again, so the read result clears the flag. `useEvents` remembers the last successful read. A later failed read of that range keeps its events, also after a move to another range and back, so the offline banner can sit over the last good data. A range that was never read shows no events.
+
+The flag only drives what the page says: the "Refresh failed" note and the banner. Writes stay usable, so a write that cannot reach the server fails with its own message and keeps what was typed. Outside a provider the connection counts as online.
+
+### Empty state
+
+The day list and the day view say "Nothing planned for this day." and the week view says "Nothing planned this week.". They show only after a successful read, and there is no page-wide empty block.
+
+### Edit clash
+
+A save that gets 409 keeps the form's values and shows the clash banner with "Reload their version". The button fetches the event with `getEvent` in `web/src/api/client.ts`, sets it as the form's base so the next save sends its version, and fills the form with it. The earlier values are kept in state as read-only lines until the form closes, and a second clash repeats the steps and replaces them with the newest draft. A 404 on save or on reload means the event was deleted, so the banner says so, offers no reload and Save is disabled. The form then calls `onGone` so the page reads again and drops the event. There is no merge: the person copies what they need. The real server answers 409 for a stale version and 404 for a missing event, and the mock server in `web/src/api/mockServer.ts` does the same. On a phone the form is already a `Sheet`, so the banner shows inside it with no extra code.
+
+### Limits
+
+jsdom does not lay out the page, so CSS rules are tested through class and token checks and the mocked width tests cover behaviour. Unchecked: nobody has run the page on a real phone.

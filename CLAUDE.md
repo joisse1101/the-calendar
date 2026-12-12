@@ -8,11 +8,20 @@ A simple shared calendar where everybody can read and write. The brief mentions 
 
 ## Current state
 
-The repository is empty: no code, no git history, no README. The stack, the build, lint and test commands, and the architecture are all undecided. When the first code lands, replace this section with the chosen stack, how to run, build and test it (including a single test), and the big-picture architecture, meaning where events are stored and how reads and writes reach that store.
+An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete, the "Editing as" name and change log, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest.
+
+Commands, all from the repo root:
+
+- `npm run dev` starts the server (port 3000) and the Vite dev server, which proxies `/api` to it.
+- `npm run build` type-checks and builds `shared`, `server` and `web`.
+- `npm test` runs Vitest once over all packages.
+- `npm test -- server/src/events.test.ts -t "stale"` runs one test file and only the tests whose name matches.
+
+Architecture: events live in one SQLite file, `DATABASE_FILE` (default `data/calendar.db`). <!-- docs-check: ignore --> A client calls the JSON API under `/api`. A route in `server/src/app.ts` validates the body with a zod schema from `shared/`, then calls a function in `server/src/events.ts`, which reads or writes the database in one transaction. Every add, edit or delete writes its change-log row in that same transaction. `createApp(db, options)` takes the database as an argument, so tests use an in-memory one.
 
 ## Open design points
 
-Because anyone can write, decide early how to handle two people editing the same event at once and how to limit abuse, for example last write wins or rate limits. The brief does not say, so this is unchecked.
+Two people editing the same event at once is handled without last write wins: each edit and delete must name the event's `version`, and a stale one gets 409 with the current event. Abuse is limited by a per-IP rate limit of 120 requests per 60 seconds on `/api/*`. The category list is fixed in the web page (Work, Social, Home, Travel and Other); the server still stores any text, and the page shows an older value in the Other style with its own text. Unsettled: the rate limit is in memory, so it resets on restart and assumes one server process.
 
 <!-- jois-init:docs begin -->
 ## Where the docs are
@@ -27,3 +36,8 @@ Because anyone can write, decide early how to handle two people editing the same
 | If you work on | Read first |
 | --- | --- |
 | Anything (start here) | [Home](wiki/Home.md) |
+| Phone, tablet or desktop layout, routes, tab bar, sheets, tap size | [Responsive layout](wiki/responsive-layout/overview.md) |
+| The editor name, the change log or the Recent changes panel | [Change log overview](wiki/change-log/overview.md), [Change log design](wiki/change-log/design.md) |
+| The month, week and day views, the event form or delete | [Calendar views overview](wiki/calendar-views/overview.md), [design](wiki/calendar-views/design.md) |
+| Design tokens, themes or the web components | [UI design overview](wiki/ui-design/overview.md) |
+| The server: API, database, rate limit | [Overview](wiki/calendar-server/overview.md), [Reference](wiki/calendar-server/reference.md), [Design](wiki/calendar-server/design.md) |

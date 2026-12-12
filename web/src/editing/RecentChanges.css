@@ -1,0 +1,30 @@
+.recent-changes {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  min-width: 0;
+  padding: var(--panel-pad);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.recent-changes__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+}
+
+.recent-changes__lede {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.changes-tab {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+}
