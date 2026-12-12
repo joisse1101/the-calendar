@@ -73,6 +73,22 @@ describe("useEvents", () => {
     expect(result.current.hasLoaded).toBe(true);
   });
 
+  it("shows the last loaded events again when an offline move away returns to their range", async () => {
+    server.seed(standup);
+    const { result, rerender } = renderHook((range) => useEvents(range), { initialProps: RANGE });
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+    server.failNext("network");
+    rerender({ from: "2031-01-01T00:00:00.000Z", to: "2031-12-31T23:59:59.000Z" });
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.events).toEqual([]);
+
+    server.failNext("network");
+    rerender(RANGE);
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.events.map((e) => e.title)).toEqual(["Standup"]);
+  });
+
   it("fetches the new range when it changes", async () => {
     server.seed(standup);
     const { result, rerender } = renderHook((range) => useEvents(range), { initialProps: RANGE });

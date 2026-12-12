@@ -1,5 +1,5 @@
 import type { CalendarEvent } from "@calendar/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listEvents, type DateRange } from "../api/client";
 import { ApiError, NETWORK_FAILURE_STATUS } from "../api/errors";
 
@@ -10,7 +10,7 @@ export interface UseEvents {
   status: EventsStatus;
   /** Set when status is "error". */
   error: ApiError | undefined;
-  /** True once a read of the current range has succeeded; later failed reads keep those events. */
+  /** True when `events` holds a successful read of the current range; later failed reads keep those events. */
   hasLoaded: boolean;
   /** Fetches the range again; the status goes back to "loading" and the loaded events stay. */
   reload: () => void;
@@ -37,21 +37,19 @@ function toApiError(error: unknown): ApiError {
 export function useEvents({ from, to }: DateRange): UseEvents {
   const [state, setState] = useState<State>(LOADING);
   const [reloadCount, setReloadCount] = useState(0);
-  // A new range starts empty; a reload of the same range keeps what was loaded.
-  const [loadedRange, setLoadedRange] = useState(`${from}|${to}`);
+  const lastRead = useRef<{ range: string; events: CalendarEvent[] }>(undefined);
 
   useEffect(() => {
     let isCurrent = true;
-    const key = `${from}|${to}`;
-    if (key !== loadedRange) {
-      setLoadedRange(key);
-      setState(LOADING);
-    } else {
-      setState((previous) => ({ ...previous, status: "loading", error: undefined }));
-    }
+    const range = `${from}|${to}`;
+    // The last successful read comes back with its range, so an offline move away and back still shows it.
+    const kept = lastRead.current?.range === range ? lastRead.current.events : undefined;
+    setState(kept ? { events: kept, status: "loading", error: undefined, hasLoaded: true } : LOADING);
     listEvents({ from, to }).then(
       (events) => {
-        if (isCurrent) setState({ events, status: "success", error: undefined, hasLoaded: true });
+        if (!isCurrent) return;
+        lastRead.current = { range, events };
+        setState({ events, status: "success", error: undefined, hasLoaded: true });
       },
       (error: unknown) => {
         if (isCurrent) setState((previous) => ({ ...previous, status: "error", error: toApiError(error) }));
