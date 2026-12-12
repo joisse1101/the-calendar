@@ -47,6 +47,37 @@
   margin: 0;
 }
 
+.calendar-page__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+}
+
+.calendar-page__tools .view-selector {
+  flex: 1;
+}
+
+.calendar-page__tools .switch {
+  margin-left: auto;
+}
+
+/* Phone: the grid runs to both edges, so each part keeps its own padding. */
+@media (max-width: 639px) {
+  .calendar-page {
+    gap: 0;
+  }
+
+  .calendar-page__status {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .calendar-page__error {
+    flex-wrap: wrap;
+    margin: var(--space-3) var(--space-4);
+  }
+}
+
 @media (pointer: coarse) {
   .calendar-page__nav {
     min-height: var(--tap);

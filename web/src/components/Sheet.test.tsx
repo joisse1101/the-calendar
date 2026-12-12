@@ -58,4 +58,14 @@ describe("Sheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opener).toHaveFocus();
   });
+
+  test("can leave out its Close button", () => {
+    render(
+      <Sheet title="Demo sheet" onClose={() => {}} hasCloseButton={false}>
+        <button>Only</button>
+      </Sheet>,
+    );
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Only" })).toHaveFocus();
+  });
 });

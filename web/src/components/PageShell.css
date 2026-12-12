@@ -165,11 +165,22 @@ h1 {
   }
 }
 
-/* Phone: the title leads the header, "Editing as" is a strip under it, and the Changes tab
-   replaces the side panel. The fixed tab bar must not cover the foot of the page. */
+/* Phone: the title leads a one-line header, "Editing as" is a strip under it, and the Changes
+   tab replaces the side panel. The fixed tab bar must not cover the foot of the page. */
 @media (max-width: 639px) {
+  html {
+    /* Focused controls scroll clear of the footer and the tab bar. */
+    scroll-padding-bottom: calc(var(--tabbar-h) + var(--footer-h));
+  }
+
   .page-shell {
     padding-bottom: var(--tabbar-h);
+  }
+
+  .page-shell__header {
+    gap: var(--space-1);
+    min-height: var(--header-h);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   }
 
   .page-shell__brand,
@@ -179,20 +190,26 @@ h1 {
 
   .page-shell__nav {
     flex: 1 1 0;
-    flex-wrap: wrap;
   }
 
   .page-shell__title {
     order: -1;
-    flex: 1 1 var(--period-min-width);
+    flex: 1 1 0;
     min-width: 0;
     margin: 0;
   }
 
-  .page-shell__editing {
-    order: 1;
-    flex: 1 1 100%;
-    min-width: 0;
+  .page-shell__failed {
+    flex-basis: 100%;
+  }
+
+  .page-shell__body {
+    gap: 0;
+    padding: 0 0 var(--space-6);
+  }
+
+  .page-shell__content {
+    gap: 0;
   }
 
   .page-shell__body > .recent-changes {

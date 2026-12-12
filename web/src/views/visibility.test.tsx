@@ -46,9 +46,9 @@ function renderApp() {
 /** Each part of the table, found in the markup at the current width. */
 function present(container: HTMLElement): Record<string, boolean> {
   return {
-    "toolbar view selector": screen.queryByRole("radiogroup") !== null || container.querySelector(".view-selector") !== null,
-    "month grid": screen.queryByRole("grid") !== null,
-    "phone strip and day list": screen.queryByRole("group", { name: "Days of the week" }) !== null,
+    "view selector": screen.queryByRole("radiogroup") !== null || container.querySelector(".view-selector") !== null,
+    "month grid": container.querySelector(".month-view") !== null,
+    "phone day grid and day list": container.querySelector(".phone-calendar") !== null,
     "tab bar": screen.queryByRole("navigation", { name: "Main" }) !== null,
     // Kept in the markup at every width; CSS hides it at phone width.
     "recent-changes panel": container.querySelector(".recent-changes") !== null,
@@ -61,7 +61,7 @@ function present(container: HTMLElement): Record<string, boolean> {
 
 function expectedBadge(container: HTMLElement): boolean {
   // The badge lives inside a month cell, so the check is that the grid exists.
-  return container.querySelector(".month-view__grid, [role=grid]") !== null;
+  return container.querySelector(".month-view") !== null;
 }
 
 /** What the visibility table says is in the markup: shown parts, plus parts that CSS hides. */
@@ -115,10 +115,10 @@ describe("the same data at every width", () => {
     const { unmount } = renderApp();
     const found: string[] = [];
     if (width <= 639) {
-      // Phone: tap each day of the week and read that day's list.
-      const strip = await screen.findByRole("group", { name: "Days of the week" });
+      // Phone: tap each day with events and read that day's list.
+      const grid = await screen.findByRole("grid");
       for (const label of ["Monday, March 4, 2030", "Tuesday, March 5, 2030"]) {
-        await userEvent.click(within(strip).getByRole("button", { name: label }));
+        await userEvent.click(within(grid).getByRole("button", { name: new RegExp(`^${label}`) }));
         const list = screen.getByRole("list", { name: `Events on ${label}` });
         for (const button of within(list).queryAllByRole("button")) found.push(button.textContent ?? "");
       }

@@ -162,6 +162,11 @@
   --icon-size: 1.375rem;
   --menu-width: 19rem;
   --day-number-size: 2rem;
+  /* Phone day grid and the footer above the tab bar */
+  --day-row-h: 3.25rem;
+  --day-circle: 1.75rem;
+  --day-dot: 0.375rem;
+  --footer-h: 4.25rem;
   --caps-tracking: 0.04em;
   --week-column-min-h: 26rem;
   --day-box-min-h: 24rem;

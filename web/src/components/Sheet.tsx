@@ -5,13 +5,15 @@ export interface SheetProps {
   /** The visible heading and the accessible name of the dialog. */
   title: string;
   onClose: () => void;
+  /** False where the content brings its own way to close. */
+  hasCloseButton?: boolean;
   children: ReactNode;
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** A panel docked to the bottom of the screen: focus is trapped inside, Escape closes it, and focus returns to the opener. */
-export function Sheet({ title, onClose, children }: SheetProps) {
+export function Sheet({ title, onClose, hasCloseButton = true, children }: SheetProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -60,9 +62,11 @@ export function Sheet({ title, onClose, children }: SheetProps) {
           <h2 id={titleId} className="sheet__title">
             {title}
           </h2>
-          <button ref={closeRef} type="button" className="sheet__close" onClick={onClose}>
-            Close
-          </button>
+          {hasCloseButton && (
+            <button ref={closeRef} type="button" className="sheet__close" onClick={onClose}>
+              Close
+            </button>
+          )}
         </div>
         <div ref={bodyRef} className="sheet__body">
           {children}

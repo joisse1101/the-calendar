@@ -9,6 +9,6 @@ export { Legend, PageShell, type PageShellProps } from "./PageShell";
 export { Sheet, type SheetProps } from "./Sheet";
 export { TabBar, type TabBarProps } from "./TabBar";
 export { Switch, type SwitchProps } from "./Switch";
-export { ThemeToggle } from "./ThemeToggle";
+export { ThemeSwitch, ThemeToggle } from "./ThemeToggle";
 export { VIEWS, ViewSelector, type SelectorOption, type View, type ViewSelectorProps } from "./ViewSelector";
 export { CATEGORIES, categoryLabel, categoryStyle, type CategoryId } from "./categories";

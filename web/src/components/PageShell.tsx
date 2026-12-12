@@ -56,6 +56,7 @@ export function Legend({ ringNote = false }: LegendProps) {
 
 export function PageShell({ title, navigation, views, editingAs, action, aside, offline, hasLegend = true, children }: PageShellProps) {
   const isPhone = useViewport() === "phone";
+  const editor = editingAs && <div className="page-shell__editing">{editingAs}</div>;
   return (
     <div className="page-shell">
       <header className="page-shell__header">
@@ -80,10 +81,12 @@ export function PageShell({ title, navigation, views, editingAs, action, aside, 
         <div className="page-shell__spacer" />
         {offline && <span className="page-shell__failed">Refresh failed</span>}
         {views}
-        {editingAs && <div className="page-shell__editing">{editingAs}</div>}
-        <ThemeToggle />
+        {!isPhone && editor}
+        {/* A phone has its dark mode switch in the content, and "Editing as" as a strip below the header. */}
+        {!isPhone && <ThemeToggle />}
         {action}
       </header>
+      {isPhone && editor}
       {offline && <OfflineBanner onRetry={offline.onRetry} />}
       <div className="page-shell__body">
         <main className="page-shell__content">

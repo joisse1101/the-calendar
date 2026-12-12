@@ -18,9 +18,9 @@ export interface VisibilityRow {
  * part has the same data at every width; only presentation changes.
  */
 export const VISIBILITY: readonly VisibilityRow[] = [
-  { part: "toolbar view selector", phone: false, tablet: true, desktop: true, hiddenBy: "script" },
+  { part: "view selector", phone: true, tablet: true, desktop: true },
   { part: "month grid", phone: false, tablet: true, desktop: true, hiddenBy: "script" },
-  { part: "phone strip and day list", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
+  { part: "phone day grid and day list", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
   { part: "tab bar", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
   { part: "recent-changes panel", phone: false, tablet: true, desktop: true, hiddenBy: "css" },
   { part: "legend", phone: true, tablet: true, desktop: true },

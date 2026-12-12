@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 import { EditorBadge } from "../components";
 import { formatDate, formatMonth, isSameDay, monthGridDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
 import type { ViewProps } from "./types";
+import { useGridFocus } from "./useGridFocus";
 import "./MonthView.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -21,36 +22,13 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
   const days = monthGridDays(date);
   const byDay = groupByDay(events);
   const today = new Date();
-  const dateKey = toDayKey(date);
-  const [focusKey, setFocusKey] = useState(dateKey);
-  const cells = useRef(new Map<string, HTMLDivElement>());
-
-  useEffect(() => setFocusKey(dateKey), [dateKey]);
-
   const keys = days.map(toDayKey);
-  const activeKey = keys.includes(focusKey) ? focusKey : dateKey;
-
-  function moveTo(index: number) {
-    const key = keys[Math.min(Math.max(index, 0), keys.length - 1)];
-    setFocusKey(key);
-    cells.current.get(key)?.focus();
-  }
+  const { activeKey, setFocusKey, registerDay, moveByKey } = useGridFocus(keys, toDayKey(date));
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>, index: number, day: Date) {
     if (event.target !== event.currentTarget) return;
-    const rowStart = index - (index % 7);
-    const target: Record<string, number> = {
-      ArrowLeft: index - 1,
-      ArrowRight: index + 1,
-      ArrowUp: index - 7,
-      ArrowDown: index + 7,
-      Home: rowStart,
-      End: rowStart + 6,
-    };
-    if (event.key in target) {
-      event.preventDefault();
-      moveTo(target[event.key]);
-    } else if (event.key === "Enter" || event.key === " ") {
+    if (moveByKey(event, index)) return;
+    if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       onSelectDate(day);
     }
@@ -87,10 +65,7 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
                 aria-selected={isSameDay(day, date)}
                 tabIndex={isActive ? 0 : -1}
                 className={classes.join(" ")}
-                ref={(el) => {
-                  if (el) cells.current.set(key, el);
-                  else cells.current.delete(key);
-                }}
+                ref={registerDay(key)}
                 onClick={() => {
                   setFocusKey(key);
                   onSelectDate(day);

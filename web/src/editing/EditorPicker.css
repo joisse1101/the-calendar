@@ -169,31 +169,49 @@
   background: var(--bg-surface-hover);
 }
 
-/* Phone: the control is a strip across the header. */
+.editor-picker__cancel {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+/* Phone: the control is a one-line strip across the page. */
 @media (max-width: 639px) {
   .editor-picker__toggle {
     width: 100%;
+    padding: var(--space-1) var(--space-4);
     color: var(--brand-text-dark);
     background: var(--brand-surface-subtle);
-    border-color: var(--brand-border-strong);
+    border: none;
+    border-bottom: thin solid var(--brand-border-strong);
+    border-radius: 0;
   }
 
   .editor-picker__toggle:hover {
     background: var(--brand-surface-subtle);
   }
 
-  .editor-picker__caption {
-    color: var(--brand-text-dark);
+  .editor-picker__toggle:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   .editor-picker__who {
     flex: 1;
+    flex-flow: row wrap;
+    gap: var(--space-1);
   }
 
-  :root[data-theme="dark"] .editor-picker__toggle,
-  :root[data-theme="dark"] .editor-picker__caption {
+  .editor-picker__caption {
+    font-size: inherit;
+    color: var(--brand-text-dark);
+  }
+
+  :root[data-theme="dark"] .editor-picker__toggle {
     color: var(--text-main);
     background: var(--bg-surface-hover);
+  }
+
+  :root[data-theme="dark"] .editor-picker__caption {
+    color: var(--text-main);
   }
 }
 

@@ -1,6 +1,6 @@
 import { EDITOR_MAX_LENGTH } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { CheckIcon, ChevronDownIcon, EditorBadge, Sheet } from "../components";
+import { Button, CheckIcon, ChevronDownIcon, EditorBadge, Sheet } from "../components";
 import { useViewport } from "../hooks/useViewport";
 import {
   getEditorName,
@@ -167,7 +167,7 @@ export function EditorPicker() {
         onClick={isOpen ? close : open}
       >
         <span className="editor-picker__person-badge" aria-hidden="true">
-          <EditorBadge name={name} />
+          <EditorBadge name={name} size={isPhone ? "sm" : "md"} />
         </span>
         <span className="editor-picker__who">
           <small className="editor-picker__caption">Editing as</small>
@@ -176,8 +176,11 @@ export function EditorPicker() {
         <ChevronDownIcon />
       </button>
       {isOpen && isPhone && (
-        <Sheet title="Editing as" onClose={close}>
+        <Sheet title="Who is editing?" onClose={close} hasCloseButton={false}>
           {renderMenu(false)}
+          <Button className="editor-picker__cancel" onClick={close}>
+            Cancel
+          </Button>
         </Sheet>
       )}
       {isOpen && !isPhone && renderMenu(true)}

@@ -24,8 +24,8 @@
 
 ## 4. Phone page
 
-- [ ] 4.1 Phone header, "Editing as" strip opening the "Who is editing?" sheet with Cancel, Month or Week choice, "Dark" switch, day grid with dots and grid semantics, legend, selected-day list with badges, "Add event on <day>" footer and tab bar with icons; Changes tab with the lede, the list and the dark switch. Verify with phone layout, sheet and touch-target tests.
-- [ ] 4.2 Docs task: modified wiki/responsive-layout/overview.md, modified wiki/responsive-layout/design.md. Verify: python scripts/check_docs.py passes.
+- [x] 4.1 Phone header, "Editing as" strip opening the "Who is editing?" sheet with Cancel, Month or Week choice, "Dark" switch, day grid with dots and grid semantics, legend, selected-day list with badges, "Add event on <day>" footer and tab bar with icons; Changes tab with the lede, the list and the dark switch. Verify with phone layout, sheet and touch-target tests.
+- [x] 4.2 Docs task: modified wiki/responsive-layout/overview.md, modified wiki/responsive-layout/design.md. Verify: python scripts/check_docs.py passes.
 
 ## 5. Event form, delete and clash
 

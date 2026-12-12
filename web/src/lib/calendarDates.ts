@@ -70,13 +70,24 @@ export function formatDayTitle(date: Date): string {
   return DAY_TITLE_FORMAT.format(date);
 }
 
-/** The week of the date as a period title: "7 to 13 Dec 2026", with the start month when it differs. */
-export function formatWeekTitle(date: Date): string {
+/** A day in short: "12 Dec". */
+export function formatShortDay(date: Date): string {
+  return `${date.getDate()} ${SHORT_MONTH_FORMAT.format(date)}`;
+}
+
+/** The week of the date without its year: "7 to 13 Dec", with the start month when it differs. */
+export function formatWeekSpan(date: Date): string {
   const days = weekDays(date);
   const monday = days[0];
   const sunday = days[days.length - 1];
   const startMonth = monday.getMonth() === sunday.getMonth() ? "" : ` ${SHORT_MONTH_FORMAT.format(monday)}`;
-  return `${monday.getDate()}${startMonth} to ${sunday.getDate()} ${SHORT_MONTH_FORMAT.format(sunday)} ${sunday.getFullYear()}`;
+  return `${monday.getDate()}${startMonth} to ${formatShortDay(sunday)}`;
+}
+
+/** The week of the date as a period title: "7 to 13 Dec 2026". */
+export function formatWeekTitle(date: Date): string {
+  const days = weekDays(date);
+  return `${formatWeekSpan(date)} ${days[days.length - 1].getFullYear()}`;
 }
 
 /** The selected day's heading: "Saturday 12 December". */

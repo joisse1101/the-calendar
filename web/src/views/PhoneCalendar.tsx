@@ -1,57 +1,111 @@
-import { Button } from "../components";
-import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
+import { Button, categoryStyle, EditorBadge, Legend } from "../components";
+import { formatDate, formatMonth, formatShortDay, formatWeekTitle, isSameDay, monthGridDays, weekDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
+import { SelectedDay } from "./SelectedDay";
 import type { ViewProps } from "./types";
+import { useGridFocus } from "./useGridFocus";
 import "./PhoneCalendar.css";
 
-const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** A day shows at most this many category dots. */
+const DAY_DOT_LIMIT = 3;
 
-/** The phone Calendar tab: a strip of the selected week's days and the selected day's events in time order. */
-export function PhoneCalendar({ events, date, onSelectDate, onSelectEvent, onAddEvent }: ViewProps) {
+export interface PhoneCalendarProps extends ViewProps {
+  view: "month" | "week";
+  /** Event id -> name of its last editor, shown as a badge beside the event. */
+  lastEditors?: ReadonlyMap<number, string>;
+}
+
+function dayLabel(day: Date, count: number): string {
+  if (count === 0) return formatDate(day);
+  return `${formatDate(day)}, ${count} ${count === 1 ? "event" : "events"}`;
+}
+
+/** The phone Calendar tab: a grid of the month or week, the chosen day's events and the add button. */
+export function PhoneCalendar({ view, events, date, lastEditors, onSelectDate, onSelectEvent, onAddEvent }: PhoneCalendarProps) {
+  const days = view === "month" ? monthGridDays(date) : weekDays(date);
   const byDay = groupByDay(events);
   const dayEvents = byDay.get(toDayKey(date)) ?? [];
-  const label = formatDate(date);
   const today = new Date();
+  const keys = days.map(toDayKey);
+  const { activeKey, setFocusKey, registerDay, moveByKey } = useGridFocus(keys, toDayKey(date));
+  const rows = Array.from({ length: days.length / 7 }, (_, r) => days.slice(r * 7, r * 7 + 7));
+
   return (
     <div className="phone-calendar">
-      <div role="group" aria-label="Days of the week" className="phone-calendar__strip">
-        {weekDays(date).map((day) => {
-          const classes = ["phone-calendar__day"];
-          if (isSameDay(day, today)) classes.push("phone-calendar__day--today");
-          return (
-            <button
-              key={toDayKey(day)}
-              type="button"
-              className={classes.join(" ")}
-              aria-label={formatDate(day)}
-              aria-pressed={isSameDay(day, date)}
-              onClick={() => onSelectDate(day)}
-            >
-              <span aria-hidden="true" className="phone-calendar__weekday">
-                {WEEKDAY.format(day)}
-              </span>
-              <span aria-hidden="true" className="phone-calendar__number">
-                {day.getDate()}
-              </span>
-            </button>
-          );
-        })}
+      <div role="grid" aria-label={view === "month" ? formatMonth(date) : formatWeekTitle(date)} className="phone-calendar__grid">
+        <div role="row" className="phone-calendar__row">
+          {WEEKDAYS.map((name) => (
+            <div key={name} role="columnheader" className="phone-calendar__weekday">
+              {name}
+            </div>
+          ))}
+        </div>
+        {rows.map((row) => (
+          <div role="row" key={toDayKey(row[0])} className="phone-calendar__row">
+            {row.map((day) => {
+              const key = toDayKey(day);
+              const eventsOfDay = byDay.get(key) ?? [];
+              const isOutside = view === "month" && day.getMonth() !== date.getMonth();
+              const classes = ["phone-calendar__cell"];
+              if (isOutside) classes.push("phone-calendar__cell--outside");
+              return (
+                <div key={key} role="gridcell" aria-selected={isSameDay(day, date)} className={classes.join(" ")}>
+                  <button
+                    type="button"
+                    className="phone-calendar__day"
+                    aria-label={dayLabel(day, eventsOfDay.length)}
+                    aria-current={isSameDay(day, today) ? "date" : undefined}
+                    tabIndex={key === activeKey ? 0 : -1}
+                    ref={registerDay(key)}
+                    onClick={() => {
+                      setFocusKey(key);
+                      onSelectDate(day);
+                    }}
+                    onKeyDown={(event) => moveByKey(event, keys.indexOf(key))}
+                  >
+                    <span aria-hidden="true" className="phone-calendar__number">
+                      {day.getDate()}
+                    </span>
+                    <span aria-hidden="true" className="phone-calendar__dots">
+                      {eventsOfDay.slice(0, DAY_DOT_LIMIT).map((event) => (
+                        <span key={event.id} className={`legend__swatch legend__swatch--${categoryStyle(event.category)}`} />
+                      ))}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
-      <ul aria-label={`Events on ${label}`} className="phone-calendar__list">
+      <div className="phone-calendar__legend">
+        <Legend />
+      </div>
+      <section className="phone-calendar__section">
+        <SelectedDay date={date} events={events} />
         {dayEvents.length === 0 ? (
-          <li className="phone-calendar__empty">Nothing planned for this day.</li>
+          <p className="phone-calendar__empty">Nothing planned for this day.</p>
         ) : (
-          dayEvents.map((event) => (
-            <li key={event.id}>
-              <EventButton event={event} showTime onSelect={onSelectEvent} />
-            </li>
-          ))
+          <ul aria-label={`Events on ${formatDate(date)}`} className="phone-calendar__list">
+            {dayEvents.map((event) => {
+              const editor = lastEditors?.get(event.id);
+              return (
+                <li key={event.id} className="phone-calendar__event">
+                  <EventButton event={event} showTime onSelect={onSelectEvent} />
+                  {editor && <EditorBadge name={editor} size="sm" />}
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </ul>
-      <Button className="phone-calendar__nav" aria-label={`Add event on ${label}`} onClick={() => onAddEvent(date)}>
-        Add event
-      </Button>
+      </section>
+      <div className="phone-calendar__footer">
+        <Button variant="primary" className="phone-calendar__add" onClick={() => onAddEvent(date)}>
+          Add event on {formatShortDay(date)}
+        </Button>
+      </div>
     </div>
   );
 }

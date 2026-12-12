@@ -29,15 +29,18 @@ afterEach(() => {
 });
 
 describe("Editing as at phone width", () => {
-  test("opens as a bottom sheet, closes with the close control and Escape, and returns focus", async () => {
+  test("opens as a bottom sheet, closes with Cancel and Escape, and returns focus", async () => {
     setViewportWidth(390);
     render(<EditorPicker />);
     const toggle = screen.getByRole("button", { name: /Editing as/ });
     await userEvent.click(toggle);
-    const sheet = screen.getByRole("dialog", { name: "Editing as" });
+    const sheet = screen.getByRole("dialog", { name: "Who is editing?" });
     expect(sheet).toHaveAttribute("aria-modal", "true");
     expect(sheet.closest(".sheet")).not.toBeNull();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    expect(within(sheet).getByText("Everything you change is saved under this name.")).toBeInTheDocument();
+    expect(within(sheet).getByRole("textbox", { name: "Another name" })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: "Close" })).toBeNull();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(toggle).toHaveFocus();
 
@@ -61,7 +64,7 @@ describe("event form at phone width", () => {
   test("opens as a bottom sheet from the add control, and closing returns focus to it", async () => {
     setViewportWidth(390);
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
-    const add = await screen.findByRole("button", { name: "Add event on Monday, March 4, 2030" });
+    const add = await screen.findByRole("button", { name: "Add event on 4 Mar" });
     await userEvent.click(add);
     const sheet = screen.getByRole("dialog", { name: "New event" });
     expect(sheet.closest(".sheet")).not.toBeNull();

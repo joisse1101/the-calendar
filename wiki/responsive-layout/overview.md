@@ -8,17 +8,18 @@ The calendar page changes its layout with the width of the screen, so the same e
 | Open the change log on a phone | Tap the Changes tab, see [Routes](#routes) |
 | Reload or share a page and keep the date and view | Copy the address, see [Routes](#routes) |
 | See which parts show at my width | See [What shows where](#what-shows-where) |
-| Pick a day on a phone | Tap it in the strip, see [On a phone](#on-a-phone) |
+| Pick a day on a phone | Tap it in the day grid, see [On a phone](#on-a-phone) |
+| Switch between light and dark | See [Dark mode](#dark-mode) |
 | Know what the page does with no events, no connection or a clash | See [Empty, offline and clash states](#empty-offline-and-clash-states) |
 | Understand how it is built | Read the [design](design.md) |
 
 ## Widths
 
-A screen up to 599 px wide counts as a phone, 600 to 1023 px as a tablet, and 1024 px and wider as a desktop. Assumed: these edges are ours, because the design boards fix only 768 and 390 px.
+A screen up to 639 px wide counts as a phone, 640 to 1023 px as a tablet, and 1024 px and wider as a desktop.
 
 ## Routes
 
-The page has two routes. The address `/` is the calendar and `/changes` is the full change log. Any other address opens the calendar. The date and the view stay in the address after the question mark, so a reload shows the same period. On a phone the Changes tab at the bottom opens `/changes`, and the Calendar tab goes back to `/`. At tablet and desktop width the Recent changes panel sits beside the views, and its "See what changed" button opens `/changes` too.
+The page has two routes. The address `/` is the calendar and `/changes` is the change log. Any other address opens the calendar. The date and the view stay in the address after the question mark, so a reload shows the same period. On a phone `/changes` is the Changes tab, which the tab bar opens. At tablet and desktop width `/changes` shows the calendar with its Recent changes panel.
 
 ## What shows where
 
@@ -26,38 +27,49 @@ Every width shows the same events, because one page holds the same data and only
 
 | Part | Phone | Tablet | Desktop |
 | --- | --- | --- | --- |
-| View selector in the toolbar | hidden | shown | shown |
+| View selector | Month and Week, under the header | Month, Week and Day, in the header | Month, Week and Day, in the header |
 | Month grid | hidden | shown | shown |
-| Week strip and day list | shown | hidden | hidden |
+| Day grid with dots and day list | shown | hidden | hidden |
 | Tab bar | shown | hidden | hidden |
-| Recent changes panel | hidden | shown | shown |
+| Recent changes panel | hidden (the Changes tab) | under the calendar | beside the calendar |
 | Colour legend | shown | shown | shown |
 | Editor badge in month cells | hidden | hidden | shown |
-| "Editing as" control | shown | shown | shown |
+| "Editing as" control | a strip under the header | in the header | in the header |
+| Dark mode control | "Dark" switch beside the view choice | icon in the header | icon in the header |
 
 Assumed: this table matches the Who sees what board, which is not supplied. It matches what the page does today.
 
 ## On a phone
 
-The Calendar tab shows the days of the selected week as a strip. Tapping a day lists that day's events in time order below the strip. A day with no events says "No events", and an "Add event" button sits under the list. Previous week and Next week move the strip, and Today returns to the current week. The legend is always visible under the page. The tab bar stays at the bottom, and the page leaves room for it so nothing is covered.
+The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Under the header, "Editing as" is a strip that opens the "Who is editing?" sheet.
 
-Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. The "Editing as" control also opens as a sheet. A sheet closes with its Close button or Escape, and focus goes back to the control that opened it.
+The Calendar tab starts with a Month or Week choice and the "Dark" switch. Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number and up to three dots in the colours of its events' categories, today's number is filled and the chosen day is outlined. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
+
+Tapping a day lists its events under the legend, in time order, each with the badge of who last changed it, under the date and the event count. A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
+
+The Changes tab shows "Recent changes", the "Editing as" strip, the "Dark" switch and the change list.
+
+Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. A sheet closes with its own button (Cancel in "Who is editing?", Close or Cancel in the event form) or Escape, and focus goes back to the control that opened it.
+
+## Dark mode
+
+Every screen has a control for the dark theme: the moon icon in the header on tablet and desktop, and the "Dark" switch on a phone. The choice is remembered in the browser.
 
 ## On a tablet
 
-The month grid and the side panel show as on a desktop, but month cells leave out the editor badge to save room. The badge still shows in the event form as "Last edited by". At every width above phone, a month cell shows each event's time, title and category on separate lines, and a line that does not fit is cut short with "...". Selecting the event shows the full text.
+The month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells leave out the editor badge to save room. The badge still shows in the event form as "Last edited by". A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
 
 ## Empty, offline and clash states
 
-These three states look the same at every width. On a phone the clash state shows inside the form's bottom sheet.
+These three states behave the same at every width. On a phone the clash state shows inside the form's bottom sheet.
 
 ### No events
 
-When the shown range has no events, the page says "No events yet" and offers an "Add an event" button. The person can press it to open the new event form, or move to another period. The message never shows together with an offline or error message.
+A day with no events says "Nothing planned for this day.", and on a desktop or tablet the week view says "Nothing planned this week.". There is no page-wide empty message. On a phone the footer button is the only add control beside the message.
 
 ### Offline
 
-When a read fails because the server cannot be reached, the page shows "You are offline" with a Retry button. The reason for the disabled controls is in the same message: "Changes cannot be saved until the connection returns." If events were loaded earlier they stay on screen, and if the first read failed the page shows no events and not the empty message. While offline, the "New event", "Add event" and "Add an event" buttons, the form's Save and Delete buttons and the delete confirmation are disabled, and Cancel still works. The person can press Retry, or wait: when the browser reports that the network is back, the page reads again by itself. A successful read removes the message, refreshes the events and enables the buttons. A server answer that is an error, such as 500, is not treated as offline and keeps the "Could not load events" message with Retry.
+When a read fails because the server cannot be reached, the header says "Refresh failed" and a banner says "Can't reach the server. What you see may be out of date." with a Retry button. If events were loaded earlier they stay on screen, and if the first read failed the page shows no events and not the empty message. The add, save and delete controls stay usable, and a write that cannot reach the server fails with its own message and keeps what was typed. The person can press Retry, or wait: when the browser reports that the network is back, the page reads again by itself. A successful read removes the message and refreshes the events. A server answer that is an error, such as 500, is not treated as offline and keeps the "Could not load events" message with Retry.
 
 ### A clash on save
 
@@ -65,19 +77,12 @@ When someone else saved the event first, the form stays open with the person's t
 
 ## Touch screens
 
-Where the main pointer is a finger, buttons, tabs, strip days and form fields are at least 44 px tall and wide. The page never scrolls sideways down to a width of 320 px.
+Where the main pointer is a finger, buttons, tabs, days and form fields are at least 44 px tall and wide. The page never scrolls sideways down to a width of 320 px, where a long month title wraps to two lines.
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/`, `web/src/components/`, `web/src/styles/` and `web/src/editing/shellStates.test.tsx`, which run under jsdom (a simulated browser) with a mocked screen width and server.
+Checked by the tests in `web/src/views/`, `web/src/components/`, `web/src/styles/` and `web/src/editing/`, which run under jsdom (a simulated browser) with a mocked screen width and server.
 
-Checked once by hand-driven browser scripts in the running app, with Chromium at 1280, 768 and 390 px and touch emulation on the two smaller widths:
+Checked once by a script in Chrome at 390 and 320 px with touch emulation: the phone layout in the month, week, sheet, Changes and dark states, compared by eye with the design canvas at 390 px, with no sideways scroll and no button, link or field under 44 px on the month screen.
 
-- adding, editing and deleting an event, and seeing each change in the log
-- a stopped server, the disabled controls and recovery with Retry
-- a clash between two tabs, including a deleted event
-- 320 px in the light and dark themes, with no sideways scroll and no touch target under 44 px
-
-Unchecked: the layout on a real phone or tablet, and browsers other than Chromium. Unchecked: the comparison with the design boards, which are not supplied.
-
-Known limit: the offline message and Retry belong to the calendar view. When the server is unreachable, the phone Changes tab shows "Could not load the changes." with its own retry button.
+Unchecked: the layout on a real phone or tablet, and browsers other than Chrome.

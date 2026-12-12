@@ -1,6 +1,6 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useContext, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from "react";
-import { Button, PageShell, ViewSelector, type View } from "../components";
+import { Button, PageShell, ThemeSwitch, ViewSelector, type SelectorOption, type View } from "../components";
 import { ConnectionContext, ConnectionProvider, useConnection } from "../hooks/useConnection";
 import { useEvents } from "../hooks/useEvents";
 import { useViewport } from "../hooks/useViewport";
@@ -10,6 +10,7 @@ import {
   dayRange,
   formatDayTitle,
   formatMonth,
+  formatWeekSpan,
   formatWeekTitle,
   monthGridDays,
   weekDays,
@@ -55,9 +56,10 @@ function visibleDays(view: View, date: Date): Date[] {
   return [date];
 }
 
-function periodTitle(view: View, date: Date): string {
+function periodTitle(view: View, date: Date, isPhone: boolean): string {
   if (view === "month") return formatMonth(date);
-  if (view === "week") return formatWeekTitle(date);
+  // A phone header has no room for the year of a week.
+  if (view === "week") return isPhone ? formatWeekSpan(date) : formatWeekTitle(date);
   return formatDayTitle(date);
 }
 
@@ -65,6 +67,11 @@ function step(view: View, date: Date, direction: 1 | -1): Date {
   if (view === "month") return addMonths(date, direction);
   return addDays(date, direction * (view === "week" ? 7 : 1));
 }
+
+const PHONE_VIEWS: ReadonlyArray<SelectorOption<View>> = [
+  { value: "month", label: "Month" },
+  { value: "week", label: "Week" },
+];
 
 const NOOP = () => {};
 
@@ -90,9 +97,9 @@ function CalendarPageBody({
   ref,
 }: CalendarPageProps) {
   const [chosenView, setView] = useState<View>(initialView);
-  // Phone shows a week strip, so it reads the same week range the week view reads.
   const isPhone = useViewport() === "phone";
-  const view: View = isPhone ? "week" : chosenView;
+  // A phone has no day view; it shows the month, and the chosen view is kept for wider screens.
+  const view: View = isPhone && chosenView === "day" ? "month" : chosenView;
   const [date, setDate] = useState<Date>(() => initialDate ?? new Date());
 
   useEffect(() => {
@@ -142,7 +149,7 @@ function CalendarPageBody({
 
   return (
     <PageShell
-      title={isChangesShown ? "Recent changes" : periodTitle(view, date)}
+      title={isChangesShown ? "Recent changes" : periodTitle(view, date, isPhone)}
       navigation={isChangesShown ? undefined : navigation}
       views={!isChangesShown && !isPhone && <ViewSelector value={view} onChange={setView} />}
       editingAs={editingAs}
@@ -156,8 +163,16 @@ function CalendarPageBody({
       }
       aside={isChangesShown ? undefined : aside}
       offline={showOffline ? { onRetry: reload } : undefined}
-      hasLegend={!isChangesShown}
+      // The phone calendar places the legend itself, between its grid and the day list.
+      hasLegend={!isChangesShown && !(isPhone && showViews)}
     >
+      {isPhone && (
+        // One row for both tabs, so there is one dark mode switch.
+        <div className="calendar-page__tools">
+          {!isChangesShown && <ViewSelector options={PHONE_VIEWS} value={view} onChange={setView} />}
+          <ThemeSwitch />
+        </div>
+      )}
       {changes}
       {/* Hidden, not unmounted, so the view and date survive a visit to the Changes tab. */}
       <div className="calendar-page" hidden={isChangesShown}>
@@ -175,7 +190,15 @@ function CalendarPageBody({
             </Button>
           </div>
         )}
-        {showViews && isPhone && <PhoneCalendar {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />}
+        {showViews && isPhone && (
+          <PhoneCalendar
+            {...viewProps}
+            view={view === "week" ? "week" : "month"}
+            lastEditors={lastEditors}
+            onSelectDate={setDate}
+            onAddEvent={onAddEvent}
+          />
+        )}
         {showViews && !isPhone && view === "month" && (
           <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} onOpenDay={openDay} />
         )}

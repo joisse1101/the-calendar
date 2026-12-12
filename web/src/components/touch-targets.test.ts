@@ -8,7 +8,7 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["Sheet", ".sheet__close"],
   ["TabBar", ".tab-bar__tab"],
   ["../views/PhoneCalendar", ".phone-calendar__day"],
-  ["../views/PhoneCalendar", ".phone-calendar__nav"],
+  ["../views/PhoneCalendar", ".phone-calendar__add"],
   ["IconButton", ".icon-button"],
   ["ConfirmDialog", ".confirm-dialog__button"],
   ["../views/MonthView", ".month-view__cell"],
