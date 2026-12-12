@@ -113,6 +113,12 @@ describe("offline reads", () => {
     expect(screen.getByText("Standup")).toBeInTheDocument();
   });
 
+  test.each([502, 503, 504])("a %i gateway reply with no API body shows the offline message", async (status) => {
+    vi.stubGlobal("fetch", async () => new Response("", { status }));
+    renderApp();
+    expect(await screen.findByText(/You are offline/)).toBeInTheDocument();
+  });
+
   test("a server error that is not a lost connection keeps the old error message, not the offline one", async () => {
     useServer([STANDUP]);
     server.failNext(500);
