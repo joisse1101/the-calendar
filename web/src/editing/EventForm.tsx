@@ -2,7 +2,8 @@ import type { CalendarEvent } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { createEvent, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
-import { Button, CATEGORIES, EditorBadge } from "../components";
+import { Button, CATEGORIES, EditorBadge, Sheet } from "../components";
+import { useViewport } from "../hooks/useViewport";
 import { isoToLocalInput } from "./localDateTime";
 import { StaleMessage } from "./StaleMessage";
 import { validateForm, type FormErrors, type FormValues } from "./validateForm";
@@ -98,9 +99,10 @@ export function EventForm(props: EventFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const isPhone = useViewport() === "phone";
 
   useEffect(() => {
-    const dialog = dialogRef.current;
+    const dialog = dialogRef.current; // null on phone, where the Sheet handles focus
     if (!dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
@@ -163,17 +165,9 @@ export function EventForm(props: EventFormProps) {
   const reloadAction = serverCopy ? () => reloadFromServer(serverCopy) : undefined;
   const knownCategory =CATEGORIES.some((category) => category.id === values.category);
 
-  return (
-    <dialog
-      ref={dialogRef}
-      className="event-form"
-      aria-labelledby={titleId}
-      onKeyDown={onKeyDown}
-      onCancel={onNativeCancel}
-    >
-      <h2 id={titleId} className="event-form__title">
-        {base ? "Edit event" : "New event"}
-      </h2>
+  const heading = base ? "Edit event" : "New event";
+  const body = (
+    <>
       {props.mode === "edit" && props.lastEditor && (
         <p className="event-form__last-editor">
           Last edited by <EditorBadge name={props.lastEditor} />
@@ -272,6 +266,29 @@ export function EventForm(props: EventFormProps) {
           </button>
         </div>
       </form>
+    </>
+  );
+
+  if (isPhone) {
+    return (
+      <Sheet title={heading} onClose={onClose}>
+        {body}
+      </Sheet>
+    );
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="event-form"
+      aria-labelledby={titleId}
+      onKeyDown={onKeyDown}
+      onCancel={onNativeCancel}
+    >
+      <h2 id={titleId} className="event-form__title">
+        {heading}
+      </h2>
+      {body}
     </dialog>
   );
 }

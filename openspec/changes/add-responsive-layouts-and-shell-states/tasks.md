@@ -9,9 +9,9 @@
 
 ## 2. Tablet and phone layouts
 
-- [ ] 2.1 Add the tablet CSS: month cells hide the editor badge at 768 px and keep it on desktop. Verify: a test at mocked widths 768 and 1280 checks the badge class and its hidden rule.
-- [ ] 2.2 Add the phone Calendar tab: month or week strip, day list with the empty-day line and add control, and the visible legend. Verify: tests tap a day, see that day's events in time order, and find the legend at 390 px.
-- [ ] 2.3 Add the phone tab bar with Calendar and Changes links and the current-tab mark. Verify: tests at 390 px find both tabs, switch route and see the current mark.
+- [x] 2.1 Add the tablet CSS: month cells hide the editor badge at 768 px and keep it on desktop. Verify: a test at mocked widths 768 and 1280 checks the badge class and its hidden rule.
+- [x] 2.2 Add the phone Calendar tab: month or week strip, day list with the empty-day line and add control, and the visible legend. Verify: tests tap a day, see that day's events in time order, and find the legend at 390 px.
+- [x] 2.3 Add the phone tab bar with Calendar and Changes links and the current-tab mark. Verify: tests at 390 px find both tabs, switch route and see the current mark.
 - [ ] 2.4 Add the shared `Sheet` component with focus trap, Escape and focus return, and use it for "Editing as" and the event form at phone width only. Verify: tests open and close each sheet, check focus return, and check the desktop path still opens the popover or dialog.
 - [ ] 2.5 Apply the Who sees what table to the parts of the page, and check the same markup and data at all widths. Verify: a test renders 1280, 768 and 390 px with one data set and finds the same events; the board table is compared when supplied.
 - [ ] 2.6 Apply the 44 px target rule under `(pointer: coarse)` to buttons, tabs, strip days and sheet controls, and add a no-sideways-scroll rule down to 320 px. Verify: a test checks each control's class carries the minimum size token, and the walkthrough in 4.3 checks 320 px.

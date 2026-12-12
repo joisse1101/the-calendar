@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { EditorBadge } from "../components";
 import { formatDate, formatMonth, isSameDay, monthGridDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
@@ -7,9 +8,12 @@ import "./MonthView.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export type MonthViewProps = Omit<ViewProps, "onAddEvent">;
+export type MonthViewProps = Omit<ViewProps, "onAddEvent"> & {
+  /** Event id -> name of its last editor; each event shows it as a badge that CSS hides below desktop width. */
+  lastEditors?: ReadonlyMap<number, string>;
+};
 
-export function MonthView({ events, date, onSelectDate, onSelectEvent }: MonthViewProps) {
+export function MonthView({ events, date, onSelectDate, onSelectEvent, lastEditors }: MonthViewProps) {
   const days = monthGridDays(date);
   const byDay = groupByDay(events);
   const today = new Date();
@@ -94,6 +98,11 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent }: MonthVi
                   {(byDay.get(key) ?? []).map((event) => (
                     <li key={event.id}>
                       <EventButton event={event} tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
+                      {lastEditors?.get(event.id) && (
+                        <span className="month-view__badge">
+                          <EditorBadge name={lastEditors.get(event.id)!} />
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

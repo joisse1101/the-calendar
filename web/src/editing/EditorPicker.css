@@ -19,6 +19,12 @@
   border-radius: var(--radius-md);
 }
 
+.editor-picker__sheet-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .editor-picker__label {
   font-size: var(--font-size-md);
 }

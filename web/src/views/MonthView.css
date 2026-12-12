@@ -73,3 +73,10 @@
     min-width: var(--target-min);
   }
 }
+
+/* Tablet and phone: month cells leave out the per-event editor badge. */
+@media (max-width: 1023px) {
+  .month-view__badge {
+    display: none;
+  }
+}

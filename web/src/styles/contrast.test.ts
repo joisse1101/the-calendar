@@ -25,6 +25,7 @@ const textPairs: Array<[string, string]> = [
   ["--color-text-muted", "--color-surface"],
   ["--color-text-muted", "--color-surface-raised"],
   ["--color-accent-text", "--color-accent"],
+  // Selected strip day and current tab use accent text on accent.
   ["--color-danger-text", "--color-danger"],
   ["--color-danger", "--color-surface-raised"],
   ["--color-cat-meeting-text", "--color-cat-meeting-bg"],

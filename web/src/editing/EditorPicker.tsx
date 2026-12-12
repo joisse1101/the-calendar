@@ -1,6 +1,7 @@
 import { EDITOR_MAX_LENGTH } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { Button } from "../components";
+import { Button, Sheet } from "../components";
+import { useViewport } from "../hooks/useViewport";
 import {
   getEditorName,
   isEditorNameTooLong,
@@ -31,6 +32,7 @@ export function EditorPicker() {
   const rootRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isPhone = useViewport() === "phone";
   const menuId = useId();
   const noteId = useId();
   const errorId = useId();
@@ -66,6 +68,7 @@ export function EditorPicker() {
 
   useEffect(() => {
     if (!isOpen) return;
+    if (isPhone) return; // the sheet moves focus in and handles outside taps itself
     inputRef.current?.focus();
     function onPointerDown(event: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
@@ -74,7 +77,56 @@ export function EditorPicker() {
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [isOpen]);
+  }, [isOpen, isPhone]);
+
+  /** The name form: a popover dialog on tablet and desktop, plain form content inside the sheet on phone. */
+  function renderForm(popover: boolean) {
+    return (
+      <form
+        id={menuId}
+        className={popover ? "editor-picker__menu" : "editor-picker__sheet-form"}
+        role={popover ? "dialog" : undefined}
+        aria-label={popover ? "Editing as" : undefined}
+        onSubmit={submit}
+      >
+        <label className="editor-picker__label" htmlFor={`${menuId}-name`}>
+          Your name
+        </label>
+        <input
+          id={`${menuId}-name`}
+          ref={inputRef}
+          className="editor-picker__input"
+          type="text"
+          value={draft}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${noteId} ${errorId}` : noteId}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setError(undefined);
+          }}
+        />
+        {error && (
+          <p id={errorId} role="alert" className="editor-picker__error">
+            {error}
+          </p>
+        )}
+        <p id={noteId} className="editor-picker__note">
+          This name is a label only. It shows who made a change but does not prove who someone is, and it never limits
+          what anyone can do.
+        </p>
+        <div className="editor-picker__actions">
+          {popover && (
+            <Button className="editor-picker__action" onClick={close}>
+              Close
+            </Button>
+          )}
+          <button type="submit" className="button editor-picker__action">
+            Use this name
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <div className="editor-picker" ref={rootRef} onKeyDown={onKeyDown}>
@@ -89,43 +141,12 @@ export function EditorPicker() {
       >
         Editing as: {name}
       </button>
-      {isOpen && (
-        <form id={menuId} className="editor-picker__menu" role="dialog" aria-label="Editing as" onSubmit={submit}>
-          <label className="editor-picker__label" htmlFor={`${menuId}-name`}>
-            Your name
-          </label>
-          <input
-            id={`${menuId}-name`}
-            ref={inputRef}
-            className="editor-picker__input"
-            type="text"
-            value={draft}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${noteId} ${errorId}` : noteId}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setError(undefined);
-            }}
-          />
-          {error && (
-            <p id={errorId} role="alert" className="editor-picker__error">
-              {error}
-            </p>
-          )}
-          <p id={noteId} className="editor-picker__note">
-            This name is a label only. It shows who made a change but does not prove who someone is, and it never limits
-            what anyone can do.
-          </p>
-          <div className="editor-picker__actions">
-            <Button className="editor-picker__action" onClick={close}>
-              Close
-            </Button>
-            <button type="submit" className="button editor-picker__action">
-              Use this name
-            </button>
-          </div>
-        </form>
+      {isOpen && isPhone && (
+        <Sheet title="Editing as" onClose={close}>
+          {renderForm(false)}
+        </Sheet>
       )}
+      {isOpen && !isPhone && renderForm(true)}
     </div>
   );
 }

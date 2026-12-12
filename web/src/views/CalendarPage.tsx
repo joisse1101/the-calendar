@@ -2,9 +2,11 @@ import type { CalendarEvent } from "@calendar/shared";
 import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { Button, ViewSelector, type View } from "../components";
 import { useEvents } from "../hooks/useEvents";
+import { useViewport } from "../hooks/useViewport";
 import { addDays, addMonths, dayRange, formatDate, formatMonth, monthGridDays, weekDays } from "../lib/calendarDates";
 import { DayView } from "./DayView";
 import { MonthView } from "./MonthView";
+import { PhoneCalendar } from "./PhoneCalendar";
 import { WeekView } from "./WeekView";
 import "./CalendarPage.css";
 
@@ -21,6 +23,8 @@ export interface CalendarPageProps {
   onViewChange?: (date: Date, view: View) => void;
   onAddEvent?: (date: Date) => void;
   onSelectEvent?: (event: CalendarEvent) => void;
+  /** Event id -> last editor name, shown as a badge in month cells. */
+  lastEditors?: ReadonlyMap<number, string>;
   ref?: Ref<CalendarPageHandle>;
 }
 
@@ -52,14 +56,18 @@ export function CalendarPage({
   onViewChange,
   onAddEvent = NOOP,
   onSelectEvent = NOOP,
+  lastEditors,
   ref,
 }: CalendarPageProps) {
-  const [view, setView] = useState<View>(initialView);
+  const [chosenView, setView] = useState<View>(initialView);
+  // Phone shows a week strip, so it reads the same week range the week view reads.
+  const isPhone = useViewport() === "phone";
+  const view: View = isPhone ? "week" : chosenView;
   const [date, setDate] = useState<Date>(() => initialDate ?? new Date());
 
   useEffect(() => {
-    onViewChange?.(date, view);
-  }, [date.getFullYear(), date.getMonth(), date.getDate(), view]);
+    onViewChange?.(date, chosenView);
+  }, [date.getFullYear(), date.getMonth(), date.getDate(), chosenView]);
 
   const days = visibleDays(view, date);
   const { from, to } = useMemo(
@@ -75,7 +83,7 @@ export function CalendarPage({
   return (
     <div className="calendar-page">
       <div className="calendar-page__toolbar">
-        <ViewSelector value={view} onChange={setView} />
+        {!isPhone && <ViewSelector value={view} onChange={setView} />}
         <Button className="calendar-page__nav" onClick={() => setDate(step(view, date, -1))}>
           Previous {period}
         </Button>
@@ -103,11 +111,14 @@ export function CalendarPage({
           </Button>
         </div>
       )}
-      {status === "success" && view === "month" && <MonthView {...viewProps} onSelectDate={setDate} />}
-      {status === "success" && view === "week" && (
+      {status === "success" && isPhone && <PhoneCalendar {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />}
+      {status === "success" && !isPhone && view === "month" && (
+        <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} />
+      )}
+      {status === "success" && !isPhone && view === "week" && (
         <WeekView {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />
       )}
-      {status === "success" && view === "day" && <DayView {...viewProps} onAddEvent={onAddEvent} />}
+      {status === "success" && !isPhone && view === "day" && <DayView {...viewProps} onAddEvent={onAddEvent} />}
     </div>
   );
 }

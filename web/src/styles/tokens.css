@@ -48,6 +48,10 @@
 
   /* Minimum touch target, applied by components under the coarse-pointer media query */
   --target-min: 44px;
+
+  /* Stacking order of the bottom sheet and the tab bar */
+  --z-sheet: 20;
+  --z-tab-bar: 10;
 }
 
 :root[data-theme="dark"] {
