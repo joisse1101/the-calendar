@@ -28,9 +28,9 @@ The page shows a status line while loading and an alert with a Retry button on f
 
 The form and the delete dialog send the version of the event they were opened with, unchanged. A 409 means someone saved first. The form then shows StaleMessage and, when the server sent its copy, a Reload event button that swaps the form to that copy and its new version. The message sits in its own component, `web/src/editing/StaleMessage.tsx`, so the later edit-clash change can replace it without touching the form.
 
-### Placeholder editor name
+### Editor name from the picker
 
-`web/src/lib/editor.ts` exports getEditorName, which returns a default name from the shared package. The client calls it on every write. The editor picker change replaces this one function, so no other file changes.
+`web/src/lib/editor.ts` exports getEditorName and setEditorName. The name is stored in localStorage under the key calendar-editor-name, set by the "Editing as" picker. The client calls getEditorName on every write, so no other file needed to change when the picker replaced the earlier placeholder. See the [change log design](../change-log/design.md).
 
 ### Tests use an in-memory mock server
 

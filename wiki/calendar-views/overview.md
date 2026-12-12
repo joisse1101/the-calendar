@@ -15,7 +15,7 @@ The web app shows events in a month, a week and a day view, and lets anyone add,
 
 ## Toolbar
 
-The toolbar at the top holds the view selector (Month, Week, Day), the buttons Previous, Today and Next, the name of the period shown, and the New event button. Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
+The toolbar at the top holds the view selector (Month, Week, Day), the buttons Previous, Today and Next, the name of the period shown, and the New event button. A Recent changes panel sits beside the views. Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
 
 ## The three views
 
@@ -49,7 +49,7 @@ Every message keeps the form or dialog open, so nothing typed is lost.
 
 ## Who is shown as the editor
 
-Every write carries an editor name. Until the editor picker exists the name is a fixed placeholder, so every change appears under the same name.
+Every write carries an editor name. It is the name chosen in the "Editing as" picker in the page header, which the browser remembers under the key calendar-editor-name. The edit form shows "Last edited by" with an EditorBadge for the event's newest editor. See the [change log overview](../change-log/overview.md).
 
 ## Checked and unchecked
 

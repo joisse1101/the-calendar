@@ -22,9 +22,9 @@
 
 ## 4. Docs
 
-- [ ] 4.1 Docs task: add wiki/change-log/overview.md (kind: overview, with the `| I want to | Do this |` table, covering the picker, Recent changes and the see-what-changed flow, and saying the name is a label and never an access limit). Verify: python scripts/check_docs.py
-- [ ] 4.2 Docs task: add wiki/change-log/design.md (kind: design, with a `## Current design` section covering the body field, validation, stored log parts, refresh and list). Verify: python scripts/check_docs.py
-- [ ] 4.3 Docs task: modify wiki/_Sidebar.md to list both new pages, modify wiki/Home.md to link them under the right audience headings, and modify CLAUDE.md to add the change-log row to the routing table. Verify: python scripts/check_docs.py
+- [x] 4.1 Docs task: add wiki/change-log/overview.md (kind: overview, with the `| I want to | Do this |` table, covering the picker, Recent changes and the see-what-changed flow, and saying the name is a label and never an access limit). Verify: python scripts/check_docs.py
+- [x] 4.2 Docs task: add wiki/change-log/design.md (kind: design, with a `## Current design` section covering the body field, validation, stored log parts, refresh and list). Verify: python scripts/check_docs.py
+- [x] 4.3 Docs task: modify wiki/_Sidebar.md to list both new pages, modify wiki/Home.md to link them under the right audience headings, and modify CLAUDE.md to add the change-log row to the routing table. Verify: python scripts/check_docs.py
 
 ## 5. Final check
 

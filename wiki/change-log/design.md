@@ -1,0 +1,45 @@
+# Change log design
+
+## Current design
+
+This section says how the editor name travels to the log, how the log is stored and how the screens read it, with the reasons. For what a visitor sees, see the [overview](overview.md).
+
+### The name is a body field
+
+The client sends the name as the `editor` field in the JSON body of POST, PUT and DELETE on `/api/events`. A header was passed over because it would add a second way to send the name beside the body the API already defines.
+
+### Validation lives on the server
+
+A shared schema, editorSchema, trims the name and accepts 1 to 60 characters. A missing field becomes "Someone", so older callers keep working. An empty name, a name of only spaces or a name of 61 characters gets a 400 response that names the editor field, and nothing is stored. The picker applies the same 60 limit in the client for fast feedback, but the server is the rule because anyone can send a request without the client.
+
+### The log stores parts, not sentences
+
+Each log row holds the editor, the action (added, edited or removed), the event title and the time. The row is written in the same transaction as the event write, so the log and the event never disagree. The title is copied when the row is written, so an entry for a removed event still reads correctly. The client builds the sentence "name added title" when it draws the list, so changing the wording never needs a data change.
+
+### Reading the log
+
+GET `/api/change-log` returns entries with id, eventId, editor, action, eventTitle and at, newest first. It takes a limit, which is 50 by default and at most 200, and an optional before value to page back.
+
+### The name is stored in the browser
+
+`web/src/lib/editor.ts` keeps the name in localStorage under the key calendar-editor-name, and falls back to memory when storage is blocked. It exports getEditorName and setEditorName, and enforces the 60 character limit. The picker in `web/src/editing/EditorPicker.tsx` reads and writes through these two functions and is placed in the page header through the editingAs slot, which `web/src/main.tsx` fills.
+
+### Refresh after every write
+
+The hook in `web/src/hooks/useChangeLog.ts` fetches the log. `web/src/editing/CalendarApp.tsx` fetches 50 entries and reloads them after each successful write, so the server stays the one source of order. Adding the entry locally was passed over because it could drift from the server. The cost is one extra request per write, which is acceptable at this size.
+
+### One list component for the panel and the board
+
+`web/src/editing/ChangeList.tsx` renders a `ul` with one `li` per entry, as text only, so a name cannot inject markup. RecentChanges.tsx shows 10 entries in an aside with a "See what changed" button, and ChangesBoard.tsx shows up to 200 with a "Back to calendar" button. Sharing one list means ordering is fixed in one place.
+
+### Last editor of an event
+
+CalendarApp takes the newest log entry for each event id as that event's last editor and passes it to EventForm as lastEditor. In edit mode the form shows "Last edited by" with an EditorBadge.
+
+### The name never decides access
+
+No route, query or check reads the name for access. A test has carol edit an event that alice added and expects success. This is written down so later changes do not start to depend on the name.
+
+## Checked and unchecked
+
+Checked against the code and tests in `web/src/` and the server. Unchecked: real-browser layout. Unchecked: phone layout, which belongs to change E. Unchecked: the effect of misleading names, since a name can be any text. Unchecked: abuse limits, because there is no rate limit specific to the log.
