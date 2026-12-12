@@ -1,0 +1,38 @@
+# event-deletion Specification
+
+## Purpose
+Defines how anyone deletes a calendar event, with a confirmation step and clear waiting and failure feedback.
+
+## Requirements
+
+### Requirement: Confirm before delete
+The system SHALL ask for confirmation in a dialog before it deletes an event, and SHALL send nothing if the user cancels.
+
+#### Scenario: Cancel
+- **WHEN** the user cancels the dialog
+- **THEN** the event stays and no delete request is sent
+
+### Requirement: Waiting state
+The system SHALL show a waiting state in the dialog and disable its actions while the delete request is in flight.
+
+#### Scenario: Request in flight
+- **WHEN** the user confirms and the server has not yet answered
+- **THEN** the dialog shows it is waiting and cannot be confirmed again
+
+### Requirement: Successful delete
+The system SHALL send the event's version number with the delete, and on success close the dialog and remove the event from the view.
+
+#### Scenario: Delete succeeds
+- **WHEN** the server accepts the delete
+- **THEN** the dialog closes and the event no longer appears
+
+### Requirement: Failed delete
+The system SHALL keep the dialog open with a failure message and a retry action when the delete fails, and SHALL show a stale-version message when the server answers 409.
+
+#### Scenario: Server error
+- **WHEN** the delete request fails
+- **THEN** the dialog shows a failure message and the user can retry or cancel
+
+#### Scenario: Stale delete
+- **WHEN** the server answers 409
+- **THEN** the dialog shows that the event changed meanwhile and the event is not removed
