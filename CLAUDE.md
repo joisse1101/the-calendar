@@ -8,7 +8,7 @@ A simple shared calendar where everybody can read and write. The brief mentions 
 
 ## Current state
 
-An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite, with design tokens, a light and dark theme and the shared components, but no calendar views yet). Tests use Vitest.
+An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete, the "Editing as" name and change log, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest.
 
 Commands, all from the repo root:
 
