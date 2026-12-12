@@ -29,9 +29,9 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Docs task: add `wiki/calendar-views/overview.md` (starts with the `| I want to | Do this |` table, written as `wiki/Writing-The-Docs.md` says) covering the three views, the form and delete from a user's side. Verify: run `python scripts/check_docs.py` and see it pass.
-- [ ] 5.2 Docs task: add `wiki/calendar-views/design.md` (opens with `## Current design`) covering the shared events hook, the grid and list choices, status handling and the placeholder editor name. Verify: run `python scripts/check_docs.py` and see it pass.
-- [ ] 5.3 Docs task: modify `wiki/_Sidebar.md` to list both new pages, modify `wiki/Home.md` to link the `calendar-views` folder, and modify `CLAUDE.md` to add its row to the routing table. Verify: run `python scripts/check_docs.py` and see it pass.
+- [x] 5.1 Docs task: add `wiki/calendar-views/overview.md` (starts with the `| I want to | Do this |` table, written as `wiki/Writing-The-Docs.md` says) covering the three views, the form and delete from a user's side. Verify: run `python scripts/check_docs.py` and see it pass.
+- [x] 5.2 Docs task: add `wiki/calendar-views/design.md` (opens with `## Current design`) covering the shared events hook, the grid and list choices, status handling and the placeholder editor name. Verify: run `python scripts/check_docs.py` and see it pass.
+- [x] 5.3 Docs task: modify `wiki/_Sidebar.md` to list both new pages, modify `wiki/Home.md` to link the `calendar-views` folder, and modify `CLAUDE.md` to add its row to the routing table. Verify: run `python scripts/check_docs.py` and see it pass.
 
 ## 6. Final test
 
