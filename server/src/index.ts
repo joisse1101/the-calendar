@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { openDatabase } from "./db.js";
+import { createRateLimit } from "./rateLimit.js";
 
 export const DEFAULT_DATABASE_FILE = "data/calendar.db";
 export const DEFAULT_PORT = 3000;
@@ -16,7 +17,8 @@ export function start(env: NodeJS.ProcessEnv = process.env): ServerType {
     throw new Error(`PORT must be a whole number from 0 to 65535, got "${env.PORT}"`);
   }
   mkdirSync(dirname(databaseFile), { recursive: true });
-  const app = createApp(openDatabase(databaseFile));
+  const middleware = createRateLimit({ trustedProxy: env.TRUSTED_PROXY === "true" });
+  const app = createApp(openDatabase(databaseFile), { middleware });
   return serve({ fetch: app.fetch, port }, (info) => {
     console.log(JSON.stringify({ level: "info", event: "listening", port: info.port }));
   });

@@ -27,7 +27,7 @@ Satisfies: event-api (all requirements).
 
 Satisfies: request-rate-limit (all requirements).
 
-- [ ] 4.1 Implement the rate-limit middleware (120 requests per 60 seconds per IP, `Retry-After`, injectable clock, trusted-proxy option off by default) and mount it on `/api/*`. Verify tests with a fake clock pass for: 120 allowed, 121st gets 429, `Retry-After` is 1 or more, a second address is unaffected, and the window resets.
+- [x] 4.1 Implement the rate-limit middleware (120 requests per 60 seconds per IP, `Retry-After`, injectable clock, trusted-proxy option off by default) and mount it on `/api/*`. Verify tests with a fake clock pass for: 120 allowed, 121st gets 429, `Retry-After` is 1 or more, a second address is unaffected, and the window resets.
 
 ## 5. Docs
 
