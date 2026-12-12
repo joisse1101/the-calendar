@@ -126,9 +126,9 @@ describe("updateEvent", () => {
     expect(() => updateEvent(db, 99, editOf(1), { clock })).toThrow(NotFoundError);
   });
 
-  it("accepts any editor name and defaults an empty one to Someone", () => {
+  it("accepts any editor name and defaults a missing one to Someone", () => {
     const db = setup();
-    createEvent(db, newEvent({ editor: "" }), { clock });
+    createEvent(db, newEvent({ editor: undefined }), { clock });
     updateEvent(db, 1, editOf(1, { editor: "x".repeat(60) }), { clock });
     const names = listChangeLog(db).map((entry) => entry.editor);
     expect(names).toEqual(["x".repeat(60), "Someone"]);

@@ -4,13 +4,14 @@ export const TITLE_MAX_LENGTH = 200;
 export const EDITOR_MAX_LENGTH = 60;
 export const DEFAULT_EDITOR = "Someone";
 
-/** Editor name: trimmed, at most 60 characters, "Someone" when missing or empty. */
+/** Editor name: trimmed, 1 to 60 characters, "Someone" only when the field is missing. */
 export const editorSchema = z
   .string()
   .trim()
+  .min(1)
   .max(EDITOR_MAX_LENGTH)
   .optional()
-  .transform((name) => (name ? name : DEFAULT_EDITOR));
+  .transform((name) => name ?? DEFAULT_EDITOR);
 
 const dateTimeSchema = z.iso.datetime();
 

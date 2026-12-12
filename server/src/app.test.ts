@@ -256,3 +256,93 @@ describe("error shape", () => {
     expect(res.status).toBe(429);
   });
 });
+
+function logRows(db: ReturnType<typeof openDatabase>) {
+  return db
+    .prepare("SELECT editor, action, event_title AS title FROM change_log ORDER BY id")
+    .all() as { editor: string; action: string; title: string }[];
+}
+
+describe("editor name in the change log", () => {
+  it("stores the name in change_log.editor on a write (1.1)", async () => {
+    const { db, app } = setup();
+    await create(app, { editor: "alice" });
+    expect(logRows(db)).toEqual([{ editor: "alice", action: "added", title: "Team lunch" }]);
+  });
+
+  it("validates the name: valid, padded, missing, empty and too long (1.2)", async () => {
+    const { db, app } = setup();
+    expect((await send(app, "POST", "/api/events", eventBody({ editor: "carol" }))).status).toBe(201);
+    expect((await send(app, "POST", "/api/events", eventBody({ editor: "  bob  " }))).status).toBe(201);
+    expect((await send(app, "POST", "/api/events", eventBody({ editor: undefined }))).status).toBe(201);
+    expect(logRows(db).map((r) => r.editor)).toEqual(["carol", "bob", "Someone"]);
+
+    for (const editor of ["", "   ", "x".repeat(61)]) {
+      const res = await send(app, "POST", "/api/events", eventBody({ editor }));
+      expect(res.status).toBe(400);
+      const body = (await res.json()) as { error: { message: string } };
+      expect(body.error.message).toContain("editor");
+    }
+    const ok = await send(app, "POST", "/api/events", eventBody({ editor: "x".repeat(60) }));
+    expect(ok.status).toBe(201);
+    expect(logRows(db)).toHaveLength(4);
+    expect((await app.request("/api/events?from=2026-05-01T00:00:00.000Z&to=2026-05-31T00:00:00.000Z")).status).toBe(200);
+  });
+
+  it("rejects a bad name on edit and delete and changes nothing (1.2)", async () => {
+    const { db, app } = setup();
+    const created = await create(app);
+    const bad = "x".repeat(61);
+    const put = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "New", version: 1, editor: bad }));
+    const del = await send(app, "DELETE", `/api/events/${created.id}`, { version: 1, editor: "" });
+    expect([put.status, del.status]).toEqual([400, 400]);
+    expect(logRows(db)).toHaveLength(1);
+    expect(((await (await app.request(`/api/events/${created.id}`)).json()) as { title: string }).title).toBe("Team lunch");
+  });
+
+  it("adds one entry per write with editor, action and title, and none for a failed write (1.3)", async () => {
+    const { db, app } = setup();
+    const created = await create(app, { editor: "alice" });
+    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Team dinner", version: 1, editor: "bob" }));
+    await send(app, "DELETE", `/api/events/${created.id}`, { version: 2, editor: "carol" });
+    expect(logRows(db)).toEqual([
+      { editor: "alice", action: "added", title: "Team lunch" },
+      { editor: "bob", action: "edited", title: "Team dinner" },
+      { editor: "carol", action: "removed", title: "Team dinner" },
+    ]);
+
+    const other = await create(app, { editor: "alice" });
+    const before = logRows(db).length;
+    const stale = await send(app, "PUT", `/api/events/${other.id}`, eventBody({ version: 9 }));
+    const missing = await send(app, "PUT", "/api/events/999", eventBody({ version: 1 }));
+    const staleDel = await send(app, "DELETE", `/api/events/${other.id}`, { version: 9, editor: "bob" });
+    expect([stale.status, missing.status, staleDel.status]).toEqual([409, 404, 409]);
+    expect(logRows(db)).toHaveLength(before);
+  });
+
+  it("returns editor, action, title and time, later write first (1.4)", async () => {
+    const { app } = setup();
+    const created = await create(app, { title: "One", editor: "alice" });
+    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Two", version: 1, editor: "bob" }));
+    const body = (await (await app.request("/api/change-log")).json()) as {
+      entries: Record<string, unknown>[];
+    };
+    expect(body.entries).toHaveLength(2);
+    expect(body.entries[0]).toMatchObject({
+      editor: "bob",
+      action: "edited",
+      eventTitle: "Two",
+      at: "2026-05-01T08:00:00.000Z",
+    });
+    expect(body.entries[1]).toMatchObject({ editor: "alice", action: "added", eventTitle: "One" });
+  });
+
+  it("lets one name edit an event added by another name (1.4)", async () => {
+    const { app } = setup();
+    const created = await create(app, { editor: "alice" });
+    const res = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Changed", version: 1, editor: "carol" }));
+    expect(res.status).toBe(200);
+    const del = await send(app, "DELETE", `/api/events/${created.id}`, { version: 2, editor: "bob" });
+    expect(del.status).toBe(204);
+  });
+});

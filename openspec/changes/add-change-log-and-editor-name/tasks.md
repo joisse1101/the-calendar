@@ -2,10 +2,10 @@
 
 ## 1. Server: editor name in the change log
 
-- [ ] 1.1 Read change A's log table and write path and confirm the `editor` column and the `editor` body field exist. Add nothing if they do. Verify with a server test on in-memory SQLite that a write stores the name in `change_log.editor`. (specs: Log entry wording)
-- [ ] 1.2 Add a name check that reads the `editor` body field (A's rule), trims it, defaults to "Someone", and answers 400 for an empty or over 60 character name. Verify with server tests for valid, padded, empty and 61 character names. (specs: Name validation)
-- [ ] 1.3 Pass the name into the event add, edit and delete transactions so the log entry stores editor, action and title. Verify with a server test that each write adds one entry and that a failed write adds none. (specs: Log entry wording)
-- [ ] 1.4 Return editor, action, title and time from the log read API, newest first. Verify with a server test that two writes come back later first. Add a test that one name edits an event added by another name and succeeds. (specs: Log read access, Name never limits access)
+- [x] 1.1 Read change A's log table and write path and confirm the `editor` column and the `editor` body field exist. Add nothing if they do. Verify with a server test on in-memory SQLite that a write stores the name in `change_log.editor`. (specs: Log entry wording)
+- [x] 1.2 Add a name check that reads the `editor` body field (A's rule), trims it, defaults to "Someone", and answers 400 for an empty or over 60 character name. Verify with server tests for valid, padded, empty and 61 character names. (specs: Name validation)
+- [x] 1.3 Pass the name into the event add, edit and delete transactions so the log entry stores editor, action and title. Verify with a server test that each write adds one entry and that a failed write adds none. (specs: Log entry wording)
+- [x] 1.4 Return editor, action, title and time from the log read API, newest first. Verify with a server test that two writes come back later first. Add a test that one name edits an event added by another name and succeeds. (specs: Log read access, Name never limits access)
 
 ## 2. Client: the Editing as name
 
