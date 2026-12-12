@@ -1,6 +1,7 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useMemo, useRef, useState } from "react";
 import { TabBar } from "../components";
+import { ConnectionProvider } from "../hooks/useConnection";
 import { useChangeLog } from "../hooks/useChangeLog";
 import { useViewport } from "../hooks/useViewport";
 import { useRoute } from "../routing/useRoute";
@@ -19,6 +20,14 @@ type OpenForm = { mode: "new"; date: Date } | { mode: "edit"; event: CalendarEve
 
 /** The calendar with its event form: add and select open the form, a save closes it and reloads the view. */
 export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSelectEvent" | "lastEditors" | "onViewChange" | "ref">) {
+  return (
+    <ConnectionProvider>
+      <CalendarAppBody {...pageProps} />
+    </ConnectionProvider>
+  );
+}
+
+function CalendarAppBody(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSelectEvent" | "lastEditors" | "onViewChange" | "ref">) {
   const { route, navigate } = useRoute();
   const isPhone = useViewport() === "phone";
   const boardOpen = route === "changes";

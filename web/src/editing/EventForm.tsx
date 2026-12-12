@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { createEvent, getEvent, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { Button, CATEGORIES, EditorBadge, Sheet } from "../components";
+import { OFFLINE_WRITE_MESSAGE, useConnection } from "../hooks/useConnection";
 import { useViewport } from "../hooks/useViewport";
 import { isoToLocalInput } from "./localDateTime";
 import { StaleMessage } from "./StaleMessage";
@@ -104,6 +105,7 @@ export function EventForm(props: EventFormProps) {
   const [isReloading, setIsReloading] = useState(false);
   // The person's text from before "Reload their version", kept read-only for copying until the form closes.
   const [earlierText, setEarlierText] = useState<FormValues | undefined>();
+  const { writesDisabled } = useConnection();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const isPhone = useViewport() === "phone";
@@ -283,6 +285,11 @@ export function EventForm(props: EventFormProps) {
             <p className="event-form__earlier-line">All day: {earlierText.allDay ? "yes" : "no"}</p>
           </div>
         )}
+        {writesDisabled && (
+          <p role="status" className="event-form__message">
+            {OFFLINE_WRITE_MESSAGE}
+          </p>
+        )}
         {failure?.kind === "rate-limited" && (
           <p role="alert" className="event-form__message">
             Too many requests. Try again shortly.
@@ -295,12 +302,12 @@ export function EventForm(props: EventFormProps) {
         )}
         <div className="event-form__actions">
           {props.mode === "edit" && props.onDelete && (
-            <Button onClick={() => props.onDelete?.(base ?? props.event)}>
+            <Button disabled={writesDisabled} onClick={() => props.onDelete?.(base ?? props.event)}>
               Delete
             </Button>
           )}
           <Button onClick={onClose}>Cancel</Button>
-          <button type="submit" className="button" disabled={isSaving || isDeleted}>
+          <button type="submit" className="button" disabled={isSaving || writesDisabled || isDeleted}>
             {isSaving ? "Saving…" : "Save"}
           </button>
         </div>

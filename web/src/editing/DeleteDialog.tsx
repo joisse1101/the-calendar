@@ -3,6 +3,7 @@ import { useState } from "react";
 import { deleteEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { OFFLINE_WRITE_MESSAGE, useConnection } from "../hooks/useConnection";
 
 export interface DeleteDialogProps {
   /** The event as it was when the form was opened; its version is sent with the delete. */
@@ -33,6 +34,7 @@ function toFailure(error: unknown): DeleteFailure {
 export function DeleteDialog({ event, onCancel, onDeleted, onStale }: DeleteDialogProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [failure, setFailure] = useState<DeleteFailure | undefined>();
+  const { writesDisabled } = useConnection();
 
   async function confirm() {
     if (isDeleting) return;
@@ -61,7 +63,8 @@ export function DeleteDialog({ event, onCancel, onDeleted, onStale }: DeleteDial
       onCancel={onCancel}
       busy={isDeleting}
       busyText="Deleting…"
-      error={failure ? FAILURE_TEXT[failure] : undefined}
+      confirmDisabled={writesDisabled && failure !== "stale"}
+      error={failure ? FAILURE_TEXT[failure] : writesDisabled ? OFFLINE_WRITE_MESSAGE : undefined}
     />
   );
 }

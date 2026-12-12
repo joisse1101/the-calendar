@@ -59,6 +59,20 @@ describe("useEvents", () => {
     expect(result.current.events).toHaveLength(1);
   });
 
+  it("keeps the loaded events when a later read fails", async () => {
+    server.seed(standup);
+    const { result } = renderHook(() => useEvents(RANGE));
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    server.failNext("network");
+    act(() => result.current.reload());
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.error?.isNetworkFailure).toBe(true);
+    expect(result.current.events.map((e) => e.title)).toEqual(["Standup"]);
+    expect(result.current.hasLoaded).toBe(true);
+  });
+
   it("fetches the new range when it changes", async () => {
     server.seed(standup);
     const { result, rerender } = renderHook((range) => useEvents(range), { initialProps: RANGE });

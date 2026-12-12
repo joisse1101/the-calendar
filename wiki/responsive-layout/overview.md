@@ -9,6 +9,7 @@ The calendar page changes its layout with the width of the screen, so the same e
 | Reload or share a page and keep the date and view | Copy the address, see [Routes](#routes) |
 | See which parts show at my width | See [What shows where](#what-shows-where) |
 | Pick a day on a phone | Tap it in the strip, see [On a phone](#on-a-phone) |
+| Know what the page does with no events, no connection or a clash | See [Empty, offline and clash states](#empty-offline-and-clash-states) |
 | Understand how it is built | Read the [design](design.md) |
 
 ## Widths
@@ -46,10 +47,26 @@ Tapping an event or the add button opens the event form as a sheet that slides u
 
 The month grid and the side panel show as on a desktop, but month cells leave out the editor badge to save room. The badge still shows in the event form as "Last edited by".
 
+## Empty, offline and clash states
+
+These three states look the same at every width. On a phone the clash state shows inside the form's bottom sheet.
+
+### No events
+
+When the shown range has no events, the page says "No events yet" and offers an "Add an event" button. The person can press it to open the new event form, or move to another period. The message never shows together with an offline or error message.
+
+### Offline
+
+When a read fails because the server cannot be reached, the page shows "You are offline" with a Retry button. The reason for the disabled controls is in the same message: "Changes cannot be saved until the connection returns." If events were loaded earlier they stay on screen, and if the first read failed the page shows no events and not the empty message. While offline, the "New event", "Add event" and "Add an event" buttons, the form's Save and Delete buttons and the delete confirmation are disabled, and Cancel still works. The person can press Retry, or wait: when the browser reports that the network is back, the page reads again by itself. A successful read removes the message, refreshes the events and enables the buttons. A server answer that is an error, such as 500, is not treated as offline and keeps the "Could not load events" message with Retry.
+
+### A clash on save
+
+When someone else saved the event first, the form stays open with the person's text and says that the event changed. The person can press "Reload their version" to see the latest saved event in the form. Their own earlier text then shows under the form as read-only lines so they can copy what they need, and it stays until the form closes. They edit the reloaded event and save again, which works if nobody changed it again. If someone changes it again, the same steps repeat and the earlier text shown is the newest draft. If someone deleted the event, the message says so, no reload is offered, Save is disabled and Cancel closes the form. The Reload button is at least 44 px on touch screens.
+
 ## Touch screens
 
 Where the main pointer is a finger, buttons, tabs, strip days and form fields are at least 44 px tall and wide. The page never scrolls sideways down to a width of 320 px.
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/`, `web/src/components/` and `web/src/styles/`, which run under jsdom (a simulated browser) with a mocked screen width. Unchecked: the layout in a real phone or tablet browser, because jsdom does not lay out the page. Unchecked: the 320 px width by hand. Unchecked: the comparison with the design boards, which are not supplied.
+Checked by the tests in `web/src/views/`, `web/src/components/` and `web/src/styles/`, which run under jsdom (a simulated browser) with a mocked screen width. Unchecked: the layout in a real phone or tablet browser, because jsdom does not lay out the page. Unchecked: the 320 px width by hand. Unchecked: the comparison with the design boards, which are not supplied. The empty, offline and clash states are checked by `web/src/editing/shellStates.test.tsx` at 1280, 768 and 390 px with a mocked server. Unchecked: a real stopped server and a clash between two real browser tabs.

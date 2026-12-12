@@ -1,4 +1,5 @@
 import { Button } from "../components";
+import { useConnection } from "../hooks/useConnection";
 import { formatDate } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
@@ -8,6 +9,7 @@ import "./DayView.css";
 export type DayViewProps = Omit<ViewProps, "onSelectDate">;
 
 export function DayView({ events, date, onSelectEvent, onAddEvent }: DayViewProps) {
+  const { writesDisabled } = useConnection();
   const dayEvents = groupByDay(events).get(toDayKey(date)) ?? [];
   const label = formatDate(date);
   return (
@@ -24,7 +26,9 @@ export function DayView({ events, date, onSelectEvent, onAddEvent }: DayViewProp
           ))}
         </ul>
       )}
-      <Button onClick={() => onAddEvent(date)}>Add event</Button>
+      <Button disabled={writesDisabled} onClick={() => onAddEvent(date)}>
+        Add event
+      </Button>
     </section>
   );
 }

@@ -11,6 +11,8 @@ export interface ConfirmDialogProps {
   /** While true both actions are disabled, Escape is ignored and `busyText` is announced. */
   busy?: boolean;
   busyText?: string;
+  /** Disables the confirm action only (the cancel action stays available). */
+  confirmDisabled?: boolean;
   /** A failure shown under the title; the dialog stays open so the user can retry or cancel. */
   error?: string;
 }
@@ -26,6 +28,7 @@ export function ConfirmDialog({
   onCancel,
   busy = false,
   busyText,
+  confirmDisabled = false,
   error,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -97,7 +100,7 @@ export function ConfirmDialog({
         <button
           type="button"
           className="confirm-dialog__button confirm-dialog__button--confirm"
-          disabled={busy}
+          disabled={busy || confirmDisabled}
           onClick={onConfirm}
         >
           {confirmLabel}

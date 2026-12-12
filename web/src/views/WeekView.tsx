@@ -1,4 +1,5 @@
 import { Button } from "../components";
+import { useConnection } from "../hooks/useConnection";
 import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
@@ -6,6 +7,7 @@ import type { ViewProps } from "./types";
 import "./WeekView.css";
 
 export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent }: ViewProps) {
+  const { writesDisabled } = useConnection();
   const byDay = groupByDay(events);
   return (
     <div className="week-view">
@@ -34,7 +36,7 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
                 ))
               )}
             </ul>
-            <Button aria-label={`Add event on ${label}`} onClick={() => onAddEvent(day)}>
+            <Button aria-label={`Add event on ${label}`} disabled={writesDisabled} onClick={() => onAddEvent(day)}>
               Add
             </Button>
           </section>

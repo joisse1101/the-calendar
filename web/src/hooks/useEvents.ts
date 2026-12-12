@@ -10,7 +10,9 @@ export interface UseEvents {
   status: EventsStatus;
   /** Set when status is "error". */
   error: ApiError | undefined;
-  /** Fetches the range again; the status goes back to "loading". */
+  /** True once a read of the current range has succeeded; later failed reads keep those events. */
+  hasLoaded: boolean;
+  /** Fetches the range again; the status goes back to "loading" and the loaded events stay. */
   reload: () => void;
 }
 
@@ -18,9 +20,10 @@ interface State {
   events: CalendarEvent[];
   status: EventsStatus;
   error: ApiError | undefined;
+  hasLoaded: boolean;
 }
 
-const LOADING: State = { events: [], status: "loading", error: undefined };
+const LOADING: State = { events: [], status: "loading", error: undefined, hasLoaded: false };
 
 function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) {
@@ -34,16 +37,24 @@ function toApiError(error: unknown): ApiError {
 export function useEvents({ from, to }: DateRange): UseEvents {
   const [state, setState] = useState<State>(LOADING);
   const [reloadCount, setReloadCount] = useState(0);
+  // A new range starts empty; a reload of the same range keeps what was loaded.
+  const [loadedRange, setLoadedRange] = useState(`${from}|${to}`);
 
   useEffect(() => {
     let isCurrent = true;
-    setState(LOADING);
+    const key = `${from}|${to}`;
+    if (key !== loadedRange) {
+      setLoadedRange(key);
+      setState(LOADING);
+    } else {
+      setState((previous) => ({ ...previous, status: "loading", error: undefined }));
+    }
     listEvents({ from, to }).then(
       (events) => {
-        if (isCurrent) setState({ events, status: "success", error: undefined });
+        if (isCurrent) setState({ events, status: "success", error: undefined, hasLoaded: true });
       },
       (error: unknown) => {
-        if (isCurrent) setState({ events: [], status: "error", error: toApiError(error) });
+        if (isCurrent) setState((previous) => ({ ...previous, status: "error", error: toApiError(error) }));
       },
     );
     return () => {

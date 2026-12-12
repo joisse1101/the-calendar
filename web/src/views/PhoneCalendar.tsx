@@ -1,4 +1,5 @@
 import { Button } from "../components";
+import { useConnection } from "../hooks/useConnection";
 import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
@@ -9,6 +10,7 @@ const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 
 /** The phone Calendar tab: a strip of the selected week's days and the selected day's events in time order. */
 export function PhoneCalendar({ events, date, onSelectDate, onSelectEvent, onAddEvent }: ViewProps) {
+  const { writesDisabled } = useConnection();
   const byDay = groupByDay(events);
   const dayEvents = byDay.get(toDayKey(date)) ?? [];
   const label = formatDate(date);
@@ -49,7 +51,7 @@ export function PhoneCalendar({ events, date, onSelectDate, onSelectEvent, onAdd
           ))
         )}
       </ul>
-      <Button className="phone-calendar__nav" aria-label={`Add event on ${label}`} onClick={() => onAddEvent(date)}>
+      <Button className="phone-calendar__nav" aria-label={`Add event on ${label}`} disabled={writesDisabled} onClick={() => onAddEvent(date)}>
         Add event
       </Button>
     </div>

@@ -1,6 +1,7 @@
 import type { CalendarEvent } from "@calendar/shared";
-import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { useContext, useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { Button, ViewSelector, type View } from "../components";
+import { ConnectionContext, ConnectionProvider, OFFLINE_WRITE_MESSAGE, useConnection } from "../hooks/useConnection";
 import { useEvents } from "../hooks/useEvents";
 import { useViewport } from "../hooks/useViewport";
 import { addDays, addMonths, dayRange, formatDate, formatMonth, monthGridDays, weekDays } from "../lib/calendarDates";
@@ -50,7 +51,14 @@ function step(view: View, date: Date, direction: 1 | -1): Date {
 
 const NOOP = () => {};
 
-export function CalendarPage({
+/** The calendar page. It brings its own connection state unless an outer provider (the app) supplies one. */
+export function CalendarPage(props: CalendarPageProps) {
+  const outer = useContext(ConnectionContext);
+  const page = <CalendarPageBody {...props} />;
+  return outer ? page : <ConnectionProvider>{page}</ConnectionProvider>;
+}
+
+function CalendarPageBody({
   initialDate,
   initialView = "month",
   onViewChange,
@@ -74,8 +82,27 @@ export function CalendarPage({
     () => dayRange(days[0], days[days.length - 1]),
     [view, date.getFullYear(), date.getMonth(), date.getDate()],
   );
-  const { events, status, error, reload } = useEvents({ from, to });
+  const { events, status, error, hasLoaded, reload } = useEvents({ from, to });
   useImperativeHandle(ref, () => ({ reload }), [reload]);
+  const { offline, writesDisabled, reportRead } = useConnection();
+
+  // A read that failed with no answer means offline; any answer from the server means online.
+  useEffect(() => {
+    if (status === "success") reportRead(true);
+    else if (status === "error") reportRead(!error?.isNetworkFailure);
+  }, [status, error]);
+
+  // The browser says the network is back: read again, and the read result clears the offline state.
+  useEffect(() => {
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, [reload]);
+
+  const showViews = hasLoaded;
+  // Shown at once, before the effect above has passed a failed read on to the connection.
+  const showOffline = offline || (status === "error" && Boolean(error?.isNetworkFailure));
+  const showError = status === "error" && !showOffline;
+  const showEmpty = status === "success" && events.length === 0 && !showOffline;
 
   const period = view === "month" ? "month" : view === "week" ? "week" : "day";
   const viewProps = { events, date, onSelectEvent };
@@ -94,16 +121,27 @@ export function CalendarPage({
           Next {period}
         </Button>
         <h2 className="calendar-page__period">{periodLabel(view, date)}</h2>
-        <Button className="calendar-page__nav" onClick={() => onAddEvent(date)}>
+        <Button className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
           New event
         </Button>
       </div>
-      {status === "loading" && (
+      {status === "loading" && !hasLoaded && !showOffline && (
         <p role="status" className="calendar-page__status">
           Loading events…
         </p>
       )}
-      {status === "error" && (
+      {showOffline && (
+        <div role="alert" className="calendar-page__offline">
+          <p className="calendar-page__error-message">
+            {hasLoaded ? "You are offline. The events shown were loaded earlier." : "You are offline. Events could not be loaded."}{" "}
+            {OFFLINE_WRITE_MESSAGE}
+          </p>
+          <Button className="calendar-page__nav" onClick={reload}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {showError && (
         <div role="alert" className="calendar-page__error">
           <p className="calendar-page__error-message">Could not load events: {error?.message}</p>
           <Button className="calendar-page__nav" onClick={reload}>
@@ -111,14 +149,22 @@ export function CalendarPage({
           </Button>
         </div>
       )}
-      {status === "success" && isPhone && <PhoneCalendar {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />}
-      {status === "success" && !isPhone && view === "month" && (
+      {showEmpty && (
+        <div className="calendar-page__empty">
+          <p className="calendar-page__error-message">No events yet</p>
+          <Button className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
+            Add an event
+          </Button>
+        </div>
+      )}
+      {showViews && isPhone && <PhoneCalendar {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />}
+      {showViews && !isPhone && view === "month" && (
         <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} />
       )}
-      {status === "success" && !isPhone && view === "week" && (
+      {showViews && !isPhone && view === "week" && (
         <WeekView {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />
       )}
-      {status === "success" && !isPhone && view === "day" && <DayView {...viewProps} onAddEvent={onAddEvent} />}
+      {showViews && !isPhone && view === "day" && <DayView {...viewProps} onAddEvent={onAddEvent} />}
     </div>
   );
 }

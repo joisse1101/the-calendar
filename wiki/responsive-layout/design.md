@@ -45,6 +45,20 @@ The token `--target-min` is 44 px. Each interactive class sets it as a minimum h
 
 `web/src/styles/contrast.test.ts` computes the contrast ratio of colour token pairs in both themes. Text pairs need 4.5 to 1, and large text, icons, control borders and the focus ring need 3 to 1. It covers the pairs the tab bar, the sheet and the strip use. A test feeds the checker a low contrast sample pair and expects a failure, which shows the check can fail.
 
+### Connection state
+
+`web/src/hooks/useConnection.tsx` holds one flag, offline, in a provider that `CalendarApp` mounts and that `CalendarPage` mounts for itself when used alone. Reads decide the flag: the page reports a read that got no answer as offline and any read that got an answer as online, because the browser's own online flag can say online while the server is down. The browser's offline event also sets the flag, and its online event makes the page read again, so the read result clears the flag. `useEvents` keeps the loaded events when a later read of the same range fails, and drops them when the range changes, so the offline banner can sit over the last good data.
+
+While the flag is set, `writesDisabled` is true. The toolbar "New event", the add buttons in the day, week and phone views, the empty state button, the form's Save and Delete, and the delete confirmation read it and disable themselves. One message, "Changes cannot be saved until the connection returns.", gives the reason in the page banner, in the form and in the delete dialog. Outside a provider the connection counts as online, so a form or dialog used alone behaves as before.
+
+### Empty state
+
+The page shows "No events yet" and an add button when a read of the range succeeded with no events and the page is not offline. The views stay in place under it.
+
+### Edit clash
+
+A save that gets 409 keeps the form's values and shows the clash banner with "Reload their version". The button fetches the event with `getEvent` in `web/src/api/client.ts`, sets it as the form's base so the next save sends its version, and fills the form with it. The earlier values are kept in state as read-only lines until the form closes, and a second clash repeats the steps and replaces them with the newest draft. A 404 on save or on reload means the event was deleted, so the banner says so, offers no reload and Save is disabled. The form then calls `onGone` so the page reads again and drops the event. There is no merge: the person copies what they need. The real server answers 409 for a stale version and 404 for a missing event, and the mock server in `web/src/api/mockServer.ts` does the same. On a phone the form is already a `Sheet`, so the banner shows inside it with no extra code.
+
 ### Limits
 
 jsdom does not lay out the page, so CSS rules are tested through class and token checks and the mocked width tests cover behaviour. Unchecked: nobody has run the page in a real phone browser.

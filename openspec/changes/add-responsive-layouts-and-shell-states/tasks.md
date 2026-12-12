@@ -16,15 +16,15 @@
 - [x] 2.5 Apply the Who sees what table to the parts of the page, and check the same markup and data at all widths. Verify: a test renders 1280, 768 and 390 px with one data set and finds the same events; the board table is compared when supplied.
 - [x] 2.6 Apply the 44 px target rule under `(pointer: coarse)` to buttons, tabs, strip days and sheet controls, and add a no-sideways-scroll rule down to 320 px. Verify: a test checks each control's class carries the minimum size token, and the walkthrough in 4.3 checks 320 px.
 - [x] 2.7 Add a contrast test that computes ratios of token colour pairs in the light and dark themes. Verify: the test fails on a pair below 4.5 to 1 for text or 3 to 1 for large text and icons, and passes after fixes.
-- [ ] 2.8 Docs task: add `wiki/responsive-layout/overview.md` (widths, routes, what shows where) and `wiki/responsive-layout/design.md` (starts with `## Current design`, with the breakpoints and visibility table); modify `wiki/_Sidebar.md` to list both pages, `wiki/Home.md` to link the new topic folder, and `CLAUDE.md` to add its routing row. Verify: run `python scripts/check_docs.py` and see it pass.
+- [x] 2.8 Docs task: add `wiki/responsive-layout/overview.md` (widths, routes, what shows where) and `wiki/responsive-layout/design.md` (starts with `## Current design`, with the breakpoints and visibility table); modify `wiki/_Sidebar.md` to list both pages, `wiki/Home.md` to link the new topic folder, and `CLAUDE.md` to add its routing row. Verify: run `python scripts/check_docs.py` and see it pass.
 
 ## 3. Shell states
 
-- [ ] 3.1 Add the empty state at every width. Verify: a test with a server mock that returns no events finds the message and add control and no error.
-- [ ] 3.2 Add `useConnection` and the offline banner with a retry control, keeping the last loaded data. Verify: tests fail a first read and a later read, and check the banner, the kept events and recovery after a retry.
-- [ ] 3.3 Disable add, save and delete controls while offline, with the reason in the message. Verify: a test goes offline and finds each control disabled and the message shown.
-- [ ] 3.4 Add the edit-clash state: on 409 keep the draft, show "Reload their version", reload the latest event and show the old text for copying, and handle a deleted event. Verify: tests with a mocked 409 cover keep draft, reload, save again, second clash and the deleted case, at desktop and at 390 px inside the sheet.
-- [ ] 3.5 Docs task: modify `wiki/responsive-layout/overview.md` to add the empty, offline and clash states with what the person can do in each, and modify `wiki/responsive-layout/design.md` to add the connection and clash flow in its `## Current design`. Verify: run `python scripts/check_docs.py` and see it pass.
+- [x] 3.1 Add the empty state at every width. Verify: a test with a server mock that returns no events finds the message and add control and no error.
+- [x] 3.2 Add `useConnection` and the offline banner with a retry control, keeping the last loaded data. Verify: tests fail a first read and a later read, and check the banner, the kept events and recovery after a retry.
+- [x] 3.3 Disable add, save and delete controls while offline, with the reason in the message. Verify: a test goes offline and finds each control disabled and the message shown.
+- [x] 3.4 Add the edit-clash state: on 409 keep the draft, show "Reload their version", reload the latest event and show the old text for copying, and handle a deleted event. Verify: tests with a mocked 409 cover keep draft, reload, save again, second clash and the deleted case, at desktop and at 390 px inside the sheet.
+- [x] 3.5 Docs task: modify `wiki/responsive-layout/overview.md` to add the empty, offline and clash states with what the person can do in each, and modify `wiki/responsive-layout/design.md` to add the connection and clash flow in its `## Current design`. Verify: run `python scripts/check_docs.py` and see it pass.
 
 ## 4. Whole-issue checks
 

@@ -33,6 +33,17 @@
   background: var(--color-surface-raised);
 }
 
+.calendar-page__offline,
+.calendar-page__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: thin solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
 .calendar-page__error-message {
   margin: 0;
 }
