@@ -10,5 +10,7 @@
 - [Calendar views design](calendar-views/design.md)
 - [Change log overview](change-log/overview.md)
 - [Change log design](change-log/design.md)
+- [Responsive layout overview](responsive-layout/overview.md)
+- [Responsive layout design](responsive-layout/design.md)
 
 <!-- Edited by hand: list pages here in reading order, one link each. Home.md may be linked once, at the top. -->

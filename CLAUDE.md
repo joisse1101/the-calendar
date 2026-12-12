@@ -36,6 +36,7 @@ Two people editing the same event at once is handled without last write wins: ea
 | If you work on | Read first |
 | --- | --- |
 | Anything (start here) | [Home](wiki/Home.md) |
+| Phone, tablet or desktop layout, routes, tab bar, sheets, tap size | [Responsive layout](wiki/responsive-layout/overview.md) |
 | The editor name, the change log or the Recent changes panel | [Change log overview](wiki/change-log/overview.md), [Change log design](wiki/change-log/design.md) |
 | The month, week and day views, the event form or delete | [Calendar views overview](wiki/calendar-views/overview.md), [design](wiki/calendar-views/design.md) |
 | Design tokens, themes or the web components | [UI design overview](wiki/ui-design/overview.md) |

@@ -15,13 +15,13 @@ The web app shows events in a month, a week and a day view, and lets anyone add,
 
 ## Toolbar
 
-The toolbar at the top holds the view selector (Month, Week, Day), the buttons Previous, Today and Next, the name of the period shown, and the New event button. A Recent changes panel sits beside the views. Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
+The toolbar at the top holds the view selector (Month, Week, Day), the buttons Previous, Today and Next, the name of the period shown, and the New event button. A Recent changes panel sits beside the views at tablet and desktop width. On a phone the toolbar leaves out the view selector, because the phone shows a week strip instead, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
 
 ## The three views
 
 All three views show the same events for the period on screen, so a change made in one is visible in the others.
 
-Month shows a grid of days with each day's events inside its cell. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
+Month shows a grid of days with each day's events inside its cell. On a tablet the cell leaves out the editor badge to save room. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
 
 Week shows one list of events per day, each with an Add button, and a date button that selects the day. A day with no events says "No events".
 
@@ -53,4 +53,4 @@ Every write carries an editor name. It is the name chosen in the "Editing as" pi
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layout on a phone, because the responsive layouts belong to a later change.
+Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).

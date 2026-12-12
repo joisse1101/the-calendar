@@ -13,13 +13,13 @@ The calendar keeps a log of who added, edited or removed an event, and shows the
 
 ## Editing as
 
-The page header shows a button that reads "Editing as: " followed by your name. Pressing it opens a small dialog with a field called "Your name", a Close button and a "Use this name" button. The new name is used for every add, edit and delete you make from then on. Escape, Close or a click outside the dialog closes it without changing anything.
+The page header shows a button that reads "Editing as: " followed by your name. Pressing it opens a small dialog (a bottom sheet on a phone) with a field called "Your name", a Close button and a "Use this name" button. The new name is used for every add, edit and delete you make from then on. Escape, Close or a click outside the dialog closes it without changing anything.
 
 The name must have between 1 and 60 characters once spaces at both ends are removed. The browser remembers the name on this device, so it is still there after a reload. If you never set a name, changes appear under "Someone".
 
 ## Recent changes
 
-The Recent changes panel sits beside the calendar and lists the 10 newest entries, newest first. Each entry reads like "alice added Team lunch" or "bob removed Dentist", with the verb added, edited or removed. The panel updates after each change you make, so your own entry appears at the top.
+The Recent changes panel sits beside the calendar at tablet and desktop width and lists the 10 newest entries, newest first. Each entry reads like "alice added Team lunch" or "bob removed Dentist", with the verb added, edited or removed. The panel updates after each change you make, so your own entry appears at the top. On a phone the panel is hidden, and the Changes tab at the bottom opens the full board at `/changes`.
 
 ## See what changed
 
@@ -35,4 +35,4 @@ Nobody signs in, so the name proves nothing. Anyone can type any name, including
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/editing/`, `web/src/lib/` and the server, which run against an in-memory fake or a test database. Unchecked: the screens in a real browser against the real server. Unchecked: the layout on a phone, because responsive layouts belong to a later change. Unchecked: abuse by many requests, because the log has no rate limit of its own.
+Checked by the tests in `web/src/editing/`, `web/src/lib/` and the server, which run against an in-memory fake or a test database. Unchecked: the screens in a real browser against the real server. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md). Unchecked: abuse by many requests, because the log has no rate limit of its own.

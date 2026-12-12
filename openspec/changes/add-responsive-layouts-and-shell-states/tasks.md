@@ -15,7 +15,7 @@
 - [x] 2.4 Add the shared `Sheet` component with focus trap, Escape and focus return, and use it for "Editing as" and the event form at phone width only. Verify: tests open and close each sheet, check focus return, and check the desktop path still opens the popover or dialog.
 - [x] 2.5 Apply the Who sees what table to the parts of the page, and check the same markup and data at all widths. Verify: a test renders 1280, 768 and 390 px with one data set and finds the same events; the board table is compared when supplied.
 - [x] 2.6 Apply the 44 px target rule under `(pointer: coarse)` to buttons, tabs, strip days and sheet controls, and add a no-sideways-scroll rule down to 320 px. Verify: a test checks each control's class carries the minimum size token, and the walkthrough in 4.3 checks 320 px.
-- [ ] 2.7 Add a contrast test that computes ratios of token colour pairs in the light and dark themes. Verify: the test fails on a pair below 4.5 to 1 for text or 3 to 1 for large text and icons, and passes after fixes.
+- [x] 2.7 Add a contrast test that computes ratios of token colour pairs in the light and dark themes. Verify: the test fails on a pair below 4.5 to 1 for text or 3 to 1 for large text and icons, and passes after fixes.
 - [ ] 2.8 Docs task: add `wiki/responsive-layout/overview.md` (widths, routes, what shows where) and `wiki/responsive-layout/design.md` (starts with `## Current design`, with the breakpoints and visibility table); modify `wiki/_Sidebar.md` to list both pages, `wiki/Home.md` to link the new topic folder, and `CLAUDE.md` to add its routing row. Verify: run `python scripts/check_docs.py` and see it pass.
 
 ## 3. Shell states
