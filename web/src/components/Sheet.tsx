@@ -7,13 +7,15 @@ export interface SheetProps {
   onClose: () => void;
   /** False where the content brings its own way to close. */
   hasCloseButton?: boolean;
+  /** An extra class on the panel, for content that brings its own surface. */
+  className?: string;
   children: ReactNode;
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** A panel docked to the bottom of the screen: focus is trapped inside, Escape closes it, and focus returns to the opener. */
-export function Sheet({ title, onClose, hasCloseButton = true, children }: SheetProps) {
+export function Sheet({ title, onClose, hasCloseButton = true, className, children }: SheetProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -52,7 +54,7 @@ export function Sheet({ title, onClose, hasCloseButton = true, children }: Sheet
       <div className="sheet__backdrop" aria-hidden="true" onClick={onClose} />
       <div
         ref={rootRef}
-        className="sheet__panel"
+        className={className ? `sheet__panel ${className}` : "sheet__panel"}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

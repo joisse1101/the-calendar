@@ -1,7 +1,7 @@
 .day-view {
   box-sizing: border-box;
   min-height: var(--day-box-min-h);
-  padding: var(--space-2) var(--space-5);
+  padding: var(--space-2) var(--panel-pad);
   font-family: var(--font-family-body);
   color: var(--text-main);
   background: var(--bg-surface);
@@ -21,10 +21,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) 0;
-}
-
-.day-view__row + .day-view__row {
+  padding: var(--day-row-pad) 0;
   border-top: thin solid var(--border-subtle);
 }
 
@@ -61,7 +58,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-6) var(--space-4);
+  padding: var(--empty-pad-y) var(--space-4);
   text-align: center;
   color: var(--text-muted);
 }

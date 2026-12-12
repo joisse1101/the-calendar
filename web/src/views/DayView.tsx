@@ -9,16 +9,18 @@ import "./DayView.css";
 export type DayViewProps = Omit<ViewProps, "onSelectDate"> & {
   /** Event id -> name of its last editor, named in each row. */
   lastEditors?: ReadonlyMap<number, string>;
+  /** True while the day was never read, so it is not called empty. */
+  isUnread?: boolean;
 };
 
-export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors }: DayViewProps) {
+export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors, isUnread = false }: DayViewProps) {
   const dayEvents = groupByDay(events).get(toDayKey(date)) ?? [];
   const label = formatDate(date);
   return (
     <section aria-label={label} className="day-view">
       {dayEvents.length === 0 ? (
         <div className="day-view__empty">
-          <p className="day-view__empty-message">Nothing planned for this day.</p>
+          {!isUnread && <p className="day-view__empty-message">Nothing planned for this day.</p>}
           <Button onClick={() => onAddEvent(date)}>
             Add event
           </Button>

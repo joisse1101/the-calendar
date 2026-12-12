@@ -5,7 +5,8 @@
   border: thin solid var(--border-subtle);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
-  padding: var(--space-5);
+  box-sizing: border-box;
+  padding: var(--panel-pad);
   width: var(--form-width);
 }
 
@@ -14,8 +15,17 @@
 }
 
 .event-form__title {
-  font-size: var(--font-size-xl);
+  font-size: var(--form-title-size);
   margin: 0 0 var(--space-4);
+}
+
+/* The phone's sheet takes the dialog's surface and heading size. */
+.sheet__panel.event-form__sheet {
+  background: var(--bg-surface);
+}
+
+.event-form__sheet .sheet__title {
+  font-size: var(--form-title-size);
 }
 
 .event-form__form {
@@ -65,6 +75,10 @@
 
 .event-form__switch {
   display: flex;
+}
+
+.event-form__switch .switch {
+  font-weight: 600;
 }
 
 /* An older stored category adds a sixth choice, which may need a second line. */

@@ -15,6 +15,8 @@ export interface PhoneCalendarProps extends ViewProps {
   view: "month" | "week";
   /** Event id -> name of its last editor, shown as a badge beside the event. */
   lastEditors?: ReadonlyMap<number, string>;
+  /** True while the range was never read, so the day is not called empty. */
+  isUnread?: boolean;
 }
 
 function dayLabel(day: Date, count: number): string {
@@ -23,7 +25,7 @@ function dayLabel(day: Date, count: number): string {
 }
 
 /** The phone Calendar tab: a grid of the month or week, the chosen day's events and the add button. */
-export function PhoneCalendar({ view, events, date, lastEditors, onSelectDate, onSelectEvent, onAddEvent }: PhoneCalendarProps) {
+export function PhoneCalendar({ view, events, date, lastEditors, isUnread = false, onSelectDate, onSelectEvent, onAddEvent }: PhoneCalendarProps) {
   const days = view === "month" ? monthGridDays(date) : weekDays(date);
   const byDay = groupByDay(events);
   const dayEvents = byDay.get(toDayKey(date)) ?? [];
@@ -84,9 +86,9 @@ export function PhoneCalendar({ view, events, date, lastEditors, onSelectDate, o
         <Legend />
       </div>
       <section className="phone-calendar__section">
-        <SelectedDay date={date} events={events} />
+        <SelectedDay date={date} events={events} isUnread={isUnread} />
         {dayEvents.length === 0 ? (
-          <p className="phone-calendar__empty">Nothing planned for this day.</p>
+          !isUnread && <p className="phone-calendar__empty">Nothing planned for this day.</p>
         ) : (
           <ul aria-label={`Events on ${formatDate(date)}`} className="phone-calendar__list">
             {dayEvents.map((event) => {

@@ -121,7 +121,9 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
       return errorResponse(400, "limit must be a positive integer");
     }
-    return jsonResponse(200, { entries: newestFirst().slice(0, limit) });
+    const before = url.searchParams.get("before");
+    const older = newestFirst().filter((entry) => before === null || entry.id < Number(before));
+    return jsonResponse(200, { entries: older.slice(0, limit) });
   }
 
   function sortedEvents(): CalendarEvent[] {

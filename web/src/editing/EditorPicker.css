@@ -53,7 +53,6 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
   width: var(--menu-width);
   margin-top: var(--space-2);
   padding: var(--space-2);
@@ -68,13 +67,18 @@
 .editor-picker__sheet-menu {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 .editor-picker__lede {
   margin: var(--space-1) var(--space-2) var(--space-2);
   font-size: var(--font-sm);
   color: var(--text-muted);
+}
+
+/* The sheet's own padding already lines the explanation up with its heading. */
+.editor-picker__sheet-menu .editor-picker__lede {
+  margin-right: 0;
+  margin-left: 0;
 }
 
 .editor-picker__person {

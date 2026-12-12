@@ -20,6 +20,7 @@ The source is the design canvas "Calendar" (boards for desktop, tablet, phone, s
 - **Offline no longer disables writes** (Shell states board, case 1). A write then fails with the save or delete failure message. A read with no answer still sets the offline state.
 - **Clash banner:** after a 409 the client reads the change log once to name who changed the event and when. "Reload their version" stays the only choice.
 - **`/changes` on tablet and desktop** shows the calendar page with its panel. On a phone it is the Changes tab. The panel and the tab show the newest 50 entries.
+- **Last editor of each shown event** is taken from those 50 and, for events not among them, from older pages of the log (`before`, 200 a page, at most 10 pages), so the server is unchanged. An event whose newest change is older than that shows no badge.
 - **Keyboard grid stays:** month cells keep the arrow-key focus the spec requires; the day number is styled as the board's round button.
 
 ## Where the boards and the issue or the server differ (open points)

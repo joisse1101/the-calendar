@@ -7,13 +7,20 @@ function countLabel(count: number): string {
   return count === 1 ? "1 event" : `${count} events`;
 }
 
+export interface SelectedDayProps {
+  date: Date;
+  events: readonly CalendarEvent[];
+  /** True while the range was never read, so no count can be given. */
+  isUnread?: boolean;
+}
+
 /** The line above the view: the selected day and how many events it has. */
-export function SelectedDay({ date, events }: { date: Date; events: readonly CalendarEvent[] }) {
+export function SelectedDay({ date, events, isUnread = false }: SelectedDayProps) {
   const count = groupByDay(events).get(toDayKey(date))?.length ?? 0;
   return (
     <div className="calendar-page__selected">
       <h2 className="calendar-page__selected-title">{formatSelectedDay(date)}</h2>
-      <span className="calendar-page__selected-count">{countLabel(count)}</span>
+      {!isUnread && <span className="calendar-page__selected-count">{countLabel(count)}</span>}
     </div>
   );
 }

@@ -26,7 +26,7 @@ GET `/api/change-log` returns entries with id, eventId, editor, action, eventTit
 
 ### Refresh after every write
 
-The hook in `web/src/hooks/useChangeLog.ts` fetches the log. `web/src/editing/CalendarApp.tsx` fetches 50 entries and reloads them after each successful write, so the server stays the one source of order. Adding the entry locally was passed over because it could drift from the server. The cost is one extra request per write, which is acceptable at this size.
+The hook in `web/src/hooks/useChangeLog.ts` fetches the log. `web/src/editing/CalendarApp.tsx` fetches 50 entries for the list and reloads them after each successful write, so the server stays the one source of order. Adding the entry locally was passed over because it could drift from the server. The cost is one extra request per write, which is acceptable at this size.
 
 ### One list for the panel and the tab
 
@@ -38,7 +38,9 @@ A read that gets no answer shows the offline banner instead of a load error. On 
 
 ### Last editor of an event
 
-CalendarApp takes the newest log entry for each event id as that event's last editor and passes the names to the views, which draw them as EditorBadges. The event form shows only the name the next save will use.
+The newest log entry for an event id names that event's last editor. The hook in `web/src/editing/useLastEditors.ts` finds it for the events on screen, which the calendar page reports to CalendarApp, and the views draw the names as EditorBadges. The event form shows only the name the next save will use.
+
+The 50 entries of the list are not enough once the log is longer, because an event that has not changed for a while falls off them. For a shown event that is not among them, the hook reads older pages of 200 entries with `before`, until every shown event is found, the log ends or 10 pages have been read. It keeps what it has read, so moving between periods or saving does not read a page again, and the reads stay well under the rate limit. If more than 50 changes arrive between two reloads there is a hole in what it kept, so it starts again from the newest page. An event whose newest change is older than the 10 pages shows no badge. A server endpoint for the last editor was passed over because the existing paging is enough at this size.
 
 ### The name never decides access
 

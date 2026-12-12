@@ -67,7 +67,7 @@ export function ChangeLogBody({ log, label, isOfflineBannerAbove = false }: Chan
     );
   }
   if (entries.length === 0) {
-    return <p className="change-list__status">No changes yet. Add, edit or delete an event and it shows up here.</p>;
+    return <p className="change-list__status change-list__status--empty">No changes yet. Add, edit or delete an event and it shows up here.</p>;
   }
   return <ChangeList label={label} entries={entries} />;
 }

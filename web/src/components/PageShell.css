@@ -58,7 +58,7 @@ h1 {
 .page-shell__brand {
   display: flex;
   align-items: center;
-  gap: var(--gap-tight);
+  gap: var(--brand-gap);
   margin-right: var(--space-2);
   font-family: var(--font-family-display);
   font-size: var(--font-size-lg);
@@ -67,6 +67,8 @@ h1 {
 }
 
 .page-shell__brand .icon {
+  width: var(--brand-icon-size);
+  height: var(--brand-icon-size);
   color: var(--brand-accent);
 }
 
@@ -215,6 +217,11 @@ h1 {
 
   .page-shell__content {
     gap: 0;
+  }
+
+  /* The page's own legend, shown while the phone view and its legend are not there. */
+  .page-shell__content > .legend {
+    padding: var(--space-3) var(--space-4) 0;
   }
 
   .page-shell__body > .recent-changes {

@@ -1,7 +1,7 @@
 .calendar-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   font-family: var(--font-family-body);
   color: var(--text-main);
 }

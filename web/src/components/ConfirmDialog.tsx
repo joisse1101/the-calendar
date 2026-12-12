@@ -107,7 +107,7 @@ export function ConfirmDialog({
           </p>
         )}
         {busy && busyText && (
-          <p role="status" className="confirm-dialog__message">
+          <p role="status" className="confirm-dialog__status">
             {busyText}
           </p>
         )}

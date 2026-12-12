@@ -19,7 +19,7 @@
 }
 
 .month-view__weekday {
-  padding: var(--space-2) var(--gap-tight);
+  padding: var(--space-2) var(--weekday-pad-x);
   font-size: var(--font-xs);
   font-weight: 600;
   letter-spacing: var(--caps-tracking);

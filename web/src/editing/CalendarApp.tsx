@@ -1,5 +1,5 @@
 import type { CalendarEvent } from "@calendar/shared";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { TabBar } from "../components";
 import { ConnectionProvider } from "../hooks/useConnection";
 import { useChangeLog } from "../hooks/useChangeLog";
@@ -13,6 +13,7 @@ import { DeleteDialog } from "./DeleteDialog";
 import { EditorPicker } from "./EditorPicker";
 import { EventForm } from "./EventForm";
 import { RecentChanges } from "./RecentChanges";
+import { useLastEditors } from "./useLastEditors";
 
 /** What a caller may set on the page; the app supplies the rest. */
 export type CalendarAppProps = Pick<CalendarPageProps, "initialDate" | "initialView">;
@@ -51,14 +52,8 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
     },
   };
 
-  /** Event id -> name from its newest log entry (entries come newest first). */
-  const lastEditors = useMemo(() => {
-    const names = new Map<number, string>();
-    for (const entry of log.entries) {
-      if (!names.has(entry.eventId)) names.set(entry.eventId, entry.editor);
-    }
-    return names;
-  }, [log.entries]);
+  const [shownIds, setShownIds] = useState<readonly number[]>([]);
+  const lastEditors = useLastEditors(log.entries, shownIds);
 
   function closeForm() {
     setOpenForm(undefined);
@@ -87,6 +82,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         initialView={pageProps.initialView ?? initial.view}
         onViewChange={writeQuery}
         lastEditors={lastEditors}
+        onShownEventsChange={setShownIds}
         ref={pageRef}
         onAddEvent={(date) => setOpenForm({ mode: "new", date })}
         onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}

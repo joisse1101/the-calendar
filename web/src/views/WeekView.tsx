@@ -11,13 +11,15 @@ const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 export type WeekViewProps = ViewProps & {
   /** Event id -> name of its last editor, shown under each event. */
   lastEditors?: ReadonlyMap<number, string>;
+  /** True while the week was never read, so it is not called empty. */
+  isUnread?: boolean;
 };
 
-export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, lastEditors }: WeekViewProps) {
+export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, lastEditors, isUnread = false }: WeekViewProps) {
   const byDay = groupByDay(events);
   const days = weekDays(date);
   const today = new Date();
-  const isEmptyWeek = days.every((day) => !byDay.has(toDayKey(day)));
+  const isEmptyWeek = !isUnread && days.every((day) => !byDay.has(toDayKey(day)));
   return (
     <div className="week-view">
       {isEmptyWeek && (

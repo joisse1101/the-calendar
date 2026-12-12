@@ -84,27 +84,25 @@ function EarlierText({ values }: { values: FormValues }) {
   );
 }
 
+/** The fields in the order their validation messages are listed. */
+const FIELD_ORDER = ["title", "date", "time", "category"] as const;
+
 interface FieldProps {
   label: string;
-  error: string | undefined;
+  /** Id of the field's validation message, when it has one. */
+  errorId: string | undefined;
   control: (attributes: { id: string; "aria-describedby": string | undefined; "aria-invalid": boolean }) => ReactNode;
 }
 
-/** A visible label, the control and, when there is one, the error message linked to the control. */
-function Field({ label, error, control }: FieldProps) {
+/** A visible label and the control, linked to the field's error message when there is one. */
+function Field({ label, errorId, control }: FieldProps) {
   const id = useId();
-  const errorId = `${id}-error`;
   return (
     <div className="event-form__field">
       <label htmlFor={id} className="event-form__label">
         {label}
       </label>
-      {control({ id, "aria-describedby": error ? errorId : undefined, "aria-invalid": Boolean(error) })}
-      {error && (
-        <p id={errorId} className="event-form__error">
-          {error}
-        </p>
-      )}
+      {control({ id, "aria-describedby": errorId, "aria-invalid": Boolean(errorId) })}
     </div>
   );
 }
@@ -123,6 +121,7 @@ export function EventForm(props: EventFormProps) {
   const [earlierText, setEarlierText] = useState<FormValues | undefined>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const errorIdBase = useId();
   const isPhone = useViewport() === "phone";
   const editor = useSyncExternalStore(subscribeEditorName, getEditorName);
 
@@ -210,6 +209,10 @@ export function EventForm(props: EventFormProps) {
     onClose();
   }
 
+  function errorIdOf(field: keyof FormErrors): string | undefined {
+    return errors[field] ? `${errorIdBase}-${field}` : undefined;
+  }
+
   const isDeleted = failure?.kind === "deleted";
   const isClash = failure?.kind === "stale";
   // An older stored category stays a choice, so that saving does not change it.
@@ -230,7 +233,7 @@ export function EventForm(props: EventFormProps) {
       </div>
       <Field
         label="Title"
-        error={errors.title}
+        errorId={errorIdOf("title")}
         control={(attributes) => (
           <input
             {...attributes}
@@ -245,7 +248,7 @@ export function EventForm(props: EventFormProps) {
       <div className="event-form__row">
         <Field
           label="Date"
-          error={errors.date}
+          errorId={errorIdOf("date")}
           control={(attributes) => (
             <input
               {...attributes}
@@ -258,7 +261,7 @@ export function EventForm(props: EventFormProps) {
         />
         <Field
           label="Time"
-          error={errors.time}
+          errorId={errorIdOf("time")}
           control={(attributes) => (
             <input
               {...attributes}
@@ -281,7 +284,11 @@ export function EventForm(props: EventFormProps) {
         value={values.category}
         onChange={(category) => setField("category", category)}
       />
-      {errors.category && <p className="event-form__error">{errors.category}</p>}
+      {FIELD_ORDER.filter((field) => errors[field]).map((field) => (
+        <p key={field} id={errorIdOf(field)} className="event-form__error">
+          {errors[field]}
+        </p>
+      ))}
       {failure?.kind === "stale" && (
         <StaleMessage
           kind="changed"
@@ -325,7 +332,7 @@ export function EventForm(props: EventFormProps) {
 
   if (isPhone) {
     return (
-      <Sheet title={heading} onClose={onClose} hasCloseButton={false}>
+      <Sheet title={heading} onClose={onClose} hasCloseButton={false} className="event-form__sheet">
         {body}
       </Sheet>
     );

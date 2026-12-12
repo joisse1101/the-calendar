@@ -37,6 +37,8 @@ export interface CalendarPageProps {
   onSelectEvent?: (event: CalendarEvent) => void;
   /** Event id -> last editor name, shown with each event. */
   lastEditors?: ReadonlyMap<number, string>;
+  /** Called with the ids of the shown range's events whenever they change. */
+  onShownEventsChange?: (ids: readonly number[]) => void;
   /** The "Editing as" control for the header. */
   editingAs?: ReactNode;
   /** The panel beside the calendar. */
@@ -89,6 +91,7 @@ function CalendarPageBody({
   onAddEvent = NOOP,
   onSelectEvent = NOOP,
   lastEditors,
+  onShownEventsChange,
   editingAs,
   aside,
   changes,
@@ -113,6 +116,9 @@ function CalendarPageBody({
   );
   const { events, status, error, hasLoaded, reload } = useEvents({ from, to });
   useImperativeHandle(ref, () => ({ reload }), [reload]);
+  useEffect(() => {
+    onShownEventsChange?.(events.map((event) => event.id));
+  }, [events, onShownEventsChange]);
   const { offline, reportRead } = useConnection();
 
   // A read that failed with no answer means offline; any answer from the server means online.
@@ -129,9 +135,12 @@ function CalendarPageBody({
     return () => window.removeEventListener("online", reload);
   }, [reload]);
 
-  const showViews = hasLoaded;
   // Shown at once, before the effect above has passed a failed read on to the connection.
   const showOffline = offline || isLogUnreachable || (status === "error" && Boolean(error?.isNetworkFailure));
+  // Offline the view and its add control stay, even for a range that was never read.
+  const showViews = hasLoaded || showOffline;
+  // Nothing may then be said about what the range holds.
+  const isUnread = !hasLoaded;
   const showError = status === "error" && !error?.isNetworkFailure;
 
   const viewProps = { events, date, onSelectEvent };
@@ -176,7 +185,7 @@ function CalendarPageBody({
       {changes}
       {/* Hidden, not unmounted, so the view and date survive a visit to the Changes tab. */}
       <div className="calendar-page" hidden={isChangesShown}>
-        {showViews && !isPhone && <SelectedDay date={date} events={events} />}
+        {showViews && !isPhone && <SelectedDay date={date} events={events} isUnread={isUnread} />}
         {status === "loading" && !hasLoaded && !showOffline && (
           <p role="status" className="calendar-page__status">
             Loading events…
@@ -194,6 +203,7 @@ function CalendarPageBody({
           <PhoneCalendar
             {...viewProps}
             view={view === "week" ? "week" : "month"}
+            isUnread={isUnread}
             lastEditors={lastEditors}
             onSelectDate={setDate}
             onAddEvent={onAddEvent}
@@ -203,10 +213,10 @@ function CalendarPageBody({
           <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} onOpenDay={openDay} />
         )}
         {showViews && !isPhone && view === "week" && (
-          <WeekView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} onAddEvent={onAddEvent} />
+          <WeekView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onSelectDate={setDate} onAddEvent={onAddEvent} />
         )}
         {showViews && !isPhone && view === "day" && (
-          <DayView {...viewProps} lastEditors={lastEditors} onAddEvent={onAddEvent} />
+          <DayView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onAddEvent={onAddEvent} />
         )}
       </div>
     </PageShell>

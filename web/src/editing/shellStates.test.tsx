@@ -164,6 +164,46 @@ describe("offline reads", () => {
   });
 });
 
+describe("offline with nothing read", () => {
+  const NO_ANSWER = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+
+  test.each(WIDTHS)("at %i px a failed first read keeps the grid and the add control and calls nothing empty", async (width) => {
+    setViewportWidth(width);
+    vi.stubGlobal("fetch", NO_ANSWER);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(screen.getByRole("grid", { name: "March 2030" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: width < 640 ? /^Add event on/ : "Add event" })).toBeEnabled();
+    expect(screen.queryByText(/Nothing planned|\d+ events?$/)).toBeNull();
+  });
+
+  test.each(WIDTHS)("at %i px moving to another month offline keeps the grid and the add control", async (width) => {
+    setViewportWidth(width);
+    useServer([STANDUP]);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
+    await screen.findByRole("grid", { name: "March 2030" });
+    vi.stubGlobal("fetch", NO_ANSWER);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(screen.getByRole("grid", { name: "April 2030" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: width < 640 ? /^Add event on/ : "Add event" })).toBeEnabled();
+    expect(screen.queryByText(/Nothing planned|\d+ events?$/)).toBeNull();
+  });
+
+  test.each(["week", "day"] as const)("the %s view calls a range never read neither empty nor counted", async (view) => {
+    vi.stubGlobal("fetch", NO_ANSWER);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(headerAdd()).toBeEnabled();
+    expect(screen.queryByText(/Nothing planned|\d+ events?$/)).toBeNull();
+  });
+});
+
 describe("writes stay usable offline", () => {
   function goOffline() {
     act(() => {

@@ -111,9 +111,15 @@ export async function deleteEvent(id: number, version: number): Promise<void> {
   await request(eventPath(id), jsonInit("DELETE", body));
 }
 
-/** GET /api/change-log: the newest entries first. `limit` caps how many come back. */
-export async function listChangeLog(limit?: number): Promise<ChangeLogEntry[]> {
-  const query = limit === undefined ? "" : `?${new URLSearchParams({ limit: String(limit) }).toString()}`;
+/**
+ * GET /api/change-log: the newest entries first. `limit` caps how many come back and
+ * `before` is an entry id: only older entries come back.
+ */
+export async function listChangeLog(limit?: number, before?: number): Promise<ChangeLogEntry[]> {
+  const params = new URLSearchParams();
+  if (limit !== undefined) params.set("limit", String(limit));
+  if (before !== undefined) params.set("before", String(before));
+  const query = params.size === 0 ? "" : `?${params.toString()}`;
   const response = await request(`${CHANGE_LOG_PATH}${query}`);
   const body: unknown = await response.json();
   if (typeof body !== "object" || body === null || !("entries" in body)) {

@@ -127,6 +127,8 @@
 
 .phone-calendar__empty {
   margin: 0;
+  padding: var(--empty-pad-y) var(--space-4);
+  text-align: center;
   color: var(--text-muted);
 }
 

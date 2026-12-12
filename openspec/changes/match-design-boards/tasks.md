@@ -32,6 +32,12 @@
 - [x] 5.1 Form with Title, Date, Time, All day switch and Category selector, "Saving as", board wording, "Save event" and "Delete event" ("Delete" on phone), end time derived, bottom sheet on phone. Verify with form and validation tests, including the kept length and all-day cases.
 - [x] 5.2 Delete dialog wording, failure text, focus on Cancel and closing on a press outside; save failure text; clash banner naming who and when; readable "Your earlier text". Verify with dialog, form and shell-state tests.
 
-## 6. Checks
+## 6. Fixes from the design review
 
-- [x] 6.1 Run `npm test`, `npm run build` and `python scripts/check_docs.py` and report each command, exit code and counts.
+- [x] 6.1 Every shown event keeps its last-editor badge however long the log is: read older change-log pages until each shown event is found. Verify with a test holding more than 50 newer changes.
+- [x] 6.2 Offline on a range not yet read, the grid and the add control stay, with no empty-day message. Verify with shell-state tests at phone and desktop width.
+- [x] 6.3 Fix the minor spacing, weight, size and alignment differences the review listed. Verify with npm test and the review rerun.
+
+## 7. Checks
+
+- [ ] 7.1 Run `npm test`, `npm run build` and `python scripts/check_docs.py` and report each command, exit code and counts.

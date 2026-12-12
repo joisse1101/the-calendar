@@ -246,3 +246,77 @@ describe("CalendarApp recent changes", () => {
     expect(items[49]).toHaveTextContent("bob added Entry 2");
   });
 });
+
+describe("CalendarApp last editor in a long log", () => {
+  async function addEvents(count: number, day: number, editor: string) {
+    for (let index = 0; index < count; index += 1) {
+      await server.fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: `Filler ${index}`, category: "task", start: at(day, 9), end: at(day, 10), allDay: false, editor }),
+      });
+    }
+  }
+
+  /** The URLs of the reads of older pages the app has made. */
+  let olderReads: string[];
+
+  beforeEach(() => {
+    olderReads = [];
+    const answer = server.fetch;
+    vi.stubGlobal("fetch", (...args: Parameters<typeof fetch>) => {
+      if (String(args[0]).includes("before=")) olderReads.push(String(args[0]));
+      return answer(...args);
+    });
+  });
+
+  function renderView(view: "week" | "day") {
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />);
+  }
+
+  function main() {
+    return within(screen.getByRole("main"));
+  }
+
+  test.each(["week", "day"] as const)("the %s view keeps the badge of an event followed by more than 50 newer changes", async (view) => {
+    await addEvents(1, 6, "carol");
+    await addEvents(300, 20, "bob");
+    renderView(view);
+    if (view === "day") {
+      // The seeded Standup has no log entry, so the day with carol's event is the one checked.
+      await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    }
+
+    expect(await main().findByRole("img", { name: "carol" })).toBeInTheDocument();
+    expect(olderReads).toEqual(["/api/change-log?limit=200&before=252", "/api/change-log?limit=200&before=52"]);
+  });
+
+  test("a write after the older pages were read keeps the badges and reads no page again", async () => {
+    await server.fetch("/api/events/1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1, editor: "carol" }),
+    });
+    await addEvents(60, 20, "bob");
+    renderView("day");
+    expect(await main().findByRole("img", { name: "carol" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add event" }));
+    const dialog = screen.getByRole("dialog", { name: "New event" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+
+    expect(await main().findByRole("img", { name: "Alice Doe" })).toBeInTheDocument();
+    expect(main().getByRole("img", { name: "carol" })).toBeInTheDocument();
+    expect(olderReads).toHaveLength(1);
+  });
+
+  test("an event with no log entry stops the search at the start of the log", async () => {
+    await addEvents(60, 20, "bob");
+    renderView("day");
+    expect(await main().findByText("Standup")).toBeInTheDocument();
+    await waitFor(() => expect(olderReads).toHaveLength(1));
+    expect(main().queryByRole("img")).toBeNull();
+  });
+});

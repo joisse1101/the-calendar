@@ -30,6 +30,17 @@
   margin: 0;
 }
 
+/* Heard by screen readers only: the disabled actions already show the wait. */
+.confirm-dialog__status {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .confirm-dialog__message--error {
   color: var(--color-danger);
 }

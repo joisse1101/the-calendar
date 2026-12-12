@@ -162,6 +162,16 @@
   --icon-size: 1.375rem;
   --menu-width: 19rem;
   --day-number-size: 2rem;
+  --brand-icon-size: 1.75rem;
+  --brand-gap: 0.625rem;
+  --weekday-pad-x: 0.625rem;
+  /* Padding of a raised panel: the change list, the day box, the event dialog and the sheet's top */
+  --panel-pad: 1.25rem;
+  --day-row-pad: 0.875rem;
+  /* Room above and below the text of an empty list or day */
+  --empty-pad-y: 2.5rem;
+  --log-time-gap: 2px;
+  --form-title-size: 1.40625rem;
   /* Phone day grid and the footer above the tab bar */
   --day-row-h: 3.25rem;
   --day-circle: 1.75rem;
