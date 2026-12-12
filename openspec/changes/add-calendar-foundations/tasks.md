@@ -12,9 +12,9 @@ Satisfies: design "Repo layout" and "npm scripts".
 
 Satisfies: event-storage "Event record", "Valid time range", "Version increases on every edit", "Delete needs the current version", "Change-log row per change", "Event change and log row are atomic", "Editor name is a label".
 
-- [ ] 2.1 Add zod schemas and types for event input, event, change-log entry and error body in `shared/`. Verify `npm run build` exits 0.
-- [ ] 2.2 Implement `server/src/db.ts` (open database, apply the schema from the design, track `schema_version`). Verify a test opens `:memory:`, finds both tables and finds the `end >= start` check enforced.
-- [ ] 2.3 Implement `server/src/events.ts` with create, update, delete, list and get, each writing its change-log row in the same transaction, and the `version = ?` guarded update. Verify tests pass for: version 1 on create, version +1 on edit, stale edit and stale delete refused, log row per action, "removed" row keeps the title, a forced log failure rolls the event back, and any or empty editor name is accepted.
+- [x] 2.1 Add zod schemas and types for event input, event, change-log entry and error body in `shared/`. Verify `npm run build` exits 0.
+- [x] 2.2 Implement `server/src/db.ts` (open database, apply the schema from the design, track `schema_version`). Verify a test opens `:memory:`, finds both tables and finds the `end >= start` check enforced.
+- [x] 2.3 Implement `server/src/events.ts` with create, update, delete, list and get, each writing its change-log row in the same transaction, and the `version = ?` guarded update. Verify tests pass for: version 1 on create, version +1 on edit, stale edit and stale delete refused, log row per action, "removed" row keeps the title, a forced log failure rolls the event back, and any or empty editor name is accepted.
 
 ## 3. HTTP API
 
