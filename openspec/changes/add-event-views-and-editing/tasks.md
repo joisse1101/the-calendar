@@ -2,11 +2,11 @@
 
 ## 1. Data layer and mock server
 
-- [ ] 1.1 Add an API client that throws a typed error with the HTTP status, and verify its unit test covers 200, 409, 429 and a network failure.
-- [ ] 1.2 Add the events hook (range fetch, loading, error, reload) and verify its test shows loading, success, failure and reload.
-- [ ] 1.3 Add the pure group-events-by-local-day function and verify its test covers an empty list, several events on one day and an event near midnight.
-- [ ] 1.4 Add the in-memory mock server (store, version check, 409, 429, forced failure, forced stall) and verify its own test checks that a stale version gets 409.
-- [ ] 1.5 Add the default editor name function and verify the test shows it is used on a write.
+- [x] 1.1 Add an API client that throws a typed error with the HTTP status, and verify its unit test covers 200, 409, 429 and a network failure.
+- [x] 1.2 Add the events hook (range fetch, loading, error, reload) and verify its test shows loading, success, failure and reload.
+- [x] 1.3 Add the pure group-events-by-local-day function and verify its test covers an empty list, several events on one day and an event near midnight.
+- [x] 1.4 Add the in-memory mock server (store, version check, 409, 429, forced failure, forced stall) and verify its own test checks that a stale version gets 409.
+- [x] 1.5 Add the default editor name function and verify the test shows it is used on a write.
 
 ## 2. Views
 

@@ -63,6 +63,9 @@ export const eventSchema = z.object({
   updatedAt: z.string(),
 });
 
+/** Body of GET /api/events. */
+export const eventListBodySchema = z.object({ events: z.array(eventSchema) });
+
 export const changeActionSchema = z.enum(["added", "edited", "removed"]);
 
 export const changeLogEntrySchema = z.object({
