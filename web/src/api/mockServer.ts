@@ -198,6 +198,10 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     const match = /^\/api\/events\/(\d+)$/.exec(url.pathname);
     if (match) {
       const id = Number(match[1]);
+      if (method === "GET") {
+        const found = store.get(id);
+        return found ? jsonResponse(200, found) : errorResponse(404, `Event ${id} was not found`);
+      }
       if (method === "PUT") return update(id, init);
       if (method === "DELETE") return remove(id, init);
     }

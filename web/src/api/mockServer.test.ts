@@ -34,6 +34,18 @@ describe("mock server", () => {
     expect(server.events()[0].title).toBe("Renamed");
   });
 
+  it("reads one event by id and answers 404 for a missing one", async () => {
+    const server = createMockServer();
+    const event = server.seed(standup);
+
+    const found = await server.fetch(`/api/events/${event.id}`);
+    const missing = await server.fetch("/api/events/99");
+
+    expect(found.status).toBe(200);
+    expect(await found.json()).toMatchObject({ id: event.id, title: "Standup" });
+    expect(missing.status).toBe(404);
+  });
+
   it("stores a created event at version 1 and lists it in range", async () => {
     const server = createMockServer();
     const created = await server.fetch("/api/events", {

@@ -69,6 +69,25 @@
   background: var(--color-surface-raised);
 }
 
+.event-form__earlier {
+  margin: 0;
+  padding: var(--space-3);
+  border: thin solid var(--color-border);
+  background: var(--color-surface);
+  user-select: text;
+}
+
+.event-form__earlier-heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.event-form__earlier-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .event-form__message-text {
   margin: 0;
 }
@@ -80,6 +99,7 @@
 }
 
 @media (pointer: coarse) {
+  .event-form__reload,
   .event-form__input {
     min-height: var(--target-min);
     min-width: var(--target-min);

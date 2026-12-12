@@ -49,6 +49,11 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
     reloadLog();
   }
 
+  function onGone() {
+    pageRef.current?.reload();
+    reloadLog();
+  }
+
   function finishDelete() {
     setDeleting(undefined);
     onSaved();
@@ -71,10 +76,10 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
         <RecentChanges log={log} onOpenBoard={() => navigate("changes")} />
       </div>
       {openForm?.mode === "new" && (
-        <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} />
+        <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onGone={onGone} />
       )}
       {openForm?.mode === "edit" && (
-        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} lastEditor={lastEditors.get(openForm.event.id)} onClose={closeForm} onSaved={onSaved} onDelete={setDeleting} />
+        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} lastEditor={lastEditors.get(openForm.event.id)} onClose={closeForm} onSaved={onSaved} onGone={onGone} onDelete={setDeleting} />
       )}
       {deleting && (
         <DeleteDialog

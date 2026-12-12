@@ -16,6 +16,7 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["../views/EventButton", ".event-button"],
   ["../views/CalendarPage", ".calendar-page__nav"],
   ["../editing/EventForm", ".event-form__input"],
+  ["../editing/EventForm", ".event-form__reload"],
   ["../editing/EditorPicker", ".editor-picker__toggle"],
   ["../editing/EditorPicker", ".editor-picker__action"],
   ["../editing/EditorPicker", ".editor-picker__input"],

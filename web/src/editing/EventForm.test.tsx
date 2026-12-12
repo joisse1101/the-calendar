@@ -148,7 +148,7 @@ describe("EventForm save failures", () => {
     await userEvent.click(saveButton());
   }
 
-  test("a stale save (409 from a real version clash) keeps the input and offers Reload event", async () => {
+  test("a stale save (409 from a real version clash) keeps the input and offers Reload their version", async () => {
     renderEdit();
     // Another editor saves first, so the form's version 1 is stale.
     await server.fetch(`/api/events/${seeded.id}`, {
@@ -169,7 +169,7 @@ describe("EventForm save failures", () => {
     expect(titleInput()).toHaveValue("Moved standup");
     expect(onSaved).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Reload event" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reload their version" }));
     expect(titleInput()).toHaveValue("Changed by bob");
     expect(screen.queryByRole("alert")).toBeNull();
 

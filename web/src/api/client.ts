@@ -87,6 +87,12 @@ export async function listEvents(range: DateRange): Promise<CalendarEvent[]> {
   return eventListBodySchema.parse(await response.json()).events;
 }
 
+/** GET /api/events/:id. Throws an ApiError with status 404 when the event no longer exists. */
+export async function getEvent(id: number): Promise<CalendarEvent> {
+  const response = await request(eventPath(id));
+  return eventSchema.parse(await response.json());
+}
+
 /** POST /api/events. Sends the editor name from getEditorName(). */
 export async function createEvent(input: EventFields): Promise<CalendarEvent> {
   const response = await request(EVENTS_PATH, jsonInit("POST", { ...input, editor: getEditorName() }));

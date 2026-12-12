@@ -1,6 +1,6 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
-import { createEvent, updateEvent } from "../api/client";
+import { createEvent, getEvent, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { Button, CATEGORIES, EditorBadge, Sheet } from "../components";
 import { useViewport } from "../hooks/useViewport";
@@ -14,6 +14,8 @@ export type EventFormProps = {
   onClose: () => void;
   /** Called with the saved event after a successful create or edit. */
   onSaved: (event: CalendarEvent) => void;
+  /** Called when a save or reload finds that someone else deleted the event, so the view can refresh. */
+  onGone?: () => void;
 } & (
   | { mode: "new"; /** The day the new event starts on. */ initialDate: Date }
   | {
@@ -28,7 +30,8 @@ export type EventFormProps = {
 );
 
 type SaveFailure =
-  | { kind: "stale"; current: CalendarEvent | undefined }
+  | { kind: "stale"; reloadFailed?: boolean }
+  | { kind: "deleted" }
   | { kind: "rate-limited" }
   | { kind: "failed" };
 
@@ -58,7 +61,8 @@ function valuesFromEvent(event: CalendarEvent): FormValues {
 }
 
 function toFailure(error: unknown): SaveFailure {
-  if (error instanceof ApiError && error.isConflict) return { kind: "stale", current: error.current };
+  if (error instanceof ApiError && error.isConflict) return { kind: "stale" };
+  if (error instanceof ApiError && error.status === 404) return { kind: "deleted" };
   if (error instanceof ApiError && error.isRateLimited) return { kind: "rate-limited" };
   return { kind: "failed" };
 }
@@ -89,7 +93,7 @@ function Field({ label, error, control }: FieldProps) {
 }
 
 export function EventForm(props: EventFormProps) {
-  const { onClose, onSaved } = props;
+  const { onClose, onSaved, onGone } = props;
   const [values, setValues] = useState<FormValues>(() =>
     props.mode === "edit" ? valuesFromEvent(props.event) : valuesForNewEvent(props.initialDate),
   );
@@ -97,6 +101,9 @@ export function EventForm(props: EventFormProps) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [failure, setFailure] = useState<SaveFailure | undefined>();
   const [isSaving, setIsSaving] = useState(false);
+  const [isReloading, setIsReloading] = useState(false);
+  // The person's text from before "Reload their version", kept read-only for copying until the form closes.
+  const [earlierText, setEarlierText] = useState<FormValues | undefined>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const isPhone = useViewport() === "phone";
@@ -136,17 +143,35 @@ export function EventForm(props: EventFormProps) {
         : await createEvent(result.fields);
       onSaved(saved);
     } catch (error: unknown) {
-      setFailure(toFailure(error));
+      const next = toFailure(error);
+      setFailure(next);
+      if (next.kind === "deleted") onGone?.();
     } finally {
       setIsSaving(false);
     }
   }
 
-  function reloadFromServer(current: CalendarEvent) {
-    setBase(current);
-    setValues(valuesFromEvent(current));
-    setErrors({});
-    setFailure(undefined);
+  /** Fetches the latest saved event, shows it in the form and keeps the person's text beside it. */
+  async function reloadTheirVersion() {
+    if (!base || isReloading) return;
+    setIsReloading(true);
+    try {
+      const latest = await getEvent(base.id);
+      setEarlierText(values);
+      setBase(latest);
+      setValues(valuesFromEvent(latest));
+      setErrors({});
+      setFailure(undefined);
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 404) {
+        setFailure({ kind: "deleted" });
+        onGone?.();
+      } else {
+        setFailure({ kind: "stale", reloadFailed: true });
+      }
+    } finally {
+      setIsReloading(false);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
@@ -161,8 +186,7 @@ export function EventForm(props: EventFormProps) {
     onClose();
   }
 
-  const serverCopy = failure?.kind === "stale" ? failure.current : undefined;
-  const reloadAction = serverCopy ? () => reloadFromServer(serverCopy) : undefined;
+  const isDeleted = failure?.kind === "deleted";
   const knownCategory =CATEGORIES.some((category) => category.id === values.category);
 
   const heading = base ? "Edit event" : "New event";
@@ -245,7 +269,20 @@ export function EventForm(props: EventFormProps) {
             />
           )}
         />
-        {failure?.kind === "stale" && <StaleMessage onReload={reloadAction} />}
+        {failure?.kind === "stale" && (
+          <StaleMessage kind="changed" onReload={reloadTheirVersion} isReloading={isReloading} reloadFailed={failure.reloadFailed} />
+        )}
+        {isDeleted && <StaleMessage kind="deleted" />}
+        {earlierText && (
+          <div role="group" aria-label="Your earlier text" className="event-form__earlier">
+            <p className="event-form__earlier-heading">Your earlier text, for copying</p>
+            <p className="event-form__earlier-line">Title: {earlierText.title}</p>
+            <p className="event-form__earlier-line">Category: {earlierText.category}</p>
+            <p className="event-form__earlier-line">Start: {earlierText.start}</p>
+            <p className="event-form__earlier-line">End: {earlierText.end}</p>
+            <p className="event-form__earlier-line">All day: {earlierText.allDay ? "yes" : "no"}</p>
+          </div>
+        )}
         {failure?.kind === "rate-limited" && (
           <p role="alert" className="event-form__message">
             Too many requests. Try again shortly.
@@ -258,10 +295,12 @@ export function EventForm(props: EventFormProps) {
         )}
         <div className="event-form__actions">
           {props.mode === "edit" && props.onDelete && (
-            <Button onClick={() => props.onDelete?.(base ?? props.event)}>Delete</Button>
+            <Button onClick={() => props.onDelete?.(base ?? props.event)}>
+              Delete
+            </Button>
           )}
           <Button onClick={onClose}>Cancel</Button>
-          <button type="submit" className="button" disabled={isSaving}>
+          <button type="submit" className="button" disabled={isSaving || isDeleted}>
             {isSaving ? "Saving…" : "Save"}
           </button>
         </div>
