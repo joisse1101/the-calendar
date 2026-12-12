@@ -20,8 +20,8 @@ Satisfies: event-storage "Event record", "Valid time range", "Version increases 
 
 Satisfies: event-api (all requirements).
 
-- [ ] 3.1 Implement `createApp(db, options)` in `server/src/app.ts` with the event routes, the change-log route, zod validation and the error mapping to 400, 404, 409 and 500. Verify tests that call `app.request()` pass for each scenario in the event-api spec, including the 409 body holding the current event and paging of the change log.
-- [ ] 3.2 Implement `server/src/index.ts` to open the database file named by a `DATABASE_FILE` variable (default `data/calendar.db`, git-ignored) and listen on `PORT` (default 3000). Verify with a test that `index.ts` has no import side effects, and verify `npm run build` exits 0.
+- [x] 3.1 Implement `createApp(db, options)` in `server/src/app.ts` with the event routes, the change-log route, zod validation and the error mapping to 400, 404, 409 and 500. Verify tests that call `app.request()` pass for each scenario in the event-api spec, including the 409 body holding the current event and paging of the change log.
+- [x] 3.2 Implement `server/src/index.ts` to open the database file named by a `DATABASE_FILE` variable (default `data/calendar.db`, git-ignored) and listen on `PORT` (default 3000). Verify with a test that `index.ts` has no import side effects, and verify `npm run build` exits 0.
 
 ## 4. Rate limit
 

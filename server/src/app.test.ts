@@ -1,0 +1,258 @@
+import { errorBodySchema } from "@calendar/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createApp } from "./app.js";
+import { openDatabase } from "./db.js";
+
+const clock = (): string => "2026-05-01T08:00:00.000Z";
+
+function setup() {
+  const db = openDatabase(":memory:");
+  return { db, app: createApp(db, { clock }) };
+}
+
+function eventBody(overrides: Record<string, unknown> = {}) {
+  return {
+    title: "Team lunch",
+    category: "social",
+    start: "2026-05-02T10:00:00.000Z",
+    end: "2026-05-02T11:00:00.000Z",
+    editor: "alice",
+    ...overrides,
+  };
+}
+
+function send(app: ReturnType<typeof createApp>, method: string, path: string, body?: unknown) {
+  return app.request(path, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+async function create(app: ReturnType<typeof createApp>, overrides: Record<string, unknown> = {}) {
+  const res = await send(app, "POST", "/api/events", eventBody(overrides));
+  return (await res.json()) as { id: number; version: number; title: string };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("GET /api/events", () => {
+  it("returns events in the range, earliest start first", async () => {
+    const { app } = setup();
+    await create(app, { title: "Later", start: "2026-05-20T10:00:00.000Z", end: "2026-05-20T11:00:00.000Z" });
+    await create(app, { title: "Earlier" });
+    await create(app, { title: "Other month", start: "2026-07-02T10:00:00.000Z", end: "2026-07-02T11:00:00.000Z" });
+
+    const res = await app.request("/api/events?from=2026-05-01T00:00:00.000Z&to=2026-05-31T23:59:59.000Z");
+    const body = (await res.json()) as { events: { title: string }[] };
+
+    expect(res.status).toBe(200);
+    expect(body.events.map((e) => e.title)).toEqual(["Earlier", "Later"]);
+  });
+
+  it.each(["", "?from=2026-05-01T00:00:00.000Z", "?from=nope&to=2026-05-31T00:00:00.000Z"])(
+    "returns 400 with an error body for range %j",
+    async (query) => {
+      const { app } = setup();
+      const res = await app.request(`/api/events${query}`);
+
+      expect(res.status).toBe(400);
+      expect(errorBodySchema.parse(await res.json()).error.code).toBe("bad_request");
+    },
+  );
+});
+
+describe("GET /api/events/:id", () => {
+  it("returns the event", async () => {
+    const { app } = setup();
+    const created = await create(app);
+    const res = await app.request(`/api/events/${created.id}`);
+
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { title: string }).title).toBe("Team lunch");
+  });
+
+  it("returns 404 with an error body for an unknown id", async () => {
+    const { app } = setup();
+    const res = await app.request("/api/events/99");
+
+    expect(res.status).toBe(404);
+    expect(errorBodySchema.parse(await res.json()).error.code).toBe("not_found");
+  });
+});
+
+describe("POST /api/events", () => {
+  it("returns 201 with the event at version 1 and logs one added row", async () => {
+    const { app } = setup();
+    const res = await send(app, "POST", "/api/events", eventBody());
+    const event = (await res.json()) as { version: number };
+    const log = (await (await app.request("/api/change-log")).json()) as {
+      entries: { action: string }[];
+    };
+
+    expect(res.status).toBe(201);
+    expect(event.version).toBe(1);
+    expect(log.entries.map((e) => e.action)).toEqual(["added"]);
+  });
+
+  it("returns 400 naming title when the title is missing and stores nothing", async () => {
+    const { app, db } = setup();
+    const res = await send(app, "POST", "/api/events", eventBody({ title: undefined }));
+    const body = errorBodySchema.parse(await res.json());
+
+    expect(res.status).toBe(400);
+    expect(body.error.message).toContain("title");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM events").get()).toEqual({ n: 0 });
+  });
+
+  it("returns 400 naming end when end is before start", async () => {
+    const { app } = setup();
+    const res = await send(app, "POST", "/api/events", eventBody({ end: "2026-05-02T09:00:00.000Z" }));
+
+    expect(res.status).toBe(400);
+    expect(errorBodySchema.parse(await res.json()).error.message).toContain("end");
+  });
+
+  it("returns 400 for malformed JSON", async () => {
+    const { app } = setup();
+    const res = await app.request("/api/events", { method: "POST", body: "{not json" });
+
+    expect(res.status).toBe(400);
+    expect(errorBodySchema.parse(await res.json()).error.code).toBe("bad_request");
+  });
+});
+
+describe("PUT /api/events/:id", () => {
+  it("returns 200 with version raised by 1 and logs an edited row", async () => {
+    const { app } = setup();
+    const created = await create(app);
+    const res = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Dinner", version: 1 }));
+    const event = (await res.json()) as { version: number; title: string };
+    const log = (await (await app.request("/api/change-log")).json()) as {
+      entries: { action: string }[];
+    };
+
+    expect(res.status).toBe(200);
+    expect(event).toMatchObject({ version: 2, title: "Dinner" });
+    expect(log.entries.map((e) => e.action)).toEqual(["edited", "added"]);
+  });
+
+  it("returns 404 for a missing event", async () => {
+    const { app } = setup();
+    const res = await send(app, "PUT", "/api/events/42", eventBody({ version: 1 }));
+
+    expect(res.status).toBe(404);
+  });
+
+  it("returns 409 with the current event on a stale edit and keeps the first values", async () => {
+    const { app } = setup();
+    const created = await create(app);
+    const first = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "First", version: 1 }));
+    const second = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Second", version: 1 }));
+    const body = (await second.json()) as { error: { code: string }; current: { version: number; title: string } };
+    const stored = (await (await app.request(`/api/events/${created.id}`)).json()) as { title: string };
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(409);
+    expect(body.error.code).toBe("version_conflict");
+    expect(body.current).toMatchObject({ version: 2, title: "First" });
+    expect(stored.title).toBe("First");
+  });
+});
+
+describe("DELETE /api/events/:id", () => {
+  it("returns 204, removes the event and logs a removed row", async () => {
+    const { app } = setup();
+    const created = await create(app);
+    const res = await send(app, "DELETE", `/api/events/${created.id}`, { version: 1, editor: "bob" });
+    const after = await app.request(`/api/events/${created.id}`);
+    const log = (await (await app.request("/api/change-log")).json()) as {
+      entries: { action: string }[];
+    };
+
+    expect(res.status).toBe(204);
+    expect(after.status).toBe(404);
+    expect(log.entries.map((e) => e.action)).toEqual(["removed", "added"]);
+  });
+
+  it("returns 409 on a stale delete and keeps the event", async () => {
+    const { app } = setup();
+    const created = await create(app);
+    const res = await send(app, "DELETE", `/api/events/${created.id}`, { version: 5, editor: "bob" });
+    const after = await app.request(`/api/events/${created.id}`);
+
+    expect(res.status).toBe(409);
+    expect(after.status).toBe(200);
+  });
+});
+
+describe("GET /api/change-log", () => {
+  it("returns entries newest first", async () => {
+    const { app } = setup();
+    const created = await create(app, { title: "One" });
+    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Two", version: 1 }));
+    await send(app, "DELETE", `/api/events/${created.id}`, { version: 2, editor: "bob" });
+    const body = (await (await app.request("/api/change-log")).json()) as {
+      entries: { action: string }[];
+    };
+
+    expect(body.entries.map((e) => e.action)).toEqual(["removed", "edited", "added"]);
+  });
+
+  it("returns only entries older than before and honours limit", async () => {
+    const { app } = setup();
+    const created = await create(app);
+    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ version: 1 }));
+    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ version: 2 }));
+    const page = (await (await app.request("/api/change-log?limit=1")).json()) as {
+      entries: { id: number }[];
+    };
+    const older = (await (await app.request(`/api/change-log?before=${page.entries[0].id}`)).json()) as {
+      entries: { id: number }[];
+    };
+
+    expect(page.entries).toHaveLength(1);
+    expect(older.entries.map((e) => e.id)).toEqual([2, 1]);
+  });
+
+  it("returns 400 for a bad limit", async () => {
+    const { app } = setup();
+    const res = await app.request("/api/change-log?limit=abc");
+
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("error shape", () => {
+  it("returns 404 in the error shape for an unknown route", async () => {
+    const { app } = setup();
+    const res = await app.request("/api/nothing");
+
+    expect(res.status).toBe(404);
+    expect(errorBodySchema.parse(await res.json()).error.code).toBe("not_found");
+  });
+
+  it("returns 500 in the error shape without a stack on an unexpected fault", async () => {
+    const { app, db } = setup();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    db.close();
+    const res = await app.request("/api/events?from=2026-05-01T00:00:00.000Z&to=2026-05-31T00:00:00.000Z");
+    const text = await res.text();
+
+    expect(res.status).toBe(500);
+    expect(errorBodySchema.parse(JSON.parse(text)).error.code).toBe("internal");
+    expect(text).not.toContain("at ");
+  });
+
+  it("runs the optional middleware before api routes", async () => {
+    const db = openDatabase(":memory:");
+    const app = createApp(db, {
+      middleware: (c) => c.json({ error: { code: "rate_limited", message: "slow down" } }, 429),
+    });
+    const res = await app.request("/api/events");
+
+    expect(res.status).toBe(429);
+  });
+});
