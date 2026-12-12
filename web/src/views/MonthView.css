@@ -8,7 +8,7 @@
 
 .month-view__row {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .month-view__weekday {
@@ -60,6 +60,30 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A cell is narrow, so time, title and category stack and each line is cut short instead of wrapped. */
+.month-view__events .event-button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+}
+
+.month-view__events .event-chip {
+  flex-direction: column;
+  gap: 0;
+  max-width: 100%;
+  padding: var(--space-1);
+}
+
+.month-view__events .event-button__time,
+.month-view__events .event-chip__title,
+.month-view__events .event-chip__category {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .month-view__cell:focus-visible {

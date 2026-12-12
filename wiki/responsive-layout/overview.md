@@ -45,7 +45,7 @@ Tapping an event or the add button opens the event form as a sheet that slides u
 
 ## On a tablet
 
-The month grid and the side panel show as on a desktop, but month cells leave out the editor badge to save room. The badge still shows in the event form as "Last edited by".
+The month grid and the side panel show as on a desktop, but month cells leave out the editor badge to save room. The badge still shows in the event form as "Last edited by". At every width above phone, a month cell shows each event's time, title and category on separate lines, and a line that does not fit is cut short with "...". Selecting the event shows the full text.
 
 ## Empty, offline and clash states
 

@@ -33,6 +33,14 @@ The routes are `/` and `/changes`, and an unknown path falls back to `/`. The da
 
 On a phone the page reads the week range, as the week view does, so the strip and the week view share one request. The Recent changes panel stays in the markup and CSS hides it at 599 px and below, because the Changes tab already shows the log. The two column grid of the page becomes one column at the same width.
 
+### Month cells
+
+A month cell is about 75 px wide on a tablet, so `web/src/views/MonthView.css` stacks the time, title and category of an event and cuts each line short instead of wrapping it. The grid columns are `minmax(0, 1fr)`, which stops a long title from widening its column.
+
+### Theme and native controls
+
+Each theme in `web/src/styles/tokens.css` sets `color-scheme`, so the browser draws date icons and checkboxes to match it.
+
 ### Sheet
 
 One `Sheet` component in `web/src/components/Sheet.tsx` wraps the "Editing as" picker and the event form at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Wider widths keep the popover and the dialog. A sheet library was passed over to avoid a new dependency.

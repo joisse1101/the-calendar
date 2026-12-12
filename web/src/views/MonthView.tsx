@@ -97,7 +97,7 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, lastEdito
                 <ul className="month-view__events">
                   {(byDay.get(key) ?? []).map((event) => (
                     <li key={event.id}>
-                      <EventButton event={event} tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
+                      <EventButton event={event} showTime tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
                       {lastEditors?.get(event.id) && (
                         <span className="month-view__badge">
                           <EditorBadge name={lastEditors.get(event.id)!} />

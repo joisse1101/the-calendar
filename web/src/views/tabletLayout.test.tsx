@@ -39,6 +39,13 @@ describe("tablet month cells", () => {
     expect(await badgeCount(768)).toBe(1);
   });
 
+  test.each([1280, 768])("at %i px a month cell event shows its time and title", async (width) => {
+    setViewportWidth(width);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
+    const event = await screen.findByRole("button", { name: /Standup/ });
+    expect(event).toHaveTextContent(/9.*Standup/);
+  });
+
   test("the stylesheet hides the badge in the media block that ends at the tablet edge", () => {
     const css = readComponentCss("../views/MonthView");
     const block = css.slice(css.indexOf("@media (max-width: 1023px)"));
