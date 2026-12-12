@@ -1,6 +1,8 @@
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export { EditorBadge, type EditorBadgeProps } from "./EditorBadge";
+export { IconButton, type IconButtonProps } from "./IconButton";
+export { CheckIcon, ChevronDownIcon } from "./icons";
 export { EventChip, type EventChipProps } from "./EventChip";
 export { Legend, PageShell, type PageShellProps } from "./PageShell";
 export { Sheet, type SheetProps } from "./Sheet";

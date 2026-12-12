@@ -2,7 +2,6 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer } from "../api/mockServer";
-import { PageShell } from "../components";
 import { CalendarApp } from "../editing/CalendarApp";
 import { setViewportWidth } from "../test/mockViewport";
 
@@ -34,11 +33,7 @@ afterEach(() => {
 });
 
 function renderPhone() {
-  render(
-    <PageShell title="Calendar">
-      <CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />
-    </PageShell>,
-  );
+  render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
 }
 
 describe("phone Calendar tab", () => {
@@ -64,13 +59,13 @@ describe("phone Calendar tab", () => {
     const strip = await screen.findByRole("group", { name: "Days of the week" });
     await userEvent.click(within(strip).getByRole("button", { name: "Wednesday, March 6, 2030" }));
     const list = screen.getByRole("list", { name: "Events on Wednesday, March 6, 2030" });
-    expect(within(list).getByText("No events")).toBeInTheDocument();
+    expect(within(list).getByText("Nothing planned for this day.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add event on Wednesday, March 6, 2030" })).toBeInTheDocument();
   });
 
   test("previous and next week controls move the strip", async () => {
     renderPhone();
-    await userEvent.click(await screen.findByRole("button", { name: "Next week" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
     expect(await screen.findByRole("button", { name: "Monday, March 11, 2030" })).toHaveAttribute("aria-pressed", "true");
   });
 

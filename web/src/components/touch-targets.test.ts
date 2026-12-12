@@ -9,15 +9,17 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["TabBar", ".tab-bar__tab"],
   ["../views/PhoneCalendar", ".phone-calendar__day"],
   ["../views/PhoneCalendar", ".phone-calendar__nav"],
-  ["ThemeToggle", ".theme-toggle"],
+  ["IconButton", ".icon-button"],
   ["ConfirmDialog", ".confirm-dialog__button"],
   ["../views/MonthView", ".month-view__cell"],
+  ["../views/MonthView", ".month-view__more"],
   ["../views/WeekView", ".week-view__date"],
   ["../views/EventButton", ".event-button"],
   ["../views/CalendarPage", ".calendar-page__nav"],
   ["../editing/EventForm", ".event-form__input"],
   ["../editing/EventForm", ".event-form__reload"],
   ["../editing/EditorPicker", ".editor-picker__toggle"],
+  ["../editing/EditorPicker", ".editor-picker__person"],
   ["../editing/EditorPicker", ".editor-picker__action"],
   ["../editing/EditorPicker", ".editor-picker__input"],
 ];
@@ -41,9 +43,9 @@ describe("no sideways scroll down to 320 px", () => {
   });
 
   test("the calendar and its side panel use shrinkable grid columns", () => {
-    const app = readComponentCss("../editing/CalendarApp");
-    expect(app).toContain("minmax(0, 3fr) minmax(0, 1fr)");
-    expect(app).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr) var(--rail-w)");
+    const narrow = css.slice(css.indexOf("@media (max-width: 1023px)"));
+    expect(narrow).toContain("grid-template-columns: minmax(0, 1fr);");
   });
 
   test("the page keeps the tab bar height free at phone width", () => {

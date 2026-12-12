@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { getEditorName, resetEditorNameMemory } from "../lib/editor";
-import { DEFAULT_PERSON } from "../lib/people";
+import { DEFAULT_PERSON, PEOPLE } from "../lib/people";
 import { EditorPicker } from "./EditorPicker";
 
 beforeEach(() => {
@@ -11,43 +11,67 @@ beforeEach(() => {
 });
 
 function toggle() {
-  return screen.getByRole("button", { name: /^Editing as:/ });
+  return screen.getByRole("button", { name: /^Editing as / });
+}
+
+function menu() {
+  return screen.getByRole("dialog", { name: "Choose who is editing" });
+}
+
+async function useAnotherName(user: ReturnType<typeof userEvent.setup>, text: string) {
+  const field = screen.getByLabelText("Another name");
+  await user.clear(field);
+  if (text !== "") await user.type(field, text);
+  await user.click(screen.getByRole("button", { name: "Use this name" }));
 }
 
 describe("EditorPicker", () => {
   test("shows the closed control with the default name and no menu", () => {
     render(<EditorPicker />);
 
-    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_PERSON}`);
+    expect(toggle()).toHaveAccessibleName(`Editing as ${DEFAULT_PERSON}`);
+    expect(toggle()).toHaveTextContent(DEFAULT_PERSON);
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  test("opens a menu with a name field and the label-only text", async () => {
+  test("opens a menu with the people, the current one marked, and another-name field", async () => {
     const user = userEvent.setup();
     render(<EditorPicker />);
 
     await user.click(toggle());
 
-    expect(screen.getByRole("dialog", { name: "Editing as" })).toBeTruthy();
-    expect(screen.getByLabelText("Your name")).toBeTruthy();
-    expect(screen.getByText(/label only/)).toBeTruthy();
-    expect(screen.getByText(/does not prove who someone is/)).toBeTruthy();
+    expect(menu()).toHaveTextContent("Everything you change is saved under this name.");
+    for (const person of PEOPLE) {
+      const row = within(menu()).getByRole("button", { name: person.name });
+      expect(row).toHaveAttribute("aria-pressed", String(person.name === DEFAULT_PERSON));
+    }
+    expect(within(menu()).getByLabelText("Another name")).toBeTruthy();
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
   });
 
-  test("picking a name closes the menu, shows the trimmed name and stores it", async () => {
+  test("picking a person closes the menu, shows the name and returns focus", async () => {
     const user = userEvent.setup();
     render(<EditorPicker />);
 
     await user.click(toggle());
-    const field = screen.getByLabelText("Your name");
-    await user.clear(field);
-    await user.type(field, "  alice  ");
-    await user.click(screen.getByRole("button", { name: "Use this name" }));
+    await user.click(within(menu()).getByRole("button", { name: "Bob Smith" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(toggle().textContent).toBe("Editing as: alice");
+    expect(toggle()).toHaveAccessibleName("Editing as Bob Smith");
+    expect(toggle()).toHaveFocus();
+    expect(getEditorName()).toBe("Bob Smith");
+  });
+
+  test("another name closes the menu, shows the trimmed name and stores it", async () => {
+    const user = userEvent.setup();
+    render(<EditorPicker />);
+
+    await user.click(toggle());
+    await useAnotherName(user, "  alice  ");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(toggle()).toHaveAccessibleName("Editing as alice");
     expect(getEditorName()).toBe("alice");
   });
 
@@ -56,27 +80,15 @@ describe("EditorPicker", () => {
     render(<EditorPicker />);
 
     await user.click(toggle());
-    await user.type(screen.getByLabelText("Your name"), "zed");
+    await user.type(screen.getByLabelText("Another name"), "zed");
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_PERSON}`);
-    expect(document.activeElement).toBe(toggle());
+    expect(toggle()).toHaveFocus();
     expect(getEditorName()).toBe(DEFAULT_PERSON);
   });
 
-  test("the Close button closes the menu without changing the name", async () => {
-    const user = userEvent.setup();
-    render(<EditorPicker />);
-
-    await user.click(toggle());
-    await user.click(screen.getByRole("button", { name: "Close" }));
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(toggle().textContent).toBe(`Editing as: ${DEFAULT_PERSON}`);
-  });
-
-  test("a click outside closes the menu", async () => {
+  test("a press outside closes the menu and returns focus to the control", async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -89,6 +101,23 @@ describe("EditorPicker", () => {
     await user.click(screen.getByText("elsewhere"));
 
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(toggle()).toHaveFocus();
+  });
+
+  test("a press on another control closes the menu and leaves focus there", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">other</button>
+        <EditorPicker />
+      </>,
+    );
+
+    await user.click(toggle());
+    await user.click(screen.getByRole("button", { name: "other" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "other" })).toHaveFocus();
   });
 
   test("an over-long name shows an error, keeps the menu open and stores nothing", async () => {
@@ -96,13 +125,10 @@ describe("EditorPicker", () => {
     render(<EditorPicker />);
 
     await user.click(toggle());
-    const field = screen.getByLabelText("Your name");
-    await user.clear(field);
-    await user.type(field, "a".repeat(61));
-    await user.click(screen.getByRole("button", { name: "Use this name" }));
+    await useAnotherName(user, "a".repeat(61));
 
     expect(screen.getByRole("alert").textContent).toBe("Use at most 60 characters.");
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(menu()).toBeTruthy();
     expect(getEditorName()).toBe(DEFAULT_PERSON);
   });
 
@@ -111,8 +137,7 @@ describe("EditorPicker", () => {
     render(<EditorPicker />);
 
     await user.click(toggle());
-    await user.clear(screen.getByLabelText("Your name"));
-    await user.click(screen.getByRole("button", { name: "Use this name" }));
+    await useAnotherName(user, "");
 
     expect(screen.getByRole("alert").textContent).toBe("Enter a name.");
     expect(getEditorName()).toBe(DEFAULT_PERSON);
@@ -122,14 +147,11 @@ describe("EditorPicker", () => {
     const user = userEvent.setup();
     const first = render(<EditorPicker />);
     await user.click(toggle());
-    const field = screen.getByLabelText("Your name");
-    await user.clear(field);
-    await user.type(field, "bob");
-    await user.click(screen.getByRole("button", { name: "Use this name" }));
+    await useAnotherName(user, "bob");
     first.unmount();
 
     render(<EditorPicker />);
 
-    expect(toggle().textContent).toBe("Editing as: bob");
+    expect(toggle()).toHaveAccessibleName("Editing as bob");
   });
 });

@@ -10,7 +10,9 @@ function setup() {
   const onSelectDate = vi.fn();
   const onSelectEvent = vi.fn();
   const events = [mockEvent("Standup with alice", MARCH_4, 9, "work"), mockEvent("Review with bob", new Date(2030, 2, 6), 14, "ritual")];
-  render(<MonthView events={events} date={MARCH_4} onSelectDate={onSelectDate} onSelectEvent={onSelectEvent} />);
+  render(
+    <MonthView events={events} date={MARCH_4} onSelectDate={onSelectDate} onSelectEvent={onSelectEvent} onOpenDay={vi.fn()} />,
+  );
   return { onSelectDate, onSelectEvent, events };
 }
 
@@ -67,6 +69,20 @@ describe("MonthView", () => {
     expect(onSelectDate).toHaveBeenLastCalledWith(new Date(2030, 2, 5));
     await userEvent.click(screen.getByRole("gridcell", { name: "Friday, March 8, 2030" }));
     expect(onSelectDate).toHaveBeenLastCalledWith(new Date(2030, 2, 8));
+  });
+
+  test("a busy day lists three events and a +N more button that opens the day", async () => {
+    const events = [9, 10, 11, 12, 13].map((hour) => mockEvent(`Event ${hour}`, MARCH_4, hour));
+    const onSelectDate = vi.fn();
+    const onOpenDay = vi.fn();
+    render(
+      <MonthView events={events} date={MARCH_4} onSelectDate={onSelectDate} onSelectEvent={vi.fn()} onOpenDay={onOpenDay} />,
+    );
+    const cell = screen.getByRole("gridcell", { name: "Monday, March 4, 2030" });
+    expect(within(cell).getAllByRole("listitem")).toHaveLength(3);
+    await userEvent.click(within(cell).getByRole("button", { name: "+2 more" }));
+    expect(onOpenDay).toHaveBeenCalledWith(MARCH_4);
+    expect(onSelectDate).not.toHaveBeenCalled();
   });
 
   test("selecting a chip reports the event and not the day", async () => {

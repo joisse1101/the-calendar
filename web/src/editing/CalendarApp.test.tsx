@@ -46,9 +46,9 @@ describe("CalendarApp", () => {
     expect(server.writes()).toEqual([{ action: "added", eventId: 2, editor: "Alice Doe" }]);
   });
 
-  test("the toolbar New event button opens the form on the shown date", async () => {
+  test("the header Add event button opens the form on the shown date", async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: "New event" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
     expect(screen.getByLabelText("Start")).toHaveValue("2030-03-04T09:00");
   });
 

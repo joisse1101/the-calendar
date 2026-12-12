@@ -44,26 +44,68 @@ h1 {
 }
 
 .page-shell__header {
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3) var(--space-4);
+  min-height: var(--header-h);
+  padding: var(--space-3) var(--page-gutter-x);
   background: var(--bg-glass);
   border-bottom: thin solid var(--border-subtle);
 }
 
+.page-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-tight);
+  margin-right: var(--space-2);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  letter-spacing: var(--heading-tracking);
+}
+
+.page-shell__brand .icon {
+  color: var(--brand-accent);
+}
+
+.page-shell__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .page-shell__title {
-  flex: 1;
-  margin: 0;
+  min-width: var(--period-min-width);
+  margin: 0 var(--space-2);
   font-size: var(--font-size-xl);
 }
 
+.page-shell__spacer {
+  flex: 1 1 0;
+}
+
+/* The calendar column, with the side panel beside it on desktop. */
+.page-shell__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  align-items: start;
+  gap: var(--page-gap);
+  padding: var(--page-gap) var(--page-gutter-x) var(--space-6);
+}
+
 .page-shell__content {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   min-width: 0;
   overflow-wrap: anywhere;
-  padding: var(--space-4);
+}
+
+.page-shell__content:only-child {
+  grid-column: 1 / -1;
 }
 
 .legend {
@@ -71,9 +113,8 @@ h1 {
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: 0;
   list-style: none;
-  border-top: thin solid var(--border-subtle);
   font-size: var(--font-xs);
   color: var(--text-muted);
 }
@@ -111,9 +152,44 @@ h1 {
   background: var(--event-other);
 }
 
-/* Phone: keep the fixed tab bar from covering the foot of the page. */
+/* Tablet and phone: the side panel goes under the calendar. */
+@media (max-width: 1023px) {
+  .page-shell__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phone: the title leads the header, "Editing as" is a strip under it, and the Changes tab
+   replaces the side panel. The fixed tab bar must not cover the foot of the page. */
 @media (max-width: 639px) {
   .page-shell {
     padding-bottom: var(--tabbar-h);
+  }
+
+  .page-shell__brand,
+  .page-shell__spacer {
+    display: none;
+  }
+
+  .page-shell__nav {
+    flex: 1 1 0;
+    flex-wrap: wrap;
+  }
+
+  .page-shell__title {
+    order: -1;
+    flex: 1 1 var(--period-min-width);
+    min-width: 0;
+    margin: 0;
+  }
+
+  .page-shell__editing {
+    order: 1;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .page-shell__body > .recent-changes {
+    display: none;
   }
 }

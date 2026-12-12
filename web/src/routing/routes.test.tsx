@@ -60,7 +60,7 @@ describe("routes", () => {
   test("date and view changes update the query string", async () => {
     window.history.replaceState(null, "", "/?date=2030-03-04&view=day");
     render(<CalendarApp />);
-    await userEvent.click(await screen.findByRole("button", { name: "Next day" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
     expect(window.location.search).toContain("date=2030-03-05");
     expect(window.location.search).toContain("view=day");
   });

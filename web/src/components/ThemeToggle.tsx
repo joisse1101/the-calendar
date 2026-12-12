@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { applyTheme, resolveTheme, safeLocalStorage, saveTheme, type Theme } from "../theme/theme";
-import "./ThemeToggle.css";
+import { IconButton } from "./IconButton";
+import { MoonIcon } from "./icons";
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(() => {
@@ -17,8 +18,8 @@ export function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="theme-toggle" aria-pressed={theme === "dark"} onClick={toggle}>
-      Dark theme
-    </button>
+    <IconButton label="Dark mode" aria-pressed={theme === "dark"} onClick={toggle}>
+      <MoonIcon />
+    </IconButton>
   );
 }

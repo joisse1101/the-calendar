@@ -16,8 +16,8 @@
 
 ## 3. Desktop and tablet page
 
-- [ ] 3.1 Header as on the boards (wordmark, previous and next icons, period title, Today, view selector, "Editing as" menu with people and another-name field, dark mode icon, primary "Add event"), selected-day line, and Recent changes beside the calendar (under it on tablet). Verify with page, editor picker and theme tests.
-- [ ] 3.2 Month grid with round day numbers, badges (desktop only), "+N more" and legend; week columns with badge and first name; day rows with time, chip, category and "Last changed by"; empty messages as in the calendar-views delta. Remove the page-wide empty block. Verify with view tests.
+- [x] 3.1 Header as on the boards (wordmark, previous and next icons, period title, Today, view selector, "Editing as" menu with people and another-name field, dark mode icon, primary "Add event"), selected-day line, and Recent changes beside the calendar (under it on tablet). Verify with page, editor picker and theme tests.
+- [x] 3.2 Month grid with round day numbers, badges (desktop only), "+N more" and legend; week columns with badge and first name; day rows with time, chip, category and "Last changed by"; empty messages as in the calendar-views delta. Remove the page-wide empty block. Verify with view tests.
 - [ ] 3.3 Change rows as in the recent-changes delta (50 entries, empty text, offline text on network failure), `/changes` showing the calendar on wide screens, and no separate board. Verify with recent-changes and route tests.
 - [ ] 3.4 Offline: "Refresh failed" in the header, the banner with Retry, writes stay usable. Verify with the shell-state tests.
 - [ ] 3.5 Docs task: modified wiki/calendar-views/overview.md, modified wiki/calendar-views/design.md, modified wiki/change-log/overview.md, modified wiki/change-log/design.md. Verify: python scripts/check_docs.py passes.

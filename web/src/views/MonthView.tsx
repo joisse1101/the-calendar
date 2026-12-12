@@ -7,13 +7,17 @@ import type { ViewProps } from "./types";
 import "./MonthView.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** A cell lists this many events; the rest are behind its "+N more" button. */
+const CELL_EVENT_LIMIT = 3;
 
 export type MonthViewProps = Omit<ViewProps, "onAddEvent"> & {
   /** Event id -> name of its last editor; each event shows it as a badge that CSS hides below desktop width. */
   lastEditors?: ReadonlyMap<number, string>;
+  /** Called by "+N more" to open a day in full. */
+  onOpenDay: (date: Date) => void;
 };
 
-export function MonthView({ events, date, onSelectDate, onSelectEvent, lastEditors }: MonthViewProps) {
+export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay, lastEditors }: MonthViewProps) {
   const days = monthGridDays(date);
   const byDay = groupByDay(events);
   const today = new Date();
@@ -70,6 +74,8 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, lastEdito
             const index = keys.indexOf(key);
             const isActive = key === activeKey;
             const inMonth = day.getMonth() === date.getMonth();
+            const dayEvents = byDay.get(key) ?? [];
+            const hiddenCount = dayEvents.length - CELL_EVENT_LIMIT;
             const classes = ["month-view__cell"];
             if (!inMonth) classes.push("month-view__cell--outside");
             if (isSameDay(day, today)) classes.push("month-view__cell--today");
@@ -95,17 +101,33 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, lastEdito
                   {day.getDate()}
                 </span>
                 <ul className="month-view__events">
-                  {(byDay.get(key) ?? []).map((event) => (
-                    <li key={event.id}>
-                      <EventButton event={event} showTime tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
-                      {lastEditors?.get(event.id) && (
-                        <span className="month-view__badge">
-                          <EditorBadge name={lastEditors.get(event.id)!} />
-                        </span>
-                      )}
-                    </li>
-                  ))}
+                  {dayEvents.slice(0, CELL_EVENT_LIMIT).map((event) => {
+                    const editor = lastEditors?.get(event.id);
+                    return (
+                      <li key={event.id} className="month-view__event">
+                        <EventButton event={event} showTime tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
+                        {editor && (
+                          <span className="month-view__badge">
+                            <EditorBadge name={editor} size="sm" />
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
+                {hiddenCount > 0 && (
+                  <button
+                    type="button"
+                    className="month-view__more"
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDay(day);
+                    }}
+                  >
+                    +{hiddenCount} more
+                  </button>
+                )}
               </div>
             );
           })}

@@ -21,6 +21,11 @@ export function colourSlot(name: string): number {
   return hash % SLOT_COUNT;
 }
 
+/** The first word of a name. */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0];
+}
+
 /** The first letters of the first two words, in capitals. */
 export function initials(name: string): string {
   return name

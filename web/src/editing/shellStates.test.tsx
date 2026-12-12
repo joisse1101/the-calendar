@@ -41,20 +41,33 @@ function renderApp() {
 const STANDUP = { title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) };
 const WIDTHS = [1280, 768, 390];
 
+const EMPTY_DAY = "Nothing planned for this day.";
+const DAY = "Monday, March 4, 2030";
+
+/** The add control in the header; phones have it in the day list's footer instead. */
+function headerAdd() {
+  return within(screen.getByRole("banner")).getByRole("button", { name: "Add event" });
+}
+
 describe("empty state", () => {
-  test.each(WIDTHS)("at %i px an empty range shows the message and the add control and no error", async (width) => {
+  test.each(WIDTHS)("at %i px an empty range says so once, with an add control and no error", async (width) => {
     setViewportWidth(width);
     useServer([]);
     renderApp();
-    expect(await screen.findByText("No events yet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add an event" })).toBeEnabled();
+    expect(await screen.findAllByText(EMPTY_DAY)).toHaveLength(1);
+    // Desktop and tablet: the header's and the one beside the message. Phone: the footer's only.
+    const adds = screen.getAllByRole("button", { name: /^Add event/ });
+    expect(adds).toHaveLength(width < 640 ? 1 : 2);
+    for (const add of adds) expect(add).toBeEnabled();
+    expect(screen.queryByText("No events yet")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test("the empty add control opens the new event form", async () => {
     useServer([]);
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: "Add an event" }));
+    const day = await screen.findByRole("region", { name: DAY });
+    await userEvent.click(within(day).getByRole("button", { name: "Add event" }));
     expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
   });
 });
@@ -65,7 +78,7 @@ describe("button variants", () => {
     renderApp();
     const event = await screen.findByRole("button", { name: /Standup/ });
     const primary = screen.getAllByRole("button").filter((b) => b.classList.contains("button--primary"));
-    expect(primary).toEqual([screen.getByRole("button", { name: "New event" })]);
+    expect(primary).toEqual([headerAdd()]);
 
     await userEvent.click(event);
     const form = screen.getByRole("dialog", { name: "Edit event" });
@@ -84,13 +97,13 @@ describe("offline reads", () => {
     renderApp();
     const banner = await screen.findByRole("alert");
     expect(banner).toHaveTextContent("You are offline");
-    expect(screen.queryByText("No events yet")).toBeNull();
+    expect(screen.queryByText(EMPTY_DAY)).toBeNull();
     expect(screen.queryByText("Standup")).toBeNull();
 
     await userEvent.click(within(banner).getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Standup")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect(screen.getByRole("button", { name: "New event" })).toBeEnabled();
+    expect(headerAdd()).toBeEnabled();
   });
 
   test("a later failed read keeps the loaded events, and Retry refreshes them and removes the message", async () => {
@@ -111,7 +124,7 @@ describe("offline reads", () => {
     expect(await screen.findByText("Added meanwhile")).toBeInTheDocument();
     expect(screen.getByText("Standup")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect(screen.getByRole("button", { name: "New event" })).toBeEnabled();
+    expect(headerAdd()).toBeEnabled();
   });
 
   test("the browser online event after the offline event refetches and recovers", async () => {
@@ -156,19 +169,18 @@ describe("offline writes disabled", () => {
       window.dispatchEvent(new Event("offline"));
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Changes cannot be saved until the connection returns");
-    expect(screen.getByRole("button", { name: "New event" })).toBeDisabled();
     for (const add of screen.getAllByRole("button", { name: /^Add event/ })) expect(add).toBeDisabled();
   });
 
-  test("the empty-state add control is disabled while offline after a failed refetch", async () => {
+  test("the empty-day add control is disabled while offline after a load", async () => {
     useServer([]);
     renderApp();
-    expect(await screen.findByText("No events yet")).toBeInTheDocument();
+    expect(await screen.findByText(EMPTY_DAY)).toBeInTheDocument();
     act(() => {
       window.dispatchEvent(new Event("offline"));
     });
-    await waitFor(() => expect(screen.queryByText("No events yet")).toBeNull());
-    expect(screen.getByRole("button", { name: "New event" })).toBeDisabled();
+    await screen.findByRole("alert");
+    for (const add of screen.getAllByRole("button", { name: /^Add event/ })) expect(add).toBeDisabled();
   });
 
   test("Save and Delete in the form, and the delete confirmation, are disabled with the reason", async () => {

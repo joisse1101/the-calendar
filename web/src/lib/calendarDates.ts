@@ -59,6 +59,31 @@ export function formatMonth(date: Date): string {
   return MONTH_FORMAT.format(date);
 }
 
+const DAY_MONTH_YEAR = { day: "numeric", month: "long", year: "numeric" } as const;
+const DAY_TITLE_FORMAT = new Intl.DateTimeFormat("en-GB", DAY_MONTH_YEAR);
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat("en-US", { weekday: "long" });
+const LONG_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long" });
+const SHORT_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short" });
+
+/** A day as a period title: "12 December 2026". */
+export function formatDayTitle(date: Date): string {
+  return DAY_TITLE_FORMAT.format(date);
+}
+
+/** The week of the date as a period title: "7 to 13 Dec 2026", with the start month when it differs. */
+export function formatWeekTitle(date: Date): string {
+  const days = weekDays(date);
+  const monday = days[0];
+  const sunday = days[days.length - 1];
+  const startMonth = monday.getMonth() === sunday.getMonth() ? "" : ` ${SHORT_MONTH_FORMAT.format(monday)}`;
+  return `${monday.getDate()}${startMonth} to ${sunday.getDate()} ${SHORT_MONTH_FORMAT.format(sunday)} ${sunday.getFullYear()}`;
+}
+
+/** The selected day's heading: "Saturday 12 December". */
+export function formatSelectedDay(date: Date): string {
+  return `${WEEKDAY_FORMAT.format(date)} ${date.getDate()} ${LONG_MONTH_FORMAT.format(date)}`;
+}
+
 /** Local start time as HH:MM, or "All day". */
 export function formatEventTime(event: CalendarEvent): string {
   if (event.allDay) return "All day";

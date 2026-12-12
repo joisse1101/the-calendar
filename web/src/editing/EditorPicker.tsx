@@ -1,6 +1,6 @@
 import { EDITOR_MAX_LENGTH } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { Button, Sheet } from "../components";
+import { CheckIcon, ChevronDownIcon, EditorBadge, Sheet } from "../components";
 import { useViewport } from "../hooks/useViewport";
 import {
   getEditorName,
@@ -9,6 +9,7 @@ import {
   setEditorName,
   subscribeEditorName,
 } from "../lib/editor";
+import { PEOPLE } from "../lib/people";
 import "./EditorPicker.css";
 
 const EMPTY_NAME_MESSAGE = "Enter a name.";
@@ -20,9 +21,18 @@ function validate(raw: string): string | undefined {
   return undefined;
 }
 
+const MENU_LABEL = "Choose who is editing";
+
+/** Elements that take focus from a press, so an outside press on one keeps its own focus. */
+const PRESS_FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+
+function isListed(name: string): boolean {
+  return PEOPLE.some((person) => person.name === name);
+}
+
 /**
- * The "Editing as" control. Closed it shows the current name; open it offers a field
- * to enter a name. The name is a label only and is never checked against anyone.
+ * The "Editing as" control. Closed it shows the current name; open it lists the people and
+ * offers a field for another name. The name is a label only and is never checked against anyone.
  */
 export function EditorPicker() {
   const name = useSyncExternalStore(subscribeEditorName, getEditorName);
@@ -31,14 +41,13 @@ export function EditorPicker() {
   const [error, setError] = useState<string | undefined>();
   const rootRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const isPhone = useViewport() === "phone";
   const menuId = useId();
-  const noteId = useId();
   const errorId = useId();
 
   function open() {
-    setDraft(name);
+    setDraft(isListed(name) ? "" : name);
     setError(undefined);
     setIsOpen(true);
   }
@@ -48,6 +57,11 @@ export function EditorPicker() {
     toggleRef.current?.focus();
   }
 
+  function choose(chosen: string) {
+    setEditorName(chosen);
+    close();
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     const problem = validate(draft);
@@ -55,8 +69,7 @@ export function EditorPicker() {
       setError(problem);
       return;
     }
-    setEditorName(draft);
-    close();
+    choose(draft);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -69,62 +82,75 @@ export function EditorPicker() {
   useEffect(() => {
     if (!isOpen) return;
     if (isPhone) return; // the sheet moves focus in and handles outside taps itself
-    inputRef.current?.focus();
+    const menu = menuRef.current;
+    (menu?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? menu?.querySelector("input"))?.focus();
     function onPointerDown(event: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
+      const target = event.target as Element;
+      if (rootRef.current?.contains(target)) return;
+      setIsOpen(false);
+      if (target.closest(PRESS_FOCUSABLE)) return;
+      // Otherwise the press would drop focus on the page, so it goes back to the toggle.
+      event.preventDefault();
+      toggleRef.current?.focus();
     }
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [isOpen, isPhone]);
 
-  /** The name form: a popover dialog on tablet and desktop, plain form content inside the sheet on phone. */
-  function renderForm(popover: boolean) {
+  /** The list and name form: a popover dialog on tablet and desktop, plain content inside the sheet on phone. */
+  function renderMenu(popover: boolean) {
     return (
-      <form
+      <div
         id={menuId}
-        className={popover ? "editor-picker__menu" : "editor-picker__sheet-form"}
+        ref={menuRef}
+        className={popover ? "editor-picker__menu" : "editor-picker__sheet-menu"}
         role={popover ? "dialog" : undefined}
-        aria-label={popover ? "Editing as" : undefined}
-        onSubmit={submit}
+        aria-label={popover ? MENU_LABEL : undefined}
       >
-        <label className="editor-picker__label" htmlFor={`${menuId}-name`}>
-          Your name
-        </label>
-        <input
-          id={`${menuId}-name`}
-          ref={inputRef}
-          className="editor-picker__input"
-          type="text"
-          value={draft}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${noteId} ${errorId}` : noteId}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setError(undefined);
-          }}
-        />
-        {error && (
-          <p id={errorId} role="alert" className="editor-picker__error">
-            {error}
-          </p>
-        )}
-        <p id={noteId} className="editor-picker__note">
-          This name is a label only. It shows who made a change but does not prove who someone is, and it never limits
-          what anyone can do.
-        </p>
-        <div className="editor-picker__actions">
-          {popover && (
-            <Button className="editor-picker__action" onClick={close}>
-              Close
-            </Button>
+        <p className="editor-picker__lede">Everything you change is saved under this name.</p>
+        {PEOPLE.map((person) => (
+          <button
+            key={person.name}
+            type="button"
+            className="editor-picker__person"
+            aria-pressed={person.name === name}
+            onClick={() => choose(person.name)}
+          >
+            <span className="editor-picker__person-badge" aria-hidden="true">
+              <EditorBadge name={person.name} />
+            </span>
+            <span className="editor-picker__person-name">{person.name}</span>
+            <span className="editor-picker__tick" aria-hidden="true">
+              <CheckIcon />
+            </span>
+          </button>
+        ))}
+        <form className="editor-picker__other" onSubmit={submit}>
+          <label className="editor-picker__label" htmlFor={`${menuId}-name`}>
+            Another name
+          </label>
+          <input
+            id={`${menuId}-name`}
+            className="editor-picker__input"
+            type="text"
+            value={draft}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setError(undefined);
+            }}
+          />
+          {error && (
+            <p id={errorId} role="alert" className="editor-picker__error">
+              {error}
+            </p>
           )}
           <button type="submit" className="button editor-picker__action">
             Use this name
           </button>
-        </div>
-      </form>
+        </form>
+      </div>
     );
   }
 
@@ -133,20 +159,28 @@ export function EditorPicker() {
       <button
         ref={toggleRef}
         type="button"
-        className="button editor-picker__toggle"
+        className="editor-picker__toggle"
+        aria-label={`Editing as ${name}`}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-controls={isOpen ? menuId : undefined}
         onClick={isOpen ? close : open}
       >
-        Editing as: {name}
+        <span className="editor-picker__person-badge" aria-hidden="true">
+          <EditorBadge name={name} />
+        </span>
+        <span className="editor-picker__who">
+          <small className="editor-picker__caption">Editing as</small>
+          <strong className="editor-picker__current">{name}</strong>
+        </span>
+        <ChevronDownIcon />
       </button>
       {isOpen && isPhone && (
         <Sheet title="Editing as" onClose={close}>
-          {renderForm(false)}
+          {renderMenu(false)}
         </Sheet>
       )}
-      {isOpen && !isPhone && renderForm(true)}
+      {isOpen && !isPhone && renderMenu(true)}
     </div>
   );
 }

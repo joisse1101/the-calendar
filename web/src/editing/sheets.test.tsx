@@ -51,7 +51,7 @@ describe("Editing as at phone width", () => {
     setViewportWidth(1280);
     render(<EditorPicker />);
     await userEvent.click(screen.getByRole("button", { name: /Editing as/ }));
-    const dialog = screen.getByRole("dialog", { name: "Editing as" });
+    const dialog = screen.getByRole("dialog", { name: "Choose who is editing" });
     expect(dialog.closest(".sheet")).toBeNull();
     expect(dialog).toHaveClass("editor-picker__menu");
   });
@@ -61,7 +61,7 @@ describe("event form at phone width", () => {
   test("opens as a bottom sheet from the add control, and closing returns focus to it", async () => {
     setViewportWidth(390);
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
-    const add = await screen.findByRole("button", { name: "New event" });
+    const add = await screen.findByRole("button", { name: "Add event on Monday, March 4, 2030" });
     await userEvent.click(add);
     const sheet = screen.getByRole("dialog", { name: "New event" });
     expect(sheet.closest(".sheet")).not.toBeNull();
@@ -90,7 +90,7 @@ describe("event form at phone width", () => {
   test("at desktop width the form is still the native dialog", async () => {
     setViewportWidth(1280);
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
-    await userEvent.click(await screen.findByRole("button", { name: "New event" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
     const dialog = screen.getByRole("dialog", { name: "New event" });
     expect(dialog.tagName).toBe("DIALOG");
     expect(dialog.closest(".sheet")).toBeNull();

@@ -12,7 +12,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("ThemeToggle", () => {
   test("flips the attribute, stores the value and exposes the pressed state", async () => {
     render(<ThemeToggle />);
-    const button = screen.getByRole("button", { name: "Dark theme" });
+    const button = screen.getByRole("button", { name: "Dark mode" });
     expect(button).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(button);
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
@@ -35,7 +35,7 @@ describe("ThemeToggle", () => {
       throw new Error("blocked");
     });
     render(<ThemeToggle />);
-    await userEvent.click(screen.getByRole("button", { name: "Dark theme" }));
+    await userEvent.click(screen.getByRole("button", { name: "Dark mode" }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(screen.queryByRole("alert")).toBeNull();
   });

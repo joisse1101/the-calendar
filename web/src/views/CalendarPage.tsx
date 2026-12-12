@@ -1,13 +1,23 @@
 import type { CalendarEvent } from "@calendar/shared";
-import { useContext, useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
-import { Button, ViewSelector, type View } from "../components";
+import { useContext, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from "react";
+import { Button, PageShell, ViewSelector, type View } from "../components";
 import { ConnectionContext, ConnectionProvider, OFFLINE_WRITE_MESSAGE, useConnection } from "../hooks/useConnection";
 import { useEvents } from "../hooks/useEvents";
 import { useViewport } from "../hooks/useViewport";
-import { addDays, addMonths, dayRange, formatDate, formatMonth, monthGridDays, weekDays } from "../lib/calendarDates";
+import {
+  addDays,
+  addMonths,
+  dayRange,
+  formatDayTitle,
+  formatMonth,
+  formatWeekTitle,
+  monthGridDays,
+  weekDays,
+} from "../lib/calendarDates";
 import { DayView } from "./DayView";
 import { MonthView } from "./MonthView";
 import { PhoneCalendar } from "./PhoneCalendar";
+import { SelectedDay } from "./SelectedDay";
 import { WeekView } from "./WeekView";
 import "./CalendarPage.css";
 
@@ -24,8 +34,14 @@ export interface CalendarPageProps {
   onViewChange?: (date: Date, view: View) => void;
   onAddEvent?: (date: Date) => void;
   onSelectEvent?: (event: CalendarEvent) => void;
-  /** Event id -> last editor name, shown as a badge in month cells. */
+  /** Event id -> last editor name, shown with each event. */
   lastEditors?: ReadonlyMap<number, string>;
+  /** The "Editing as" control for the header. */
+  editingAs?: ReactNode;
+  /** The panel beside the calendar. */
+  aside?: ReactNode;
+  /** Takes the calendar's place while given. */
+  board?: ReactNode;
   ref?: Ref<CalendarPageHandle>;
 }
 
@@ -35,13 +51,10 @@ function visibleDays(view: View, date: Date): Date[] {
   return [date];
 }
 
-function periodLabel(view: View, date: Date): string {
+function periodTitle(view: View, date: Date): string {
   if (view === "month") return formatMonth(date);
-  if (view === "week") {
-    const days = weekDays(date);
-    return `Week of ${formatDate(days[0])}`;
-  }
-  return formatDate(date);
+  if (view === "week") return formatWeekTitle(date);
+  return formatDayTitle(date);
 }
 
 function step(view: View, date: Date, direction: 1 | -1): Date {
@@ -65,6 +78,9 @@ function CalendarPageBody({
   onAddEvent = NOOP,
   onSelectEvent = NOOP,
   lastEditors,
+  editingAs,
+  aside,
+  board,
   ref,
 }: CalendarPageProps) {
   const [chosenView, setView] = useState<View>(initialView);
@@ -102,69 +118,75 @@ function CalendarPageBody({
   // Shown at once, before the effect above has passed a failed read on to the connection.
   const showOffline = offline || (status === "error" && Boolean(error?.isNetworkFailure));
   const showError = status === "error" && !showOffline;
-  const showEmpty = status === "success" && events.length === 0 && !showOffline;
 
-  const period = view === "month" ? "month" : view === "week" ? "week" : "day";
   const viewProps = { events, date, onSelectEvent };
+  const isBoardShown = board !== undefined;
+  const navigation = {
+    onPrevious: () => setDate(step(view, date, -1)),
+    onNext: () => setDate(step(view, date, 1)),
+    onToday: () => setDate(new Date()),
+  };
+
+  function openDay(day: Date) {
+    setDate(day);
+    setView("day");
+  }
 
   return (
-    <div className="calendar-page">
-      <div className="calendar-page__toolbar">
-        {!isPhone && <ViewSelector value={view} onChange={setView} />}
-        <Button className="calendar-page__nav" onClick={() => setDate(step(view, date, -1))}>
-          Previous {period}
-        </Button>
-        <Button className="calendar-page__nav" onClick={() => setDate(new Date())}>
-          Today
-        </Button>
-        <Button className="calendar-page__nav" onClick={() => setDate(step(view, date, 1))}>
-          Next {period}
-        </Button>
-        <h2 className="calendar-page__period">{periodLabel(view, date)}</h2>
-        <Button variant="primary" className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
-          New event
-        </Button>
-      </div>
-      {status === "loading" && !hasLoaded && !showOffline && (
-        <p role="status" className="calendar-page__status">
-          Loading events…
-        </p>
-      )}
-      {showOffline && (
-        <div role="alert" className="calendar-page__offline">
-          <p className="calendar-page__error-message">
-            {hasLoaded ? "You are offline. The events shown were loaded earlier." : "You are offline. Events could not be loaded."}{" "}
-            {OFFLINE_WRITE_MESSAGE}
+    <PageShell
+      title={isBoardShown ? "Changes" : periodTitle(view, date)}
+      navigation={isBoardShown ? undefined : navigation}
+      views={!isBoardShown && !isPhone && <ViewSelector value={view} onChange={setView} />}
+      editingAs={editingAs}
+      action={
+        !isBoardShown &&
+        !isPhone && (
+          <Button variant="primary" className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
+            Add event
+          </Button>
+        )
+      }
+      aside={isBoardShown ? undefined : aside}
+    >
+      {board}
+      {/* Hidden, not unmounted, so the view and date survive a visit to the board. */}
+      <div className="calendar-page" hidden={isBoardShown}>
+        {showViews && !isPhone && <SelectedDay date={date} events={events} />}
+        {status === "loading" && !hasLoaded && !showOffline && (
+          <p role="status" className="calendar-page__status">
+            Loading events…
           </p>
-          <Button className="calendar-page__nav" onClick={reload}>
-            Retry
-          </Button>
-        </div>
-      )}
-      {showError && (
-        <div role="alert" className="calendar-page__error">
-          <p className="calendar-page__error-message">Could not load events: {error?.message}</p>
-          <Button className="calendar-page__nav" onClick={reload}>
-            Retry
-          </Button>
-        </div>
-      )}
-      {showEmpty && (
-        <div className="calendar-page__empty">
-          <p className="calendar-page__error-message">No events yet</p>
-          <Button className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
-            Add an event
-          </Button>
-        </div>
-      )}
-      {showViews && isPhone && <PhoneCalendar {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />}
-      {showViews && !isPhone && view === "month" && (
-        <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} />
-      )}
-      {showViews && !isPhone && view === "week" && (
-        <WeekView {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />
-      )}
-      {showViews && !isPhone && view === "day" && <DayView {...viewProps} onAddEvent={onAddEvent} />}
-    </div>
+        )}
+        {showOffline && (
+          <div role="alert" className="calendar-page__offline">
+            <p className="calendar-page__error-message">
+              {hasLoaded ? "You are offline. The events shown were loaded earlier." : "You are offline. Events could not be loaded."}{" "}
+              {OFFLINE_WRITE_MESSAGE}
+            </p>
+            <Button className="calendar-page__nav" onClick={reload}>
+              Retry
+            </Button>
+          </div>
+        )}
+        {showError && (
+          <div role="alert" className="calendar-page__error">
+            <p className="calendar-page__error-message">Could not load events: {error?.message}</p>
+            <Button className="calendar-page__nav" onClick={reload}>
+              Retry
+            </Button>
+          </div>
+        )}
+        {showViews && isPhone && <PhoneCalendar {...viewProps} onSelectDate={setDate} onAddEvent={onAddEvent} />}
+        {showViews && !isPhone && view === "month" && (
+          <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} onOpenDay={openDay} />
+        )}
+        {showViews && !isPhone && view === "week" && (
+          <WeekView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} onAddEvent={onAddEvent} />
+        )}
+        {showViews && !isPhone && view === "day" && (
+          <DayView {...viewProps} lastEditors={lastEditors} onAddEvent={onAddEvent} />
+        )}
+      </div>
+    </PageShell>
   );
 }

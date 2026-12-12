@@ -42,7 +42,7 @@ export function PhoneCalendar({ events, date, onSelectDate, onSelectEvent, onAdd
       </div>
       <ul aria-label={`Events on ${label}`} className="phone-calendar__list">
         {dayEvents.length === 0 ? (
-          <li className="phone-calendar__empty">No events</li>
+          <li className="phone-calendar__empty">Nothing planned for this day.</li>
         ) : (
           dayEvents.map((event) => (
             <li key={event.id}>

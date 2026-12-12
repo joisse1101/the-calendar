@@ -9,17 +9,20 @@ import { readQuery, writeQuery } from "../routing/queryState";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
 import { ChangesBoard } from "./ChangesBoard";
 import { DeleteDialog } from "./DeleteDialog";
+import { EditorPicker } from "./EditorPicker";
 import { EventForm } from "./EventForm";
 import { RecentChanges } from "./RecentChanges";
-import "./CalendarApp.css";
 
 /** Entries the app keeps so the panel and the last editor of each event come from one fetch. */
 const LOG_LIMIT = 50;
 
+/** What a caller may set on the page; the app supplies the rest. */
+export type CalendarAppProps = Pick<CalendarPageProps, "initialDate" | "initialView">;
+
 type OpenForm = { mode: "new"; date: Date } | { mode: "edit"; event: CalendarEvent };
 
 /** The calendar with its event form: add and select open the form, a save closes it and reloads the view. */
-export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSelectEvent" | "lastEditors" | "onViewChange" | "ref">) {
+export function CalendarApp(pageProps: CalendarAppProps) {
   return (
     <ConnectionProvider>
       <CalendarAppBody {...pageProps} />
@@ -27,7 +30,7 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
   );
 }
 
-function CalendarAppBody(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSelectEvent" | "lastEditors" | "onViewChange" | "ref">) {
+function CalendarAppBody(pageProps: CalendarAppProps) {
   const { route, navigate } = useRoute();
   const isPhone = useViewport() === "phone";
   const boardOpen = route === "changes";
@@ -70,20 +73,18 @@ function CalendarAppBody(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSe
 
   return (
     <>
-      {boardOpen && <ChangesBoard onBack={() => navigate("calendar")} />}
-      <div className="calendar-app" hidden={boardOpen}>
-        <CalendarPage
-          {...pageProps}
-          initialDate={pageProps.initialDate ?? initial.date}
-          initialView={pageProps.initialView ?? initial.view}
-          onViewChange={writeQuery}
-          lastEditors={lastEditors}
-          ref={pageRef}
-          onAddEvent={(date) => setOpenForm({ mode: "new", date })}
-          onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
-        />
-        <RecentChanges log={log} onOpenBoard={() => navigate("changes")} />
-      </div>
+      <CalendarPage
+        initialDate={pageProps.initialDate ?? initial.date}
+        initialView={pageProps.initialView ?? initial.view}
+        onViewChange={writeQuery}
+        lastEditors={lastEditors}
+        ref={pageRef}
+        onAddEvent={(date) => setOpenForm({ mode: "new", date })}
+        onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
+        editingAs={<EditorPicker />}
+        aside={<RecentChanges log={log} onOpenBoard={() => navigate("changes")} />}
+        board={boardOpen ? <ChangesBoard onBack={() => navigate("calendar")} /> : undefined}
+      />
       {openForm?.mode === "new" && (
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onGone={onGone} />
       )}

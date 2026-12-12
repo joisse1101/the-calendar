@@ -2,10 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer } from "../api/mockServer";
-import { PageShell } from "../components";
 import { readComponentCss } from "../components/cssRules";
 import { CalendarApp } from "../editing/CalendarApp";
-import { EditorPicker } from "../editing/EditorPicker";
 import { viewportFor, type Viewport } from "../styles/breakpoints";
 import { isShown, VISIBILITY } from "../styles/visibility";
 import { setViewportWidth } from "../test/mockViewport";
@@ -42,11 +40,7 @@ afterEach(() => {
 });
 
 function renderApp() {
-  return render(
-    <PageShell title="Calendar" editingAs={<EditorPicker />}>
-      <CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />
-    </PageShell>,
-  );
+  return render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
 }
 
 /** Each part of the table, found in the markup at the current width. */
@@ -98,10 +92,11 @@ describe("who sees what", () => {
   });
 
   test("the parts that CSS hides have the rule in the stylesheet", () => {
-    const app = readComponentCss("../editing/CalendarApp");
-    const phone = app.slice(app.indexOf("@media (max-width: 639px)"));
+    const shell = readComponentCss("PageShell");
+    const phone = shell.slice(shell.indexOf("@media (max-width: 639px)"));
     expect(phone).toMatch(/\.recent-changes\s*\{\s*display:\s*none;/);
-    expect(phone).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    const narrow = shell.slice(shell.indexOf("@media (max-width: 1023px)"));
+    expect(narrow).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
     const month = readComponentCss("../views/MonthView");
     expect(month.slice(month.indexOf("@media (max-width: 1023px)"))).toMatch(/\.month-view__badge\s*\{\s*display:\s*none;/);
   });

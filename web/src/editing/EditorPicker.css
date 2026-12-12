@@ -2,16 +2,61 @@
   position: relative;
 }
 
+.editor-picker__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-tight);
+  min-height: var(--tap);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-md);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.editor-picker__toggle:hover {
+  background: var(--bg-surface-hover);
+}
+
+.editor-picker__person-badge {
+  display: inline-flex;
+  flex: none;
+}
+
+.editor-picker__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.editor-picker__caption {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.editor-picker__current {
+  font-weight: 600;
+}
+
 .editor-picker__menu {
   position: absolute;
   top: 100%;
   right: 0;
   z-index: 1;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  width: var(--menu-width);
   margin-top: var(--space-2);
-  padding: var(--space-4);
+  padding: var(--space-2);
   font-family: var(--font-family-body);
   color: var(--text-main);
   background: var(--bg-overlay);
@@ -20,17 +65,77 @@
   border-radius: var(--radius);
 }
 
-.editor-picker__sheet-form {
+.editor-picker__sheet-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.editor-picker__lede {
+  margin: var(--space-1) var(--space-2) var(--space-2);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.editor-picker__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  width: 100%;
+  padding: 0 var(--space-2);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--text-main);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-picker__person:hover {
+  background: var(--bg-surface-hover);
+}
+
+.editor-picker__person[aria-pressed="true"] {
+  color: var(--brand-text-dark);
+  background: var(--brand-surface-subtle);
+}
+
+.editor-picker__person-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-picker__tick {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+.editor-picker__person[aria-pressed="true"] .editor-picker__tick {
+  visibility: visible;
+}
+
+.editor-picker__other {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  border-top: thin solid var(--border-subtle);
 }
 
 .editor-picker__label {
-  font-size: var(--font-size-md);
+  font-size: var(--font-sm);
+  font-weight: 600;
 }
 
 .editor-picker__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap);
   font-family: var(--font-family-body);
   font-size: var(--font-size-md);
   color: var(--text-main);
@@ -46,6 +151,7 @@
 
 .editor-picker__input:focus-visible,
 .editor-picker__toggle:focus-visible,
+.editor-picker__person:focus-visible,
 .editor-picker__action:focus-visible {
   outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: var(--space-1);
@@ -57,20 +163,43 @@
   color: var(--color-danger);
 }
 
-.editor-picker__note {
-  margin: 0;
-  font-size: var(--font-sm);
-  color: var(--text-muted);
+/* The dark brand tint is near white, so tinted parts use the raised surface there. */
+:root[data-theme="dark"] .editor-picker__person[aria-pressed="true"] {
+  color: var(--text-main);
+  background: var(--bg-surface-hover);
 }
 
-.editor-picker__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
+/* Phone: the control is a strip across the header. */
+@media (max-width: 639px) {
+  .editor-picker__toggle {
+    width: 100%;
+    color: var(--brand-text-dark);
+    background: var(--brand-surface-subtle);
+    border-color: var(--brand-border-strong);
+  }
+
+  .editor-picker__toggle:hover {
+    background: var(--brand-surface-subtle);
+  }
+
+  .editor-picker__caption {
+    color: var(--brand-text-dark);
+  }
+
+  .editor-picker__who {
+    flex: 1;
+  }
+
+  :root[data-theme="dark"] .editor-picker__toggle,
+  :root[data-theme="dark"] .editor-picker__caption {
+    color: var(--text-main);
+    background: var(--bg-surface-hover);
+  }
 }
 
 @media (pointer: coarse) {
   .editor-picker__toggle,
+  .editor-picker__person,
   .editor-picker__action,
   .editor-picker__input {
     min-height: var(--tap);

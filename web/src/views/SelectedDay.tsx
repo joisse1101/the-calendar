@@ -1,0 +1,19 @@
+import type { CalendarEvent } from "@calendar/shared";
+import { formatSelectedDay } from "../lib/calendarDates";
+import { groupByDay, toDayKey } from "../lib/groupByDay";
+
+function countLabel(count: number): string {
+  if (count === 0) return "Nothing planned";
+  return count === 1 ? "1 event" : `${count} events`;
+}
+
+/** The line above the view: the selected day and how many events it has. */
+export function SelectedDay({ date, events }: { date: Date; events: readonly CalendarEvent[] }) {
+  const count = groupByDay(events).get(toDayKey(date))?.length ?? 0;
+  return (
+    <div className="calendar-page__selected">
+      <h2 className="calendar-page__selected-title">{formatSelectedDay(date)}</h2>
+      <span className="calendar-page__selected-count">{countLabel(count)}</span>
+    </div>
+  );
+}
