@@ -280,4 +280,4 @@ The data folder stays until you delete it. The service account can be removed wi
 
 Checked by running the start-up check on a development machine with Docker, with a stand-in for OMV: the proxy serves the calendar and passes on to port 8080 under the four names, closes other names without a response, replaces a forged client address, keeps the request limit per device, and the name server answers the two `.home.arpa` names. Checked against the files in `deploy/pi/`: the settings and file names.
 
-Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Unchecked: the release workflow has not yet run on GitHub.
+Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Checked: the workflow built, tested and ran the start-up check on a pull request on GitHub. Unchecked: publishing a release has not been run.

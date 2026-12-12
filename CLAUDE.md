@@ -8,7 +8,7 @@ A simple shared calendar where everybody can read and write. The brief mentions 
 
 ## Current state
 
-An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete, the "Editing as" name and change log, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest. For a Raspberry Pi, the server can serve the built page itself (`WEB_DIR`), a `Dockerfile` packs both into one image, `deploy/pi/` holds the setup files and `.github/workflows/release.yml` checks each pull request and publishes on a release; the workflow and the Pi steps have not been run yet.
+An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete, the "Editing as" name and change log, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest. For a Raspberry Pi, the server can serve the built page itself (`WEB_DIR`), a `Dockerfile` packs both into one image, `deploy/pi/` holds the setup files and `.github/workflows/release.yml` checks each pull request and publishes on a release; the pull-request check has run on GitHub, while publishing and the Pi steps have not been run yet.
 
 Commands, all from the repo root:
 

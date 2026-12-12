@@ -61,4 +61,4 @@ The bundle holds `.env.example`, which the owner copies once, so a newer bundle 
 
 Checked: the start-up check passed on a development machine under Docker Desktop with an x86 image and with an emulated ARM 64-bit image, and failed when the proxy was changed to pass a forged header on. Checked against the files: the workflow's jobs and permissions.
 
-Unchecked: the release workflow has not yet run on GitHub, so the ARM runner, the publish steps and the bundle upload are untested. Unchecked: nothing was run on a Raspberry Pi.
+Checked: the workflow's `check` job, with its start-up check, passed on a pull request on GitHub's ARM 64-bit runner. Unchecked: the `publish` job has not run, so pushing the image and uploading the bundle are untested. Unchecked: nothing was run on a Raspberry Pi.
