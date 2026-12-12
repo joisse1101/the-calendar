@@ -33,10 +33,10 @@ Satisfies: request-rate-limit (all requirements).
 
 Satisfies: the proposal's Wiki pages list. Write each page as `wiki/Writing-The-Docs.md` says.
 
-- [ ] 5.1 Docs task: add wiki/calendar-server/overview.md (opens with an `| I want to | Do this |` table; says what the server does and how to run and test it). Verify `python scripts/check_docs.py` passes.
-- [ ] 5.2 Docs task: add wiki/calendar-server/reference.md (tables for endpoints, event fields, change-log fields, error codes, rate limit and environment variables). Verify `python scripts/check_docs.py` passes.
-- [ ] 5.3 Docs task: add wiki/calendar-server/design.md (opens with `## Current design`: libraries and why, layout, schema, stale-version rule, rate limit). Verify `python scripts/check_docs.py` passes.
-- [ ] 5.4 Docs task: modify wiki/_Sidebar.md to list the three new pages, modify wiki/Home.md to link them (overview under Using, reference and design under Contributing), and modify CLAUDE.md to add a routing-table row for `wiki/calendar-server/` and replace "Current state" with the real stack, the run, build, test and single-test commands, and the architecture (where events are stored and how reads and writes reach the store). Keep the Open design points section but update it to say last-write-wins is not used and the rate limit exists. Verify `python scripts/check_docs.py` passes.
+- [x] 5.1 Docs task: add wiki/calendar-server/overview.md (opens with an `| I want to | Do this |` table; says what the server does and how to run and test it). Verify `python scripts/check_docs.py` passes.
+- [x] 5.2 Docs task: add wiki/calendar-server/reference.md (tables for endpoints, event fields, change-log fields, error codes, rate limit and environment variables). Verify `python scripts/check_docs.py` passes.
+- [x] 5.3 Docs task: add wiki/calendar-server/design.md (opens with `## Current design`: libraries and why, layout, schema, stale-version rule, rate limit). Verify `python scripts/check_docs.py` passes.
+- [x] 5.4 Docs task: modify wiki/_Sidebar.md to list the three new pages, modify wiki/Home.md to link them (overview under Using, reference and design under Contributing), and modify CLAUDE.md to add a routing-table row for `wiki/calendar-server/` and replace "Current state" with the real stack, the run, build, test and single-test commands, and the architecture (where events are stored and how reads and writes reach the store). Keep the Open design points section but update it to say last-write-wins is not used and the rate limit exists. Verify `python scripts/check_docs.py` passes.
 
 ## 6. Integration check
 
