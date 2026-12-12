@@ -3,6 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        var t = "light";
+        try {
+          var s = localStorage.getItem("calendar-theme");
+          if (s === "light" || s === "dark") t = s;
+          else if (matchMedia("(prefers-color-scheme: dark)").matches) t = "dark";
+        } catch (e) {
+          try {
+            if (matchMedia("(prefers-color-scheme: dark)").matches) t = "dark";
+          } catch (e2) {}
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
     <title>Calendar</title>
   </head>
   <body>

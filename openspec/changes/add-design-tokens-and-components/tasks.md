@@ -11,8 +11,8 @@ Change A must be applied first. Paths below are relative to the client folder th
 
 ## 2. Theme toggle
 
-- [ ] 2.1 Add the head script that sets the theme from the stored choice or the device preference before first paint, with safe handling of blocked storage. Satisfies: Persisted choice, First-visit default, Unavailable storage. Verify with tests for stored dark, device dark with nothing stored, and a storage error.
-- [ ] 2.2 Add the ThemeToggle component that switches the theme, reports its state to screen readers and stores the choice. Satisfies: Switching themes, Toggle on every screen. Verify with a test that using it flips the attribute, stores the value and exposes the pressed state.
+- [x] 2.1 Add the head script that sets the theme from the stored choice or the device preference before first paint, with safe handling of blocked storage. Satisfies: Persisted choice, First-visit default, Unavailable storage. Verify with tests for stored dark, device dark with nothing stored, and a storage error.
+- [x] 2.2 Add the ThemeToggle component that switches the theme, reports its state to screen readers and stores the choice. Satisfies: Switching themes, Toggle on every screen. Verify with a test that using it flips the attribute, stores the value and exposes the pressed state.
 
 ## 3. Components
 
