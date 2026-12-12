@@ -5,6 +5,12 @@ body {
   overflow-x: hidden;
 }
 
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
 .page-shell {
   box-sizing: border-box;
   max-width: 100%;

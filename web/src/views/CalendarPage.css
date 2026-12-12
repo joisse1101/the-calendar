@@ -14,7 +14,7 @@
 }
 
 .calendar-page__period {
-  flex: 1;
+  flex: 1 1 var(--period-min-width);
   margin: 0;
   font-size: var(--font-size-lg);
 }
