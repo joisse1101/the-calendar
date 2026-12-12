@@ -1,8 +1,8 @@
 # Calendar server reference
 
-This page holds the facts to look up about the calendar server: endpoints, fields, error codes, the rate limit and the environment variables. For what the server does and how to run it, see the [overview](overview.md). For why it is built this way, see the [design](design.md).
+This page holds the facts to look up about the calendar server: endpoints, fields, error codes, the rate limit, the page files and the environment variables. For what the server does and how to run it, see the [overview](overview.md). For why it is built this way, see the [design](design.md).
 
-All paths start with `/api`, bodies are JSON, field names are camelCase, and times are ISO 8601 date-times such as `2030-01-15T09:00:00Z`.
+All API paths start with `/api`, API bodies are JSON, field names are camelCase, and times are ISO 8601 date-times such as `2030-01-15T09:00:00Z`.
 
 ## Endpoints
 
@@ -62,6 +62,20 @@ Every error is JSON in the shape `{ "error": { "code": "...", "message": "..." }
 
 Each client address may make 120 requests to `/api/*` in a 60-second window. The window starts at the address's first request and the count starts again when it ends. The count lives in memory, so a restart resets it. The address is the socket address, and `X-Forwarded-For` is ignored unless `TRUSTED_PROXY` is `true`.
 
+## Page files
+
+With `WEB_DIR` set, the server answers `GET` and `HEAD` requests from the built web page in that folder. These requests are not rate limited.
+
+| Request | Answer |
+| --- | --- |
+| Anything under `/api` | The API, and an unknown route gets the JSON `not_found` error |
+| A path that names a file in the folder | That file |
+| A path under `/assets` that names no file | 404 |
+| Any other path, such as `/` or `/changes` | `index.html`, so the page can handle its own routes |
+| A method other than `GET` or `HEAD` outside `/api` | 404 |
+
+No file outside the folder is served, whether the path climbs with `..`, encoded dots or encoded slashes.
+
 ## Environment variables
 
 | Variable | Default | Meaning |
@@ -69,7 +83,8 @@ Each client address may make 120 requests to `/api/*` in a 60-second window. The
 | `DATABASE_FILE` | `data/calendar.db` | Path of the SQLite file; its folder is created when missing <!-- docs-check: ignore --> |
 | `PORT` | `3000` | Port to listen on, a whole number from 0 to 65535; the server refuses to start on any other value |
 | `TRUSTED_PROXY` | off | Set to `true` only behind a proxy you control, so the first `X-Forwarded-For` address counts as the client address |
+| `WEB_DIR` | none | Folder of the built web page, relative to where the server starts or absolute; without it only the API is served, and the server refuses to start when the folder has no `index.html` |
 
 ## Checked and unchecked
 
-Checked against `server/src/app.ts`, `server/src/events.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. Unchecked: no request was sent to a running server while writing this page.
+Checked against `server/src/app.ts`, `server/src/events.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list. Unchecked: the other endpoints were not sent to a running server.

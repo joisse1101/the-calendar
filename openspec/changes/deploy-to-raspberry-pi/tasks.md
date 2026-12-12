@@ -2,9 +2,9 @@
 
 ## 1. Server serves the web page
 
-- [ ] 1.1 Add an optional web folder to `createApp` and `WEB_DIR` to `server/src/index.ts`, serving files, the page fallback and the exceptions for `/api` and `/assets`. Add tests with a mock web folder under `.scratch/` or an in-test temp folder for every scenario of `web-app-hosting`, including path climbing. Verify: `npm test` passes.
-- [ ] 1.2 Check the built app end to end: `npm run build`, start `server/dist/index.js` with `WEB_DIR=web/dist` and a database under `.scratch/`, then load `/` and `/changes`. Verify: both show the calendar and adding an event works.
-- [ ] 1.3 Docs task: modified wiki/calendar-server/overview.md, modified wiki/calendar-server/reference.md, modified wiki/calendar-server/design.md (`WEB_DIR` and serving the page). Verify: `python scripts/check_docs.py` passes.
+- [x] 1.1 Add an optional web folder to `createApp` and `WEB_DIR` to `server/src/index.ts`, serving files, the page fallback and the exceptions for `/api` and `/assets`. Add tests with a mock web folder under `.scratch/` or an in-test temp folder for every scenario of `web-app-hosting`, including path climbing. Verify: `npm test` passes. (result: npm test -> 45 files, 518 passed; npm run build -> exit 0)
+- [x] 1.2 Check the built app end to end: `npm run build`, start `server/dist/index.js` with `WEB_DIR=web/dist` and a database under `.scratch/`, then load `/` and `/changes`. Verify: both show the calendar and adding an event works. (result: built server on port 3111 -> / and /changes 200 and showed the calendar in headless Edge, asset 200, event added by API and by the form)
+- [x] 1.3 Docs task: modified wiki/calendar-server/overview.md, modified wiki/calendar-server/reference.md, modified wiki/calendar-server/design.md (`WEB_DIR` and serving the page). Verify: `python scripts/check_docs.py` passes. (result: python scripts/check_docs.py -> docs check passed)
 
 ## 2. Image and Pi setup files
 

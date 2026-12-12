@@ -1,6 +1,6 @@
 # Calendar server
 
-The calendar server stores events in one SQLite file and offers them to the web screens as a JSON API. Everybody who can reach it can read and change every event, because the calendar has no sign-in. This page says what the server does and how to run and test it.
+The calendar server stores events in one SQLite file and offers them to the web screens as a JSON API. It can also serve the built web page itself. Everybody who can reach it can read and change every event, because the calendar has no sign-in. This page says what the server does and how to run and test it.
 
 | I want to | Do this |
 | --- | --- |
@@ -9,6 +9,7 @@ The calendar server stores events in one SQLite file and offers them to the web 
 | Run all tests | Run `npm test` |
 | Run the tests of one file | Run `npm test -- server/src/events.test.ts` |
 | Run one test by name | Run `npm test -- server/src/events.test.ts -t "stale"` |
+| Run the built app without the Vite dev server | Run `npm run build`, then start the server with `WEB_DIR`, see [Serve the built page](#serve-the-built-page) |
 | Look up an endpoint, a field or an error code | Read the [reference](reference.md) |
 | Change the port or the database file | Set `PORT` or `DATABASE_FILE`, see the [reference](reference.md#environment-variables) |
 | Understand why it is built this way | Read the [design](design.md) |
@@ -27,10 +28,20 @@ Install once with `npm install` from the repo root, which installs all three pac
 
 The database file is created on the first start, together with its folder. Without `DATABASE_FILE` it is `data/calendar.db` under the folder you started the server from. <!-- docs-check: ignore -->
 
+## Serve the built page
+
+An installed calendar needs no development tools, because one server delivers both the page and the API on the same port. Build every package with `npm run build`, then start the server from the repo root with `WEB_DIR` naming the built page. In a POSIX shell:
+
+```sh
+WEB_DIR=web/dist node server/dist/index.js
+```
+
+Open `http://localhost:3000`. The server refuses to start when the folder holds no `index.html`. Without `WEB_DIR` it serves only the API, and `/` answers 404. The [reference](reference.md#page-files) says which address gets which answer.
+
 ## Test it
 
-`npm test` runs Vitest once over all packages. The server tests use an in-memory database and call the app without opening a port, so they touch no file and need no running server. Rate-limit tests use a fake clock.
+`npm test` runs Vitest once over all packages. It needs the `shared` package built first, so on a fresh checkout run `npm run build` once. The server tests use an in-memory database, and most call the app without opening a port. The tests of the page files write a mock web folder under `.scratch/` and remove it afterwards, and a few of them open a local port. Rate-limit tests use a fake clock.
 
 ## Checked and unchecked
 
-Checked against the code: the commands in the table, the defaults and the behavior described above. Unchecked: running `npm run dev` end to end on a fresh machine was not repeated while writing this page.
+Checked against the code: the commands in the table, the defaults and the behavior described above. Serving the built page was run on Windows, where `/` and `/changes` showed the calendar and adding an event worked. Unchecked: serving the built page on Linux was not tried. Unchecked: running `npm run dev` end to end on a fresh machine was not repeated while writing this page.
