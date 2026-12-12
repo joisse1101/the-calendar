@@ -1,0 +1,15 @@
+# Everything stays out of the build unless it is listed here, so local data and settings
+# cannot end up in an image.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!shared
+!server
+!web
+
+**/node_modules
+**/dist
+**/data
+**/*.db
+**/.env*

@@ -1,0 +1,37 @@
+# The calendar, the proxy on port 80 and the DNS server for Tailscale devices.
+# Settings come from .env in this folder; see .env.example.
+name: calendar
+
+services:
+  calendar:
+    image: ${CALENDAR_IMAGE:?set CALENDAR_IMAGE in .env}:${CALENDAR_VERSION:-latest}
+    init: true
+    # The Pi's service account, so the calendar never runs as a person's account.
+    user: "${CALENDAR_UID:?set CALENDAR_UID in .env}:${CALENDAR_GID:?set CALENDAR_GID in .env}"
+    restart: unless-stopped
+    # Only nginx on this machine can reach it, so the address nginx reports can be trusted.
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      TRUSTED_PROXY: "true"
+    volumes:
+      - ${CALENDAR_DATA_DIR:-./data}:/app/data
+
+  nginx:
+    image: nginx:1.30-alpine
+    # On the host network nginx sees each device's address and reaches OMV on 127.0.0.1.
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+
+  coredns:
+    image: coredns/coredns:1.15.0
+    network_mode: host
+    # Also covers a start before Tailscale is up: it exits and is started again.
+    restart: unless-stopped
+    command: ["-conf", "/etc/coredns/Corefile"]
+    environment:
+      TAILSCALE_ADDRESS: ${TAILSCALE_ADDRESS:?set TAILSCALE_ADDRESS in .env}
+    volumes:
+      - ./Corefile:/etc/coredns/Corefile:ro

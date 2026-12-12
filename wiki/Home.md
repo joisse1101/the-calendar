@@ -11,6 +11,7 @@ Welcome. This wiki holds the docs for this project, one page per topic.
 - [Calendar views overview](calendar-views/overview.md): the month, week and day views, and adding, editing and deleting events
 - [Change log overview](change-log/overview.md): setting the name you edit under, the Recent changes panel and seeing what changed
 - [Responsive layout overview](responsive-layout/overview.md): the phone, tablet and desktop widths, the two routes and what shows where
+- [Deployment on a Raspberry Pi](deployment/overview.md): installing, updating, backing up and reaching the calendar on the Pi
 
 ## Contributing
 
@@ -20,6 +21,7 @@ Welcome. This wiki holds the docs for this project, one page per topic.
 - [Calendar views design](calendar-views/design.md): the shared events hook, grid and list choices, status handling and the editor name source, with the reasons
 - [Change log design](change-log/design.md): the editor body field, validation, stored log parts, refresh and list, with the reasons
 - [Responsive layout design](responsive-layout/design.md): breakpoints, the visibility table, the sheet, tap size and contrast, with the reasons
+- [Deployment design](deployment/design.md): the image, the release workflow, the start-up check, the services and names on the Pi, with the reasons
 - [Writing the docs](Writing-The-Docs.md): page kinds, audience, readability rules, glossary and certainty labels
 
 <!-- Edited by hand: this page belongs to the repo. Link each page you add here, in the section of its audience, and list it in _Sidebar.md in reading order. -->

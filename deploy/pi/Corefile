@@ -1,0 +1,22 @@
+# Answers Tailscale devices for the two names under home.arpa with the Pi's Tailscale
+# address, and listens on that address only. Names outside home.arpa are refused.
+home.arpa:53 {
+    bind {$TAILSCALE_ADDRESS}
+
+    # The rules below are tried in this order.
+    template IN A {
+        match (?i)^(calendar|omv)\.home\.arpa\.$
+        answer "{{ .Name }} 60 IN A {$TAILSCALE_ADDRESS}"
+        fallthrough
+    }
+    # Any other query type for the two names, such as AAAA, succeeds with no records.
+    template IN ANY {
+        match (?i)^(calendar|omv)\.home\.arpa\.$
+        rcode NOERROR
+        fallthrough
+    }
+    template ANY ANY {
+        rcode NXDOMAIN
+    }
+    errors
+}

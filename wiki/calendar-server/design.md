@@ -25,6 +25,12 @@ Inside `server/src/`:
 
 Because `createApp` takes the database as an argument, a test passes an in-memory database and never touches a file.
 
+### Serving the page
+
+`createApp` takes an optional `webDir`, and `index.ts` passes it `WEB_DIR`. The Hono Node adapter's `serveStatic` delivers the files, mounted after the API routes and only for reads outside `/api`. A read that names no file gets `index.html`, because the browser handles routes such as `/changes` and a reload must reach the page. Under `/assets` a missing file stays 404, so a broken build shows as a missing file instead of HTML in place of a script.
+
+Without `WEB_DIR` nothing changes, so development keeps using the Vite dev server. `index.ts` refuses to start when the folder has no `index.html`, so a wrong setting shows at start instead of as a 404 later. Serving the files from nginx was passed over because the page and the API would then be two things to version together.
+
 ### Schema
 
 Two tables hold everything. `events` has the fields in the [reference](reference.md#event-fields) with columns named in snake case, such as `all_day`, and an index on `start`. `change_log` has `event_id`, `editor`, `action`, `event_title` and `at`, with an index on its id in descending order.

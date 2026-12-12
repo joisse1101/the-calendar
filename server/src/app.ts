@@ -5,6 +5,7 @@ import {
   type ErrorBody,
   type ErrorCode,
 } from "@calendar/shared";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
@@ -24,7 +25,13 @@ import {
 export interface AppOptions extends EventOptions {
   /** Runs before every /api route; the rate limiter mounts here. */
   middleware?: MiddlewareHandler;
+  /** Folder of the built web page. Without it only the API is served. */
+  webDir?: string;
 }
+
+const API_PATH = /^\/api(\/|$)/;
+/** A missing asset is a fault, so it answers 404 instead of opening the page. */
+const ASSET_PATH = /^\/assets(\/|$)/;
 
 class BadRequestError extends Error {
   constructor(message: string) {
@@ -82,6 +89,21 @@ function readEventId(c: Context): number {
   return parseOrThrow(digitsSchema.pipe(z.number().int().min(1)), c.req.param("id")) as number;
 }
 
+/**
+ * Serves the files of `webDir` to reads outside /api, and its index.html to any other such read
+ * that is not under /assets, so the browser's own routes survive a reload.
+ */
+function mountWebPage(app: Hono, webDir: string): void {
+  const serveFile = serveStatic({ root: webDir });
+  const servePage = serveStatic({ root: webDir, path: "index.html" });
+
+  app.get("*", (c, next) => (API_PATH.test(c.req.path) ? next() : serveFile(c, next)));
+  app.get("*", (c, next) => {
+    const isPageAddress = !API_PATH.test(c.req.path) && !ASSET_PATH.test(c.req.path);
+    return isPageAddress ? servePage(c, next) : next();
+  });
+}
+
 export function createApp(db: Db, options: AppOptions = {}): Hono {
   const app = new Hono();
   const eventOptions: EventOptions = { clock: options.clock };
@@ -126,6 +148,11 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     const query = parseOrThrow(changeLogQuerySchema, c.req.query());
     return c.json({ entries: listChangeLog(db, query) });
   });
+
+  // After the API routes, so they are matched first.
+  if (options.webDir) {
+    mountWebPage(app, options.webDir);
+  }
 
   app.notFound((c) => errorResponse(c, 404, "not_found", "Route not found"));
 

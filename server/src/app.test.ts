@@ -1,5 +1,11 @@
 import { errorBodySchema } from "@calendar/shared";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { serve, type ServerType } from "@hono/node-server";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
+import type { AddressInfo } from "node:net";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
 import { openDatabase } from "./db.js";
 
@@ -344,5 +350,168 @@ describe("editor name in the change log", () => {
     expect(res.status).toBe(200);
     const del = await send(app, "DELETE", `/api/events/${created.id}`, { version: 2, editor: "bob" });
     expect(del.status).toBe(204);
+  });
+});
+
+describe("serving the web page", () => {
+  const scratchDir = fileURLToPath(new URL("../../.scratch/", import.meta.url));
+  const pageHtml = "<!doctype html><title>mock calendar page</title>";
+  const assetJs = "console.log('mock asset');";
+  const marker = "MOCK-SECRET-OUTSIDE-THE-WEB-FOLDER";
+  let baseDir: string;
+  let webDir: string;
+  let secretFile: string;
+
+  beforeAll(() => {
+    mkdirSync(scratchDir, { recursive: true });
+    baseDir = mkdtempSync(join(scratchDir, "web-hosting-"));
+    webDir = join(baseDir, "web");
+    secretFile = join(baseDir, "secret.txt");
+    mkdirSync(join(webDir, "assets"), { recursive: true });
+    writeFileSync(join(webDir, "index.html"), pageHtml);
+    writeFileSync(join(webDir, "assets", "app-mock.js"), assetJs);
+    writeFileSync(secretFile, marker);
+  });
+
+  afterAll(() => {
+    rmSync(baseDir, { recursive: true, force: true });
+  });
+
+  function setupWithPage() {
+    return createApp(openDatabase(":memory:"), { clock, webDir });
+  }
+
+  it("serves the page at / and answers the api from the same app", async () => {
+    const app = setupWithPage();
+    const page = await app.request("/");
+    const added = await send(app, "POST", "/api/events", eventBody({ title: "mock event" }));
+
+    expect(page.status).toBe(200);
+    expect(page.headers.get("content-type")).toContain("text/html");
+    expect(await page.text()).toBe(pageHtml);
+    expect(added.status).toBe(201);
+  });
+
+  it("serves a page file with its content type", async () => {
+    const res = await setupWithPage().request("/assets/app-mock.js");
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("javascript");
+    expect(await res.text()).toBe(assetJs);
+  });
+
+  it.each(["/", "/changes"])("answers 404 for %s when no web page is given", async (path) => {
+    const { app } = setup();
+    const page = await app.request(path);
+    const api = await app.request("/api/change-log");
+
+    expect(page.status).toBe(404);
+    expect(api.status).toBe(200);
+  });
+
+  it.each(["/changes", "/changes?week=2026-05-04", "/no/such/address"])(
+    "returns the page for %s",
+    async (path) => {
+      const res = await setupWithPage().request(path);
+
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe(pageHtml);
+    },
+  );
+
+  it.each(["/assets/missing.js", "/assets", "/assets/"])("answers 404 for %s", async (path) => {
+    const res = await setupWithPage().request(path);
+
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain("mock calendar page");
+  });
+
+  it.each(["/api", "/api/", "/api/nothing"])("answers %s with the JSON not_found error", async (path) => {
+    const res = await setupWithPage().request(path);
+
+    expect(res.status).toBe(404);
+    expect(errorBodySchema.parse(await res.json()).error.code).toBe("not_found");
+  });
+
+  it("answers HEAD on a page address like GET, without a body", async () => {
+    const res = await setupWithPage().request("/changes", { method: "HEAD" });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    expect(res.headers.get("content-length")).toBe(String(pageHtml.length));
+    expect(await res.text()).toBe("");
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS"])(
+    "does not return the page for %s outside /api",
+    async (method) => {
+      const app = setupWithPage();
+      for (const path of ["/", "/changes", "/assets/app-mock.js"]) {
+        const res = await app.request(path, { method });
+
+        expect(res.status).toBe(404);
+        expect(errorBodySchema.parse(await res.json()).error.code).toBe("not_found");
+      }
+    },
+  );
+
+  describe("path climbing", () => {
+    let server: ServerType;
+    let port: number;
+
+    beforeAll(async () => {
+      server = serve({ fetch: setupWithPage().fetch, port: 0, hostname: "127.0.0.1" });
+      await new Promise((done) => server.once("listening", done));
+      port = (server.address() as AddressInfo).port;
+    });
+
+    afterAll(async () => {
+      await new Promise((done) => server.close(done));
+    });
+
+    /** Sends the path exactly as written; fetch and `app.request` would resolve `..` first. */
+    function getRaw(path: string): Promise<string> {
+      return new Promise((done, fail) => {
+        const req = request({ host: "127.0.0.1", port, path }, (res) => {
+          let body = "";
+          res.setEncoding("utf8");
+          res.on("data", (chunk: string) => (body += chunk));
+          res.on("end", () => done(body));
+        });
+        req.on("error", fail);
+        req.end();
+      });
+    }
+
+    it("returns a page file for its plain path", async () => {
+      expect(await getRaw("/assets/app-mock.js")).toBe(assetJs);
+    });
+
+    it.each([
+      "/../secret.txt",
+      "/assets/../../secret.txt",
+      "/%2e%2e/secret.txt",
+      "/.%2E/secret.txt",
+      "/assets/%2e%2e/%2e%2e/secret.txt",
+      "/..%2fsecret.txt",
+      "/%2e%2e%2Fsecret.txt",
+      "/assets/..%2f..%2fsecret.txt",
+      "/..\\secret.txt",
+      "/..%5csecret.txt",
+      "/%2e%2e%5Csecret.txt",
+      "/assets/..%5c..%5csecret.txt",
+      "//../secret.txt",
+      "/%252e%252e%252fsecret.txt",
+      "/..%20/secret.txt",
+      "/..%00/secret.txt",
+    ])("returns no file from outside the web folder for %s", async (path) => {
+      expect(await getRaw(path)).not.toContain(marker);
+    });
+
+    it("returns no file named by its absolute path", async () => {
+      const path = `/${encodeURI(secretFile.replaceAll("\\", "/"))}`;
+
+      expect(await getRaw(path)).not.toContain(marker);
+    });
   });
 });
