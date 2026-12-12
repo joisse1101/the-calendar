@@ -46,7 +46,7 @@ When a save returns 409 because the event changed since the person loaded it, th
 - **THEN** the save uses the new version and succeeds if nobody changed it again
 
 ### Requirement: Clash on a deleted event
-When a save returns 409 because the event no longer exists, the clash state SHALL say the event was deleted and SHALL NOT offer to reload it.
+When a save returns 404 because the event no longer exists, the clash state SHALL say the event was deleted and SHALL NOT offer to reload it.
 
 #### Scenario: Event deleted by someone else
 - **WHEN** the person saves an event that someone else deleted
