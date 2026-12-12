@@ -40,4 +40,4 @@ Satisfies: the proposal's Wiki pages list. Write each page as `wiki/Writing-The-
 
 ## 6. Integration check
 
-- [ ] 6.1 Run `npm run build` and `npm test` from a clean install (`npm ci`). Verify both exit 0 and that no test created a `.db` file.
+- [x] 6.1 Run `npm run build` and `npm test` from a clean install (`npm ci`). Verify both exit 0 and that no test created a `.db` file.
