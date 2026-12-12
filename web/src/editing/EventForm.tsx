@@ -302,12 +302,12 @@ export function EventForm(props: EventFormProps) {
         )}
         <div className="event-form__actions">
           {props.mode === "edit" && props.onDelete && (
-            <Button disabled={writesDisabled || isDeleted} onClick={() => props.onDelete?.(base ?? props.event)}>
+            <Button variant="danger" disabled={writesDisabled || isDeleted} onClick={() => props.onDelete?.(base ?? props.event)}>
               Delete
             </Button>
           )}
           <Button onClick={onClose}>Cancel</Button>
-          <button type="submit" className="button" disabled={isSaving || writesDisabled || isDeleted}>
+          <button type="submit" className="button button--primary" disabled={isSaving || writesDisabled || isDeleted}>
             {isSaving ? "Saving…" : "Save"}
           </button>
         </div>

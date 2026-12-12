@@ -3,12 +3,12 @@
  * custom properties, so they are constants here; the style test checks that every
  * width in a stylesheet's @media condition is one of these edges.
  */
-export const PHONE_MAX = 599;
-export const TABLET_MIN = 600;
+export const PHONE_MAX = 639;
+export const TABLET_MIN = 640;
 export const TABLET_MAX = 1023;
 export const DESKTOP_MIN = 1024;
 
-/** Minimum tap target size, in px; must equal --target-min in tokens.css. */
+/** Minimum tap target size, in px; must equal --tap in tokens.css at the 16 px root size. */
 export const TARGET_MIN_PX = 44;
 
 export type Viewport = "phone" | "tablet" | "desktop";

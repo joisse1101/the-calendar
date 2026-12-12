@@ -37,10 +37,27 @@ describe("Button", () => {
     expect(button).toBeDisabled();
   });
 
+  test.each([
+    [undefined, "button"],
+    ["default", "button"],
+    ["primary", "button button--primary"],
+    ["danger", "button button--danger"],
+  ] as const)("the %s variant gets the classes %s", (variant, classes) => {
+    render(<Button variant={variant}>Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).className).toBe(classes);
+  });
+
+  test("fills only the primary variant and writes the danger variant as danger-coloured text", () => {
+    const css = readComponentCss("Button");
+    expect(css).toMatch(/^\.button \{[^}]*background: var\(--bg-surface\);/);
+    expect(css).toMatch(/\.button--primary \{[^}]*background: var\(--brand-accent\);/);
+    expect(css).toMatch(/\.button--danger \{\s*color: var\(--color-danger\);\s*background: transparent;/);
+  });
+
   test("has a 44 px target rule under the coarse pointer and a focus ring", () => {
     const css = readComponentCss("Button");
     expect(hasCoarseTarget(css, ".button")).toBe(true);
     expect(css).toContain(".button:focus-visible");
-    expect(css).toContain("var(--color-focus)");
+    expect(css).toContain("var(--border-focus)");
   });
 });

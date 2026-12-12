@@ -1,9 +1,12 @@
 .month-view {
   display: flex;
   flex-direction: column;
-  font-family: var(--font-family);
-  color: var(--color-text);
-  border: thin solid var(--color-border);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .month-view__row {
@@ -14,9 +17,9 @@
 .month-view__weekday {
   padding: var(--space-2);
   font-weight: bold;
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
-  border-bottom: thin solid var(--color-border);
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border-bottom: thin solid var(--border-subtle);
 }
 
 .month-view__cell {
@@ -26,18 +29,18 @@
   min-height: var(--space-6);
   min-width: 0;
   padding: var(--space-2);
-  background: var(--color-surface);
-  border: thin solid var(--color-border);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
   cursor: pointer;
 }
 
 .month-view__cell--outside {
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
+  color: var(--text-dim);
+  background: var(--bg-main);
 }
 
 .month-view__cell[aria-selected="true"] {
-  border-color: var(--color-accent);
+  border-color: var(--border-focus);
   border-width: var(--space-1);
 }
 
@@ -48,9 +51,9 @@
 .month-view__cell--today .month-view__day-number {
   align-self: flex-start;
   padding: 0 var(--space-2);
-  color: var(--color-accent-text);
-  background: var(--color-accent);
-  border-radius: var(--radius-sm);
+  color: var(--text-on-accent);
+  background: var(--today-ring);
+  border-radius: var(--radius-md);
 }
 
 .month-view__events {
@@ -87,14 +90,14 @@
 }
 
 .month-view__cell:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: calc(var(--focus-ring-width) * -1);
 }
 
 @media (pointer: coarse) {
   .month-view__cell {
-    min-height: var(--target-min);
-    min-width: var(--target-min);
+    min-height: var(--tap);
+    min-width: var(--tap);
   }
 }
 

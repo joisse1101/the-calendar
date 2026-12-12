@@ -1,10 +1,10 @@
 .editor-badge {
   display: inline-block;
-  font-family: var(--font-family);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-sm);
+  font-family: var(--font-family-body);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius-md);
   padding: var(--space-1) var(--space-2);
 }

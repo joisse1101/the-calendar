@@ -2,38 +2,34 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
-  font-family: var(--font-family);
-  font-size: var(--font-size-sm);
-  border-radius: var(--radius-sm);
+  font-family: var(--font-family-body);
+  font-size: var(--font-sm);
+  color: var(--text-main);
+  border-radius: var(--radius-md);
   padding: var(--space-1) var(--space-2);
 }
 
+/* Until the categories change, the four stored ids borrow the design's event tints. */
 .event-chip__category {
   font-weight: bold;
 }
 
 .event-chip--meeting {
-  background: var(--color-cat-meeting-bg);
-  color: var(--color-cat-meeting-text);
+  background: var(--event-work-tint);
 }
 
 .event-chip--task {
-  background: var(--color-cat-task-bg);
-  color: var(--color-cat-task-text);
+  background: var(--event-home-tint);
 }
 
 .event-chip--holiday {
-  background: var(--color-cat-holiday-bg);
-  color: var(--color-cat-holiday-text);
+  background: var(--event-travel-tint);
 }
 
 .event-chip--personal {
-  background: var(--color-cat-personal-bg);
-  color: var(--color-cat-personal-text);
+  background: var(--event-social-tint);
 }
 
 .event-chip--other {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  border: thin solid var(--color-border);
+  background: var(--event-other-tint);
 }

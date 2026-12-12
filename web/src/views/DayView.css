@@ -3,8 +3,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  font-family: var(--font-family);
-  color: var(--color-text);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
 }
 
 .day-view__heading {
@@ -23,5 +23,5 @@
 
 .day-view__empty {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--text-muted);
 }

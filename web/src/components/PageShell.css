@@ -7,8 +7,29 @@ body {
 
 body {
   margin: 0;
-  color: var(--color-text);
-  background: var(--color-surface);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--text-main);
+  background: var(--bg-main);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-family-display);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: var(--heading-tracking);
+}
+
+h1 {
+  font-size: var(--font-size-xl);
 }
 
 .page-shell {
@@ -17,9 +38,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  font-family: var(--font-family);
-  color: var(--color-text);
-  background: var(--color-surface);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-main);
 }
 
 .page-shell__header {
@@ -28,13 +49,14 @@ body {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-bottom: thin solid var(--color-border);
+  background: var(--bg-glass);
+  border-bottom: thin solid var(--border-subtle);
 }
 
 .page-shell__title {
   flex: 1;
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
 }
 
 .page-shell__content {
@@ -51,8 +73,8 @@ body {
   margin: 0;
   padding: var(--space-3) var(--space-4);
   list-style: none;
-  border-top: thin solid var(--color-border);
-  font-size: var(--font-size-sm);
+  border-top: thin solid var(--border-subtle);
+  font-size: var(--font-sm);
 }
 
 .legend__item {
@@ -65,29 +87,29 @@ body {
   display: inline-block;
   width: var(--space-4);
   height: var(--space-4);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius-md);
 }
 
 .legend__swatch--meeting {
-  background: var(--color-cat-meeting-bg);
+  background: var(--event-work);
 }
 
 .legend__swatch--task {
-  background: var(--color-cat-task-bg);
+  background: var(--event-home);
 }
 
 .legend__swatch--holiday {
-  background: var(--color-cat-holiday-bg);
+  background: var(--event-travel);
 }
 
 .legend__swatch--personal {
-  background: var(--color-cat-personal-bg);
+  background: var(--event-social);
 }
 
 /* Phone: keep the fixed tab bar from covering the foot of the page. */
-@media (max-width: 599px) {
+@media (max-width: 639px) {
   .page-shell {
-    padding-bottom: var(--tab-bar-height);
+    padding-bottom: var(--tabbar-h);
   }
 }

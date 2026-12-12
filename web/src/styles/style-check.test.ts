@@ -41,7 +41,7 @@ describe("style check", () => {
     expect(findLiterals(".a { background: rgb(0 0 0); }")).not.toEqual([]);
     expect(findLiterals("@media (max-width: 599px) { .a { margin: 0; } }")).toEqual([]);
     expect(findLiterals("@media (max-width: 599px) { .a { margin: 8px; } }")).not.toEqual([]);
-    expect(findLiterals(".a { color: var(--color-text); padding: var(--space-2); margin: 0; width: 100%; }")).toEqual([]);
+    expect(findLiterals(".a { color: var(--text-main); padding: var(--space-2); margin: 0; width: 100%; }")).toEqual([]);
   });
 
   const files = cssFiles(srcRoot).filter((f) => !f.endsWith("tokens.css"));

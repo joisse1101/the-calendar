@@ -59,6 +59,24 @@ describe("empty state", () => {
   });
 });
 
+describe("button variants", () => {
+  test("only the add-event button on the calendar page is primary, and the form's delete is danger", async () => {
+    useServer([STANDUP]);
+    renderApp();
+    const event = await screen.findByRole("button", { name: /Standup/ });
+    const primary = screen.getAllByRole("button").filter((b) => b.classList.contains("button--primary"));
+    expect(primary).toEqual([screen.getByRole("button", { name: "New event" })]);
+
+    await userEvent.click(event);
+    const form = screen.getByRole("dialog", { name: "Edit event" });
+    expect(within(form).getByRole("button", { name: "Save" })).toHaveClass("button--primary");
+    expect(within(form).getByRole("button", { name: "Delete" })).toHaveClass("button--danger");
+    await userEvent.click(within(form).getByRole("button", { name: "Delete" }));
+    const confirm = screen.getByRole("dialog", { name: /Delete "Standup"/ });
+    expect(within(confirm).getByRole("button", { name: "Delete" })).toHaveClass("confirm-dialog__button--danger");
+  });
+});
+
 describe("offline reads", () => {
   test("a failed first read shows the offline message with Retry and not the empty state, and Retry recovers", async () => {
     useServer([STANDUP]);
@@ -187,7 +205,7 @@ describe.each([
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
     const form = screen.getByRole("dialog", { name: "Edit event" });
-    if (width < 600) expect(form.closest(".sheet")).not.toBeNull();
+    if (width < 640) expect(form.closest(".sheet")).not.toBeNull();
     return form;
   }
 

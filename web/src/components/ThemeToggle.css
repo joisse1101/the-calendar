@@ -1,28 +1,28 @@
 .theme-toggle {
-  font-family: var(--font-family);
+  font-family: var(--font-family-body);
   font-size: var(--font-size-md);
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  border: thin solid var(--color-border);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
   cursor: pointer;
 }
 
 .theme-toggle[aria-pressed="true"] {
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-  border-color: var(--color-accent);
+  background: var(--brand-accent);
+  color: var(--text-on-accent);
+  border-color: var(--brand-accent);
 }
 
 .theme-toggle:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: var(--space-1);
 }
 
 @media (pointer: coarse) {
   .theme-toggle {
-    min-height: var(--target-min);
-    min-width: var(--target-min);
+    min-height: var(--tap);
+    min-width: var(--tap);
   }
 }

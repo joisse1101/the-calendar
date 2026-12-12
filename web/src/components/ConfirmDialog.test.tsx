@@ -16,7 +16,7 @@ beforeAll(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function Harness({ onConfirm = () => {} }: { onConfirm?: () => void }) {
+function Harness({ onConfirm = () => {}, destructive }: { onConfirm?: () => void; destructive?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -28,6 +28,7 @@ function Harness({ onConfirm = () => {} }: { onConfirm?: () => void }) {
         title="Delete this event?"
         confirmLabel="Delete"
         cancelLabel="Keep"
+        destructive={destructive}
         onConfirm={() => {
           onConfirm();
           setOpen(false);
@@ -83,6 +84,20 @@ describe("ConfirmDialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opener).toHaveFocus();
+  });
+
+  test("fills the confirm action in the danger colour when the action is destructive", async () => {
+    render(<Harness destructive />);
+    await openDialog();
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("confirm-dialog__button--danger");
+    expect(screen.getByRole("button", { name: "Keep" })).not.toHaveClass("confirm-dialog__button--danger");
+    expect(readComponentCss("ConfirmDialog")).toMatch(/\.confirm-dialog__button--danger \{[^}]*background: var\(--color-danger\);/);
+  });
+
+  test("does not use the danger fill for an action that destroys nothing", async () => {
+    render(<Harness />);
+    await openDialog();
+    expect(screen.getByRole("button", { name: "Delete" })).not.toHaveClass("confirm-dialog__button--danger");
   });
 
   test("has a 44 px target rule under the coarse pointer", () => {

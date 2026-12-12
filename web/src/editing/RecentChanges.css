@@ -5,11 +5,12 @@
   align-self: flex-start;
   min-width: 0;
   padding: var(--space-4);
-  font-family: var(--font-family);
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-md);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .recent-changes__title {

@@ -1,8 +1,12 @@
 import type { ButtonHTMLAttributes } from "react";
 import "./Button.css";
 
-export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type">;
+/** `primary` is the one main action of a view, `danger` a destructive action, `default` every other. */
+export type ButtonVariant = "primary" | "default" | "danger";
 
-export function Button({ className, ...rest }: ButtonProps) {
-  return <button type="button" className={className ? `button ${className}` : "button"} {...rest} />;
+export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & { variant?: ButtonVariant };
+
+export function Button({ className, variant = "default", ...rest }: ButtonProps) {
+  const classes = ["button", variant === "default" ? undefined : `button--${variant}`, className];
+  return <button type="button" className={classes.filter(Boolean).join(" ")} {...rest} />;
 }

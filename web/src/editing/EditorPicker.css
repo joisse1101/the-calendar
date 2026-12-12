@@ -12,11 +12,12 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
   padding: var(--space-4);
-  font-family: var(--font-family);
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-md);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-md);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
 }
 
 .editor-picker__sheet-form {
@@ -30,12 +31,12 @@
 }
 
 .editor-picker__input {
-  font-family: var(--font-family);
+  font-family: var(--font-family-body);
   font-size: var(--font-size-md);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  background: var(--input-bg);
+  border: thin solid var(--input-border);
+  border-radius: var(--radius-md);
   padding: var(--space-2);
 }
 
@@ -46,20 +47,20 @@
 .editor-picker__input:focus-visible,
 .editor-picker__toggle:focus-visible,
 .editor-picker__action:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: var(--space-1);
 }
 
 .editor-picker__error {
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-sm);
   color: var(--color-danger);
 }
 
 .editor-picker__note {
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 .editor-picker__actions {
@@ -72,7 +73,7 @@
   .editor-picker__toggle,
   .editor-picker__action,
   .editor-picker__input {
-    min-height: var(--target-min);
-    min-width: var(--target-min);
+    min-height: var(--tap);
+    min-width: var(--tap);
   }
 }

@@ -8,7 +8,7 @@ function Probe() {
 }
 
 describe("useViewport", () => {
-  test.each([[1280, "desktop"], [768, "tablet"], [390, "phone"]])("width %i is %s", (w, name) => {
+  test.each([[1280, "desktop"], [768, "tablet"], [640, "tablet"], [639, "phone"], [390, "phone"]])("width %i is %s", (w, name) => {
     setViewportWidth(w);
     render(<Probe />);
     expect(screen.getByTestId("v")).toHaveTextContent(name);

@@ -1,11 +1,11 @@
 # UI design
 
-The web screens share one set of design tokens (named colours, sizes and type), a light and a dark theme, and a small set of React components. This page lists them, says where the files are, and says how to swap in the exported design tokens. Everything is in the calendar web package under `web/`.
+The web screens share one set of design tokens (named colours, sizes and type), a light and a dark theme, and a small set of React components. The tokens, their names and the three fonts come from the design system "The Calendar". This page lists them, says where the files are, and says how to change a token. Everything is in the calendar web package under `web/`.
 
 | I want to | Do this |
 | --- | --- |
 | Use a component | Import it from `web/src/components/index.ts`, see [Components](#components) |
-| Change a colour or size | Edit `web/src/styles/tokens.css` only, see [Swap in the exported tokens](#swap-in-the-exported-tokens) |
+| Change a colour or size | Edit `web/src/styles/tokens.css` only, see [Change a token](#change-a-token) |
 | Switch the theme | Use the theme toggle, see [Theme toggle](#theme-toggle) |
 | Run the web tests | Run `npm test` from the repo root |
 | Start the web dev server | Run `npm run dev` from the repo root |
@@ -20,7 +20,7 @@ The UI code sits in three folders under `web/src/`.
 - `web/src/theme/` holds `theme.ts`, the theme logic that reads, applies and saves the choice.
 - `web/src/components/` holds each component with its own stylesheet and test, an `index.ts` that exports them all, and `categories.ts` with the example category list.
 
-`web/index.html` holds a small script that sets the theme before the page paints.
+`web/index.html` holds a small script that sets the theme before the page paints, and the stylesheet link that loads the fonts.
 
 ## Components
 
@@ -28,47 +28,58 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 
 | Component | Props | What it is |
 | --- | --- | --- |
-| Button | All standard button attributes except `type`; the type is always `button` | A native button |
+| Button | All standard button attributes except `type`, plus `variant` (`primary`, `default` or `danger`); the type is always `button` | A native button, see [Button variants](#button-variants) |
 | ViewSelector | `value` (`month`, `week` or `day`), `onChange(view)` | A radio group for Month, Week and Day; arrow keys move the choice |
 | Switch | `checked`, `onChange(checked)`, `label` | A button with the switch role that shows On or Off as text |
 | EventChip | `title`, `category` (`meeting`, `task`, `holiday` or `personal`) | A chip that shows the title and the category name as visible text |
 | EditorBadge | `name` | A small label with the name of the person who edited |
-| ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel` | A native modal dialog; Escape cancels, Tab stays inside, focus returns to the opener on close |
+| ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `confirmDisabled`, `destructive`, `error` | A native modal dialog; Escape cancels, Tab stays inside, focus returns to the opener on close |
 | ThemeToggle | none | The light and dark switch in the header |
-| PageShell | `title`, `children` | The header (title, a disabled "Editing as" placeholder and the theme toggle), the content area and the legend |
+| PageShell | `title`, `children` | The header (title, the "Editing as" control passed as `editingAs`, and the theme toggle), the content area and the legend |
 | Legend | none | The list of event categories, shown on desktop and on a phone |
 
-The category list in `web/src/components/categories.ts` is a fixed example set of four. Assumed: the events change replaces it with the real categories, because that change owns the event data.
+The category list in `web/src/components/categories.ts` still holds four ids, and each borrows the colour of one design category: meeting uses work, task uses home, holiday uses travel and personal uses social. Any other stored category uses the other colour.
+
+## Button variants
+
+Only the one main action of a view is `primary`, which today means "New event" on the calendar page and "Save" in the event form. A `danger` button is text in the danger colour, such as "Delete" in the form. Every other button is `default`. The confirm button of a ConfirmDialog is filled in the danger colour when `destructive` is set, as it is for a delete.
 
 ## Tokens
 
-Token names say what a value is for, never which colour it is. They are CSS custom properties on the root element.
+Token names are the design system's names and say what a value is for. They are CSS custom properties on the root element.
 
-- Colour roles: `--color-text`, `--color-text-muted`, `--color-surface`, `--color-surface-raised`, `--color-border`, `--color-accent`, `--color-accent-text`, `--color-focus`, `--color-danger` and `--color-danger-text`.
-- Category pairs: `--color-cat-<category>-bg` and `--color-cat-<category>-text` for meeting, task, holiday and personal.
-- Space: `--space-1` to `--space-6`, from 4 px to 32 px.
-- Type: `--font-family`, `--font-size-sm`, `--font-size-md` and `--font-size-lg`.
-- Shape and focus: `--radius-sm`, `--radius-md` and `--focus-ring-width`.
-- Touch size: `--target-min`, 44 px.
+| Group | Tokens |
+| --- | --- |
+| Surfaces | `--bg-main` (page), `--bg-surface` (cards), `--bg-surface-hover`, `--bg-overlay` (menus and sheets), `--bg-glass` (header and tab bar) |
+| Text | `--text-main`, `--text-muted`, `--text-dim`, `--text-on-accent` |
+| Brand | `--brand-accent`, `--brand-hover`, `--brand-active`, `--brand-text` and related `--brand-*` names |
+| Status | `--color-danger`, `--color-success`, `--color-info`, `--color-warning` |
+| Borders and inputs | `--border-subtle`, `--border-color`, `--border-focus`, `--input-bg`, `--input-border` |
+| Events | `--event-<category>` and `--event-<category>-tint` for work, social, home, travel and other |
+| People and changes | `--editor-0` to `--editor-3`, `--change-added`, `--change-edited`, `--change-removed` |
+| Shape and size | `--tap` (the 2.75rem touch target), `--radius-md`, `--radius`, `--header-h`, `--tabbar-h`, `--shadow-sm` to `--shadow-lg` |
+| Type | `--font-family-display` (Newsreader), `--font-family-body` (Inter), `--font-family-mono` (JetBrains Mono), `--font-xs`, `--font-sm` |
 
-The dark values sit under `:root[data-theme="dark"]` in the same file.
+The design system has no spacing scale or larger type steps, so the file also holds the app's own `--space-1` to `--space-6` (4 px to 32 px), `--font-size-md`, `--font-size-lg`, `--font-size-xl` and a few layout sizes. The dark values sit under `:root[data-theme="dark"]` in the same file.
+
+The fonts load from Google Fonts through the link in `web/index.html`, and each font token ends in system fallbacks.
 
 ## Theme toggle
 
 The toggle sets a `data-theme` attribute of `light` or `dark` on the root element and saves the choice in the browser's local storage under the key `calendar-theme`. On the next visit the script in `web/index.html` reads that choice, or the device's colour preference when nothing is saved, and sets the attribute before first paint so the page does not flash the wrong theme. When storage is blocked the toggle still works and only the memory between visits is lost.
 
-## Swap in the exported tokens
+## Change a token
 
-The values in `web/src/styles/tokens.css` are placeholders chosen to pass the contrast check, because the design system's exported token file is not in the repo yet. To swap them in:
+`web/src/styles/tokens.css` holds the design system's values. To change one:
 
-1. Replace the values in `web/src/styles/tokens.css`, keeping the names. When the export uses other names, map them to these names in that file.
+1. Edit the value in `web/src/styles/tokens.css`, keeping the name, and write colours as 6 or 8 digit hex.
 2. Run `npm test` from the repo root.
 3. Fix any contrast failure the test names, which lists the theme, the pair and the ratio.
 
-No component changes, because components use token names only.
+A design value changes only when a listed text pair would fall below 4.5:1, by the smallest step that passes, with the design value noted in a comment beside it. Every listed pair passes with the design values today. No component changes, because components use token names only.
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/`: the contrast of every listed token pair in both themes, that the stylesheets hold no literal colour or size, that each interactive component sets the 44 px target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
+Checked by the tests in `web/src/`: the contrast of every listed token pair and of event text on every category tint, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
 
 Unchecked: tap size measured on a real device, because jsdom does no layout. The responsive-layout change covers that. Unchecked: the dialog's focus behaviour in every real browser, because the tests run it under jsdom with stubbed methods. Assumed: no content security policy blocks the inline theme script, because the foundations change sets none.

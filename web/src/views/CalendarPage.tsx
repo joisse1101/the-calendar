@@ -121,7 +121,7 @@ function CalendarPageBody({
           Next {period}
         </Button>
         <h2 className="calendar-page__period">{periodLabel(view, date)}</h2>
-        <Button className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
+        <Button variant="primary" className="calendar-page__nav" disabled={writesDisabled} onClick={() => onAddEvent(date)}>
           New event
         </Button>
       </div>

@@ -2,10 +2,10 @@
 
 ## 1. Design tokens, fonts, widths and buttons
 
-- [ ] 1.1 Replace `web/src/styles/tokens.css` with the design system's tokens under their names, light and dark, and rename every use in `web/src` (`--tap` replaces `--target-min`); load the three fonts in `web/index.html`; apply the body and heading type. Verify with `npm test` (style, tokens and contrast tests updated to the new pairs, all passing).
-- [ ] 1.2 Set phone under 640 px (tablet 640 to 1023) in `breakpoints.ts` and every media query. Verify with the breakpoint, visibility and layout tests.
-- [ ] 1.3 Give `Button` the variants primary, default and danger, and fill the confirm dialog's delete in the danger colour; only the main action is primary. Verify with a Button test and a ConfirmDialog test.
-- [ ] 1.4 Docs task: modified wiki/ui-design/overview.md, modified wiki/ui-design/design.md. Verify: python scripts/check_docs.py passes.
+- [x] 1.1 Replace `web/src/styles/tokens.css` with the design system's tokens under their names, light and dark, and rename every use in `web/src` (`--tap` replaces `--target-min`); load the three fonts in `web/index.html`; apply the body and heading type. Verify with `npm test` (style, tokens and contrast tests updated to the new pairs, all passing).
+- [x] 1.2 Set phone under 640 px (tablet 640 to 1023) in `breakpoints.ts` and every media query. Verify with the breakpoint, visibility and layout tests.
+- [x] 1.3 Give `Button` the variants primary, default and danger, and fill the confirm dialog's delete in the danger colour; only the main action is primary. Verify with a Button test and a ConfirmDialog test.
+- [x] 1.4 Docs task: modified wiki/ui-design/overview.md, modified wiki/ui-design/design.md. Verify: python scripts/check_docs.py passes.
 
 ## 2. Shared pieces
 

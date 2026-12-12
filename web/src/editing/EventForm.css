@@ -1,16 +1,16 @@
 .event-form {
-  font-family: var(--font-family);
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-md);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
   padding: var(--space-5);
   width: var(--form-width);
 }
 
 .event-form::backdrop {
-  background: var(--color-text-muted);
-  opacity: 0.5;
+  background: var(--scrim);
 }
 
 .event-form__title {
@@ -36,12 +36,12 @@
 }
 
 .event-form__input {
-  font-family: var(--font-family);
+  font-family: var(--font-family-body);
   font-size: var(--font-size-md);
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: thin solid var(--color-border);
-  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  background: var(--input-bg);
+  border: thin solid var(--input-border);
+  border-radius: var(--radius-md);
   padding: var(--space-2);
 }
 
@@ -50,13 +50,13 @@
 }
 
 .event-form__input:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: var(--space-1);
 }
 
 .event-form__error {
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-sm);
   color: var(--color-danger);
 }
 
@@ -68,21 +68,21 @@
   margin: 0;
   padding: var(--space-3);
   border: thin solid var(--color-danger);
-  background: var(--color-surface-raised);
+  background: var(--bg-surface);
 }
 
 .event-form__earlier {
   margin: 0;
   padding: var(--space-3);
-  border: thin solid var(--color-border);
-  background: var(--color-surface);
+  border: thin solid var(--border-color);
+  background: var(--bg-main);
   user-select: text;
 }
 
 .event-form__earlier-heading {
   margin: 0 0 var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
 }
 
 .event-form__earlier-line {
@@ -103,8 +103,8 @@
 @media (pointer: coarse) {
   .event-form__reload,
   .event-form__input {
-    min-height: var(--target-min);
-    min-width: var(--target-min);
+    min-height: var(--tap);
+    min-width: var(--tap);
   }
 }
 

@@ -1,14 +1,15 @@
 .view-selector {
   display: inline-flex;
-  border: thin solid var(--color-border);
+  border: thin solid var(--border-color);
+  background: var(--bg-surface);
   border-radius: var(--radius-md);
 }
 
 .view-selector__option {
-  font-family: var(--font-family);
+  font-family: var(--font-family-body);
   font-size: var(--font-size-md);
-  color: var(--color-text);
-  background: var(--color-surface-raised);
+  color: var(--text-main);
+  background: var(--bg-surface);
   border: none;
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
@@ -16,19 +17,19 @@
 }
 
 .view-selector__option[aria-checked="true"] {
-  background: var(--color-accent);
-  color: var(--color-accent-text);
+  background: var(--brand-accent);
+  color: var(--text-on-accent);
   font-weight: bold;
 }
 
 .view-selector__option:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: var(--space-1);
 }
 
 @media (pointer: coarse) {
   .view-selector__option {
-    min-height: var(--target-min);
-    min-width: var(--target-min);
+    min-height: var(--tap);
+    min-width: var(--tap);
   }
 }

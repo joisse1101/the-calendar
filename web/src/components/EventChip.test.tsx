@@ -4,6 +4,9 @@ import { CATEGORIES } from "./categories";
 import { readComponentCss, readContrastTestSource } from "./cssRules";
 import { EventChip } from "./EventChip";
 
+/** The design tint each of the current category ids borrows. */
+const TINTS = { meeting: "work", task: "home", holiday: "travel", personal: "social" } as const;
+
 describe("EventChip", () => {
   test("shows the title and the category name as text", () => {
     const { container } = render(<EventChip title="Planning" category="meeting" />);
@@ -18,18 +21,18 @@ describe("EventChip", () => {
     expect(container.querySelector(".event-chip--other")).not.toBeNull();
   });
 
-  test("uses the token pair of its category for every category", () => {
+  test("uses the event tint of its category for every category, with the main text colour", () => {
     const css = readComponentCss("EventChip");
     for (const { id } of CATEGORIES) {
-      expect(css).toContain(`background: var(--color-cat-${id}-bg)`);
-      expect(css).toContain(`color: var(--color-cat-${id}-text)`);
+      expect(css).toContain(`background: var(--event-${TINTS[id]}-tint)`);
     }
+    expect(css).toContain("color: var(--text-main)");
   });
 
-  test("lists every chip token pair in the contrast test", () => {
+  test("lists every chip tint in the contrast test", () => {
     const contrast = readContrastTestSource();
     for (const { id } of CATEGORIES) {
-      expect(contrast).toContain(`["--color-cat-${id}-text", "--color-cat-${id}-bg"]`);
+      expect(contrast).toContain(`"${TINTS[id]}"`);
     }
   });
 });

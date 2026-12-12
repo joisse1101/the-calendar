@@ -17,20 +17,20 @@ function cssFiles(dir: string): string[] {
 
 describe("breakpoints", () => {
   test("phone, tablet and desktop edges", () => {
-    expect([PHONE_MAX, TABLET_MIN, TABLET_MAX, DESKTOP_MIN]).toEqual([599, 600, 1023, 1024]);
+    expect([PHONE_MAX, TABLET_MIN, TABLET_MAX, DESKTOP_MIN]).toEqual([639, 640, 1023, 1024]);
     expect(viewportFor(320)).toBe("phone");
     expect(viewportFor(390)).toBe("phone");
-    expect(viewportFor(599)).toBe("phone");
-    expect(viewportFor(600)).toBe("tablet");
+    expect(viewportFor(639)).toBe("phone");
+    expect(viewportFor(640)).toBe("tablet");
     expect(viewportFor(768)).toBe("tablet");
     expect(viewportFor(1023)).toBe("tablet");
     expect(viewportFor(1024)).toBe("desktop");
     expect(viewportFor(1280)).toBe("desktop");
   });
 
-  test("the tap-target size matches the --target-min token (44 px)", () => {
+  test("the tap-target size matches the --tap token (44 px)", () => {
     expect(TARGET_MIN_PX).toBe(44);
-    expect(readTokens().light["--target-min"]).toBe(`${TARGET_MIN_PX}px`);
+    expect(readTokens().light["--tap"]).toBe(`${TARGET_MIN_PX / 16}rem`);
   });
 
   test("every px width in a stylesheet @media condition is a breakpoint edge", () => {

@@ -29,6 +29,9 @@ describe("PageShell", () => {
 });
 
 describe("Legend", () => {
+  /** The design event colour each of the current category ids borrows. */
+  const COLOURS = { meeting: "work", task: "home", holiday: "travel", personal: "social" } as const;
+
   test("lists every category name inside the shell", () => {
     render(<PageShell title="Calendar" />);
     const legend = screen.getByRole("list", { name: "Event categories" });
@@ -51,7 +54,7 @@ describe("Legend", () => {
     const css = readComponentCss("PageShell");
     for (const category of CATEGORIES) {
       expect(css).toContain(`.legend__swatch--${category.id}`);
-      expect(css).toContain(`var(--color-cat-${category.id}-bg)`);
+      expect(css).toContain(`var(--event-${COLOURS[category.id]})`);
     }
   });
 });

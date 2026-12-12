@@ -47,8 +47,8 @@ describe("no sideways scroll down to 320 px", () => {
   });
 
   test("the page keeps the tab bar height free at phone width", () => {
-    const phone = css.slice(css.indexOf("@media (max-width: 599px)"));
-    expect(phone).toMatch(/\.page-shell\s*\{\s*padding-bottom:\s*var\(--tab-bar-height\);/);
-    expect(readComponentCss("TabBar")).toContain("min-height: var(--tab-bar-height)");
+    const phone = css.slice(css.indexOf("@media (max-width: 639px)"));
+    expect(phone).toMatch(/\.page-shell\s*\{\s*padding-bottom:\s*var\(--tabbar-h\);/);
+    expect(readComponentCss("TabBar")).toContain("min-height: var(--tabbar-h)");
   });
 });

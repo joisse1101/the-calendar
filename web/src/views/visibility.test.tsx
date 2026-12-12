@@ -99,7 +99,7 @@ describe("who sees what", () => {
 
   test("the parts that CSS hides have the rule in the stylesheet", () => {
     const app = readComponentCss("../editing/CalendarApp");
-    const phone = app.slice(app.indexOf("@media (max-width: 599px)"));
+    const phone = app.slice(app.indexOf("@media (max-width: 639px)"));
     expect(phone).toMatch(/\.recent-changes\s*\{\s*display:\s*none;/);
     expect(phone).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
     const month = readComponentCss("../views/MonthView");
@@ -119,7 +119,7 @@ describe("the same data at every width", () => {
     setViewportWidth(width);
     const { unmount } = renderApp();
     const found: string[] = [];
-    if (width <= 599) {
+    if (width <= 639) {
       // Phone: tap each day of the week and read that day's list.
       const strip = await screen.findByRole("group", { name: "Days of the week" });
       for (const label of ["Monday, March 4, 2030", "Tuesday, March 5, 2030"]) {

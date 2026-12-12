@@ -7,13 +7,13 @@ export function readComponentCss(name: string): string {
   return readFileSync(join(dirname(fileURLToPath(import.meta.url)), `${name}.css`), "utf8");
 }
 
-/** Test helper: true when the coarse-pointer media block sets both target-min rules for the selector. */
+/** Test helper: true when the coarse-pointer media block sets both tap-size rules for the selector. */
 export function hasCoarseTarget(css: string, selector: string): boolean {
   const media = css.slice(css.indexOf("@media (pointer: coarse)"));
   const start = media.indexOf(selector);
   if (start < 0) return false;
   const block = media.slice(start, media.indexOf("}", start));
-  return block.includes("min-height: var(--target-min)") && block.includes("min-width: var(--target-min)");
+  return block.includes("min-height: var(--tap)") && block.includes("min-width: var(--tap)");
 }
 
 /** Test helper: the source of the contrast test, which lists the token pairs that are checked. */

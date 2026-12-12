@@ -2,8 +2,8 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: var(--space-2);
-  font-family: var(--font-family);
-  color: var(--color-text);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
 }
 
 .week-view__day {
@@ -12,12 +12,12 @@
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-2);
-  border: thin solid var(--color-border);
-  background: var(--color-surface);
+  border: thin solid var(--border-subtle);
+  background: var(--bg-surface);
 }
 
 .week-view__day--selected {
-  border-color: var(--color-accent);
+  border-color: var(--border-focus);
 }
 
 .week-view__heading {
@@ -26,10 +26,10 @@
 }
 
 .week-view__date {
-  font-family: var(--font-family);
+  font-family: var(--font-family-body);
   font-size: var(--font-size-md);
   font-weight: bold;
-  color: var(--color-text);
+  color: var(--text-main);
   background: none;
   border: none;
   padding: 0;
@@ -38,7 +38,7 @@
 }
 
 .week-view__date:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: var(--space-1);
 }
 
@@ -53,12 +53,12 @@
 }
 
 .week-view__empty {
-  color: var(--color-text-muted);
+  color: var(--text-muted);
 }
 
 @media (pointer: coarse) {
   .week-view__date {
-    min-height: var(--target-min);
-    min-width: var(--target-min);
+    min-height: var(--tap);
+    min-width: var(--tap);
   }
 }

@@ -13,6 +13,8 @@ export interface ConfirmDialogProps {
   busyText?: string;
   /** Disables the confirm action only (the cancel action stays available). */
   confirmDisabled?: boolean;
+  /** Fills the confirm action in the danger colour, for an action that destroys data. */
+  destructive?: boolean;
   /** A failure shown under the title; the dialog stays open so the user can retry or cancel. */
   error?: string;
 }
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   busy = false,
   busyText,
   confirmDisabled = false,
+  destructive = false,
   error,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -99,7 +102,7 @@ export function ConfirmDialog({
         </button>
         <button
           type="button"
-          className="confirm-dialog__button confirm-dialog__button--confirm"
+          className={`confirm-dialog__button confirm-dialog__button--${destructive ? "danger" : "confirm"}`}
           disabled={busy || confirmDisabled}
           onClick={onConfirm}
         >

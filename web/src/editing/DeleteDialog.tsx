@@ -64,6 +64,7 @@ export function DeleteDialog({ event, onCancel, onDeleted, onStale }: DeleteDial
       busy={isDeleting}
       busyText="Deleting…"
       confirmDisabled={writesDisabled && failure !== "stale"}
+      destructive={failure !== "stale"}
       error={failure ? FAILURE_TEXT[failure] : writesDisabled ? OFFLINE_WRITE_MESSAGE : undefined}
     />
   );
