@@ -69,4 +69,15 @@ Where the main pointer is a finger, buttons, tabs, strip days and form fields ar
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/`, `web/src/components/` and `web/src/styles/`, which run under jsdom (a simulated browser) with a mocked screen width. Unchecked: the layout in a real phone or tablet browser, because jsdom does not lay out the page. Unchecked: the 320 px width by hand. Unchecked: the comparison with the design boards, which are not supplied. The empty, offline and clash states are checked by `web/src/editing/shellStates.test.tsx` at 1280, 768 and 390 px with a mocked server. Unchecked: a real stopped server and a clash between two real browser tabs.
+Checked by the tests in `web/src/views/`, `web/src/components/`, `web/src/styles/` and `web/src/editing/shellStates.test.tsx`, which run under jsdom (a simulated browser) with a mocked screen width and server.
+
+Checked once by hand-driven browser scripts in the running app, with Chromium at 1280, 768 and 390 px and touch emulation on the two smaller widths:
+
+- adding, editing and deleting an event, and seeing each change in the log
+- a stopped server, the disabled controls and recovery with Retry
+- a clash between two tabs, including a deleted event
+- 320 px in the light and dark themes, with no sideways scroll and no touch target under 44 px
+
+Unchecked: the layout on a real phone or tablet, and browsers other than Chromium. Unchecked: the comparison with the design boards, which are not supplied.
+
+Known limit: the offline message and Retry belong to the calendar view. When the server is unreachable, the phone Changes tab shows "Could not load the changes." with its own retry button.
