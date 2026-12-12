@@ -10,10 +10,10 @@
 
 ## 2. Views
 
-- [ ] 2.1 Build the month view as an ARIA grid with arrow-key movement and EventChip events, and verify the testing-library test finds the grid roles, the chips on their days and focus moving with the arrow keys.
-- [ ] 2.2 Build the week view as one list per day and verify the test finds list and list item roles with events in time order.
-- [ ] 2.3 Build the day view as a list with the empty-day state and an add-event action, and verify the test covers a day with events and a day without.
-- [ ] 2.4 Wire the ViewSelector, previous, next and today controls, and the loading and retry display, and verify the test covers switching month to day on a chosen date and a failed fetch with retry.
+- [x] 2.1 Build the month view as an ARIA grid with arrow-key movement and EventChip events, and verify the testing-library test finds the grid roles, the chips on their days and focus moving with the arrow keys.
+- [x] 2.2 Build the week view as one list per day and verify the test finds list and list item roles with events in time order.
+- [x] 2.3 Build the day view as a list with the empty-day state and an add-event action, and verify the test covers a day with events and a day without.
+- [x] 2.4 Wire the ViewSelector, previous, next and today controls, and the loading and retry display, and verify the test covers switching month to day on a chosen date and a failed fetch with retry.
 
 ## 3. Event form
 

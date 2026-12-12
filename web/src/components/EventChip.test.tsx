@@ -12,6 +12,12 @@ describe("EventChip", () => {
     expect(screen.getByText("Meeting")).toBeVisible();
   });
 
+  test("shows an unknown category by its own text with the neutral style", () => {
+    const { container } = render(<EventChip title="Lunch" category="work" />);
+    expect(container.textContent).toContain("work");
+    expect(container.querySelector(".event-chip--other")).not.toBeNull();
+  });
+
   test("uses the token pair of its category for every category", () => {
     const css = readComponentCss("EventChip");
     for (const { id } of CATEGORIES) {

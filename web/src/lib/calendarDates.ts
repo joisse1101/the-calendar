@@ -1,0 +1,67 @@
+import type { CalendarEvent } from "@calendar/shared";
+import type { DateRange } from "../api/client";
+
+/** Local midnight of the date's day. */
+export function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** Moves by whole months; a day past the end of the target month lands on its last day. */
+export function addMonths(date: Date, months: number): Date {
+  const first = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), lastDay));
+}
+
+/** The Monday of the date's week. */
+export function startOfWeek(date: Date): Date {
+  return addDays(startOfDay(date), -((date.getDay() + 6) % 7));
+}
+
+export function isSameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/** Days shown by the month grid: whole weeks, Monday to Sunday, covering the month. */
+export function monthGridDays(date: Date): Date[] {
+  const first = new Date(date.getFullYear(), date.getMonth(), 1);
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+  const start = startOfWeek(first);
+  const end = addDays(startOfWeek(last), 6);
+  const days: Date[] = [];
+  for (let day = start; day <= end; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
+export function weekDays(date: Date): Date[] {
+  const start = startOfWeek(date);
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+}
+
+/** ISO range from the first instant of `first` to the last instant of `last` (local days). */
+export function dayRange(first: Date, last: Date): DateRange {
+  const to = addDays(startOfDay(last), 1).getTime() - 1;
+  return { from: startOfDay(first).toISOString(), to: new Date(to).toISOString() };
+}
+
+const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
+
+export function formatDate(date: Date): string {
+  return DATE_FORMAT.format(date);
+}
+
+export function formatMonth(date: Date): string {
+  return MONTH_FORMAT.format(date);
+}
+
+/** Local start time as HH:MM, or "All day". */
+export function formatEventTime(event: CalendarEvent): string {
+  if (event.allDay) return "All day";
+  const start = new Date(event.start);
+  return `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`;
+}

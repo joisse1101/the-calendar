@@ -8,6 +8,10 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["ThemeToggle", ".theme-toggle"],
   ["ConfirmDialog", ".confirm-dialog__button"],
   ["PageShell", ".editing-as"],
+  ["../views/MonthView", ".month-view__cell"],
+  ["../views/WeekView", ".week-view__date"],
+  ["../views/EventButton", ".event-button"],
+  ["../views/CalendarPage", ".calendar-page__nav"],
 ];
 
 describe("tap targets on touch devices", () => {

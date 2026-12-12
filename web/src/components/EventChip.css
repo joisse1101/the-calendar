@@ -31,3 +31,9 @@
   background: var(--color-cat-personal-bg);
   color: var(--color-cat-personal-text);
 }
+
+.event-chip--other {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: thin solid var(--color-border);
+}

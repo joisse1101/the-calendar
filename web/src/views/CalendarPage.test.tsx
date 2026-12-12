@@ -1,0 +1,92 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createMockServer, type MockServer } from "../api/mockServer";
+import { CalendarPage } from "./CalendarPage";
+
+function at(month: number, day: number, hour: number): string {
+  return new Date(2030, month - 1, day, hour).toISOString();
+}
+
+let server: MockServer;
+
+beforeEach(() => {
+  server = createMockServer([
+    { title: "Standup with alice", category: "meeting", start: at(3, 4, 9), end: at(3, 4, 10) },
+    { title: "Review with bob", category: "task", start: at(3, 6, 14), end: at(3, 6, 15) },
+    { title: "April fair", category: "holiday", start: at(4, 2, 9), end: at(4, 2, 10) },
+  ]);
+  vi.stubGlobal("fetch", server.fetch);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("CalendarPage", () => {
+  test("shows a loading status and then the month with its events", async () => {
+    const release = server.stallNext();
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    expect(screen.queryByRole("grid")).toBeNull();
+    release();
+    expect(await screen.findByRole("grid", { name: "March 2030" })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("Standup with alice")).toBeInTheDocument();
+    expect(screen.getByText("Review with bob")).toBeInTheDocument();
+  });
+
+  test("choosing a day in the month view and selecting Day opens that date", async () => {
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} />);
+    await userEvent.click(await screen.findByRole("gridcell", { name: "Wednesday, March 6, 2030" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Day" }));
+    expect(await screen.findByRole("heading", { name: "Wednesday, March 6, 2030", level: 3 })).toBeInTheDocument();
+    expect(screen.getByText("Review with bob")).toBeInTheDocument();
+    expect(screen.queryByText("Standup with alice")).toBeNull();
+  });
+
+  test("previous, next and today move the period and keep the view", async () => {
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} initialView="day" />);
+    expect(await screen.findByRole("heading", { name: "Monday, March 4, 2030", level: 2 })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next day" }));
+    expect(await screen.findByRole("heading", { name: "Tuesday, March 5, 2030", level: 2 })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Previous day" }));
+    await userEvent.click(screen.getByRole("button", { name: "Previous day" }));
+    expect(await screen.findByRole("heading", { name: "Sunday, March 3, 2030", level: 2 })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(await screen.findByRole("grid", { name: "April 2030" })).toBeInTheDocument();
+    expect(screen.getByText("April fair")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Today" }));
+    const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(new Date());
+    expect(await screen.findByRole("grid", { name: monthName })).toBeInTheDocument();
+  });
+
+  test("the week view shows the chosen week", async () => {
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} initialView="week" />);
+    const list = await screen.findByRole("list", { name: "Events on Wednesday, March 6, 2030" });
+    expect(within(list).getByText("Review with bob")).toBeInTheDocument();
+  });
+
+  test("a failed fetch shows an error with Retry and no events, and Retry loads them", async () => {
+    server.failNext(500);
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} />);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load events");
+    expect(screen.queryByText("Standup with alice")).toBeNull();
+    expect(screen.queryByRole("grid")).toBeNull();
+    await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Standup with alice")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("passes the selected event and the add date to the callbacks", async () => {
+    const onSelectEvent = vi.fn();
+    const onAddEvent = vi.fn();
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} initialView="day" onSelectEvent={onSelectEvent} onAddEvent={onAddEvent} />);
+    await userEvent.click(await screen.findByRole("button", { name: /Standup with alice/ }));
+    expect(onSelectEvent).toHaveBeenCalledWith(expect.objectContaining({ title: "Standup with alice" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add event" }));
+    expect(onAddEvent).toHaveBeenCalledWith(new Date(2030, 2, 4));
+  });
+});
