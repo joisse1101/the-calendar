@@ -2,10 +2,10 @@
 
 ## 1. Viewport base and routes
 
-- [ ] 1.1 Add the breakpoint and 44 px tap-target tokens in one place, built on change B's tokens. Verify: a Vitest test reads them and checks phone, tablet and desktop edges.
-- [ ] 1.2 Add a `useViewport` hook over `matchMedia`, with a test helper that mocks widths 1280, 768 and 390. Verify: a hook test switches the mocked width and sees the value change.
-- [ ] 1.3 Add the routes `/` and `/changes` with fallback to `/`, keeping date and view in query parameters. Verify: testing-library tests render each route, reload a `/changes` URL and open an unknown path.
-- [ ] 1.4 Check the Site map board's routes when the board is supplied, and change the routes to match. Verify: the route list in the spec matches the board, or the mismatch is noted in the change's notes. Without the board, record "not checked" instead.
+- [x] 1.1 Add the breakpoint and 44 px tap-target tokens in one place, built on change B's tokens. Verify: a Vitest test reads them and checks phone, tablet and desktop edges.
+- [x] 1.2 Add a `useViewport` hook over `matchMedia`, with a test helper that mocks widths 1280, 768 and 390. Verify: a hook test switches the mocked width and sees the value change.
+- [x] 1.3 Add the routes `/` and `/changes` with fallback to `/`, keeping date and view in query parameters. Verify: testing-library tests render each route, reload a `/changes` URL and open an unknown path.
+- [x] 1.4 Check the Site map board's routes when the board is supplied, and change the routes to match. Verify: the route list in the spec matches the board, or the mismatch is noted in the change's notes. Without the board, record "not checked" instead.
 
 ## 2. Tablet and phone layouts
 

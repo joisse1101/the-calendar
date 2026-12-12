@@ -1,5 +1,5 @@
 import type { CalendarEvent } from "@calendar/shared";
-import { useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { Button, ViewSelector, type View } from "../components";
 import { useEvents } from "../hooks/useEvents";
 import { addDays, addMonths, dayRange, formatDate, formatMonth, monthGridDays, weekDays } from "../lib/calendarDates";
@@ -17,6 +17,8 @@ export interface CalendarPageProps {
   /** The date shown first; defaults to today. */
   initialDate?: Date;
   initialView?: View;
+  /** Called on mount and whenever the shown date or view changes. */
+  onViewChange?: (date: Date, view: View) => void;
   onAddEvent?: (date: Date) => void;
   onSelectEvent?: (event: CalendarEvent) => void;
   ref?: Ref<CalendarPageHandle>;
@@ -47,12 +49,17 @@ const NOOP = () => {};
 export function CalendarPage({
   initialDate,
   initialView = "month",
+  onViewChange,
   onAddEvent = NOOP,
   onSelectEvent = NOOP,
   ref,
 }: CalendarPageProps) {
   const [view, setView] = useState<View>(initialView);
   const [date, setDate] = useState<Date>(() => initialDate ?? new Date());
+
+  useEffect(() => {
+    onViewChange?.(date, view);
+  }, [date.getFullYear(), date.getMonth(), date.getDate(), view]);
 
   const days = visibleDays(view, date);
   const { from, to } = useMemo(

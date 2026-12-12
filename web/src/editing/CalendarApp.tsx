@@ -1,6 +1,8 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useMemo, useRef, useState } from "react";
 import { useChangeLog } from "../hooks/useChangeLog";
+import { useRoute } from "../routing/useRoute";
+import { readQuery, writeQuery } from "../routing/queryState";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
 import { ChangesBoard } from "./ChangesBoard";
 import { DeleteDialog } from "./DeleteDialog";
@@ -14,11 +16,14 @@ const LOG_LIMIT = 50;
 type OpenForm = { mode: "new"; date: Date } | { mode: "edit"; event: CalendarEvent };
 
 /** The calendar with its event form: add and select open the form, a save closes it and reloads the view. */
-export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSelectEvent" | "ref">) {
+export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "onSelectEvent" | "onViewChange" | "ref">) {
+  const { route, navigate } = useRoute();
+  const boardOpen = route === "changes";
+  // The query string supplies the date and view on first render and on reload; props win when given.
+  const [initial] = useState(() => readQuery());
   const pageRef = useRef<CalendarPageHandle>(null);
   const [openForm, setOpenForm] = useState<OpenForm | undefined>();
   const [deleting, setDeleting] = useState<CalendarEvent | undefined>();
-  const [boardOpen, setBoardOpen] = useState(false);
   const log = useChangeLog(LOG_LIMIT);
   const reloadLog = log.reload;
 
@@ -48,15 +53,18 @@ export function CalendarApp(pageProps: Omit<CalendarPageProps, "onAddEvent" | "o
 
   return (
     <>
-      {boardOpen && <ChangesBoard onBack={() => setBoardOpen(false)} />}
+      {boardOpen && <ChangesBoard onBack={() => navigate("calendar")} />}
       <div className="calendar-app" hidden={boardOpen}>
         <CalendarPage
           {...pageProps}
+          initialDate={pageProps.initialDate ?? initial.date}
+          initialView={pageProps.initialView ?? initial.view}
+          onViewChange={writeQuery}
           ref={pageRef}
           onAddEvent={(date) => setOpenForm({ mode: "new", date })}
           onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
         />
-        <RecentChanges log={log} onOpenBoard={() => setBoardOpen(true)} />
+        <RecentChanges log={log} onOpenBoard={() => navigate("changes")} />
       </div>
       {openForm?.mode === "new" && (
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} />

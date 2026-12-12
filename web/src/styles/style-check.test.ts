@@ -17,7 +17,9 @@ const NAMED = "red|blue|green|black|white|gray|grey|orange|yellow|purple|pink|br
 
 /** Returns a description of each literal colour or size found in the css text. */
 export function findLiterals(css: string): string[] {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"|'[^']*'/g, '""');
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"|'[^']*'/g, '""')
+    // Media conditions cannot use var(); their widths are checked against breakpoints.ts instead.
+    .replace(/@media[^{]*\{/g, "@media {");
   const found: string[] = [];
   const rules: Array<[string, RegExp]> = [
     ["hex colour", /#[0-9a-fA-F]{3,8}\b/g],
@@ -37,6 +39,8 @@ describe("style check", () => {
     expect(findLiterals(".a { color: red; }")).not.toEqual([]);
     expect(findLiterals(".a { padding: 8px; }")).not.toEqual([]);
     expect(findLiterals(".a { background: rgb(0 0 0); }")).not.toEqual([]);
+    expect(findLiterals("@media (max-width: 599px) { .a { margin: 0; } }")).toEqual([]);
+    expect(findLiterals("@media (max-width: 599px) { .a { margin: 8px; } }")).not.toEqual([]);
     expect(findLiterals(".a { color: var(--color-text); padding: var(--space-2); margin: 0; width: 100%; }")).toEqual([]);
   });
 

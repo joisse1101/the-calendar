@@ -46,3 +46,7 @@ The five design boards are private and not in the repo. Breakpoints, routes and 
 - [jsdom does not do layout, so CSS rules are not tested for real] → Test behavior that depends on `matchMedia` with mocks, test CSS through class and token checks, and cover real layout in the manual walkthrough. Unchecked: nobody has run the page in a real phone browser.
 - [Draft text lost on reload choice] → The old text stays visible for copying.
 - [Offline detection can be wrong, since the browser online flag lies] → Trust failed reads over the flag, and retry on demand.
+
+## Notes
+
+- Site map board routes: not checked (board not supplied); routes assumed `/` and `/changes`.
