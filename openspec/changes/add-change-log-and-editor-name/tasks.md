@@ -28,4 +28,4 @@
 
 ## 5. Final check
 
-- [ ] 5.1 Run the whole test suite (Vitest client tests and the server tests on in-memory SQLite) and verify every command exits with code 0.
+- [x] 5.1 Run the whole test suite (Vitest client tests and the server tests on in-memory SQLite) and verify every command exits with code 0.
