@@ -5,6 +5,8 @@
   left: 0;
   z-index: var(--z-tab-bar);
   display: flex;
+  box-sizing: border-box;
+  min-height: var(--tab-bar-height);
   background: var(--color-surface-raised);
   border-top: thin solid var(--color-border);
   font-family: var(--font-family);

@@ -26,3 +26,28 @@ describe("tap targets on touch devices", () => {
     expect(hasCoarseTarget(readComponentCss(stylesheet), selector)).toBe(true);
   });
 });
+
+describe("no sideways scroll down to 320 px", () => {
+  const css = readComponentCss("PageShell");
+
+  test("the page never grows wider than the screen", () => {
+    expect(css).toMatch(/html,\s*body\s*\{[^}]*max-width:\s*100%;[^}]*overflow-x:\s*hidden;/);
+    expect(css).toMatch(/\.page-shell\s*\{[^}]*max-width:\s*100%;/);
+  });
+
+  test("the content column can shrink and long words wrap", () => {
+    expect(css).toMatch(/\.page-shell__content\s*\{[^}]*min-width:\s*0;[^}]*overflow-wrap:\s*anywhere;/);
+  });
+
+  test("the calendar and its side panel use shrinkable grid columns", () => {
+    const app = readComponentCss("../editing/CalendarApp");
+    expect(app).toContain("minmax(0, 3fr) minmax(0, 1fr)");
+    expect(app).toContain("grid-template-columns: minmax(0, 1fr)");
+  });
+
+  test("the page keeps the tab bar height free at phone width", () => {
+    const phone = css.slice(css.indexOf("@media (max-width: 599px)"));
+    expect(phone).toMatch(/\.page-shell\s*\{\s*padding-bottom:\s*var\(--tab-bar-height\);/);
+    expect(readComponentCss("TabBar")).toContain("min-height: var(--tab-bar-height)");
+  });
+});

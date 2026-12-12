@@ -8,3 +8,14 @@
 .calendar-app[hidden] {
   display: none;
 }
+
+/* Phone: one column; the Changes tab shows the log, so the side panel is left out. */
+@media (max-width: 599px) {
+  .calendar-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendar-app > .recent-changes {
+    display: none;
+  }
+}
