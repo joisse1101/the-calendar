@@ -1,0 +1,264 @@
+# Deployment on a Raspberry Pi
+
+This page says how to install the calendar on a 64-bit Raspberry Pi that already runs OpenMediaVault (OMV, a storage server with its own web admin page), and how to update, back up and undo it. A published GitHub Release provides everything the Pi needs: a container image (the calendar packed with what it runs on) and a bundle of setup files.
+
+| I want to | Do this |
+| --- | --- |
+| Publish a new version | [Publish a release](#publish-a-release) |
+| Install on the Pi for the first time | [First install](#first-install) |
+| Know which address to type | [The four names](#the-four-names) |
+| Move to a newer release | [Update](#update) |
+| Return to an earlier release | [Go back to an earlier release](#go-back-to-an-earlier-release) |
+| Save or restore the events | [Back up and restore](#back-up-and-restore) |
+| Fix a name after the Pi got a new address | [When the Pi's address changes](#when-the-pis-address-changes) |
+| Put another app on the Pi | [Add another app](#add-another-app) |
+| Undo the installation | [Remove it](#remove-it) |
+| Understand why it is built this way | Read the [design](design.md) |
+
+In the commands below, replace `<owner>`, `<repo>`, `<pi-home-address>` (the Pi's address on the home network) and `<pi-tailscale-address>` (its address in Tailscale, a private network between the owner's devices) with your own values. Replace `v1.0.0` with the release you want.
+
+## The four names
+
+The calendar has no sign-in, so anyone who can reach one of these names can read and change every event. OMV keeps its own sign-in.
+
+| Address | Opens | Works on |
+| --- | --- | --- |
+| `http://calendar.local` | The calendar | Devices on the home network |
+| `http://omv.local` | The OMV admin page | Devices on the home network |
+| `http://calendar.home.arpa` | The calendar | Devices with Tailscale on, at home or away |
+| `http://omv.home.arpa` | The OMV admin page | Devices with Tailscale on, at home or away |
+
+All four are plain `http`, so type the `http://` part if the browser searches instead. Assumed: a few devices do not look up `.local` names, because support depends on the device; such a device needs Tailscale and the `.home.arpa` names.
+
+Port 80 answers these four names only. A request under the Pi's own name, its Tailscale name or its bare address is closed with no page. OMV's own port, 8080, still answers any name or address, which is also the way into OMV if the proxy on port 80 is down.
+
+## Publish a release
+
+Releases are tags on `main`.
+
+1. On GitHub, create a release with a new tag such as `v1.0.0` and publish it.
+2. Wait for the `release` workflow to finish. It builds and tests the project, starts the Pi setup as a check, and only then publishes the image and attaches `calendar-pi-v1.0.0.tar.gz` to the release.
+
+If a check fails, nothing is published, although the release itself stays listed on GitHub without a bundle. A release marked as a pre-release publishes its own tag and leaves `latest`, the version a default installation pulls, where it was. So `latest` does not exist until a release that is not a pre-release has been published.
+
+### Make the image public
+
+The first release creates the image package on GitHub, and the Pi can only pull it without signing in when the package is public. Assumed: a new package may start as private, and it is changed on GitHub under your profile or organization, in Packages, then the package, Package settings, Change visibility, Public. Assumed: GitHub does not let a public package be made private again.
+
+## First install
+
+Do the steps in this order. Publish the first release and make the image public before you start. The Pi also needs Tailscale installed and signed in.
+
+### Install the tools
+
+1. Install Docker Engine with its Compose plugin. Assumed: Docker's guide for Debian (`https://docs.docker.com/engine/install/debian/`) fits the system OMV runs on.
+2. Install the tool that announces `.local` names, and make sure Docker starts when the Pi boots:
+
+```sh
+sudo apt update
+sudo apt install -y avahi-utils
+sudo systemctl enable --now docker
+sudo docker compose version
+```
+
+### Unpack the bundle and set it up
+
+1. Download and unpack the bundle into a folder that will stay, here `~/calendar`:
+
+```sh
+mkdir -p ~/calendar
+cd ~/calendar
+TAG=v1.0.0
+wget "https://github.com/<owner>/<repo>/releases/download/$TAG/calendar-pi-$TAG.tar.gz"
+tar -xzf "calendar-pi-$TAG.tar.gz"
+```
+
+2. Copy the settings file. Do this once only, because `.env` holds your settings and no later bundle touches it:
+
+```sh
+cp .env.example .env
+tailscale ip -4
+nano .env
+```
+
+In `.env`, set `TAILSCALE_ADDRESS` to the address that `tailscale ip -4` printed. The release has already filled in `CALENDAR_IMAGE`. The other settings can stay:
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `TAILSCALE_ADDRESS` | The address the name server listens on and answers with | A placeholder you must replace |
+| `CALENDAR_IMAGE` | Where the image is pulled from | Filled in by the release |
+| `CALENDAR_VERSION` | `latest`, or a release tag such as `v1.0.0` | `latest` |
+| `CALENDAR_DATA_DIR` | The folder that holds the database | `data`, beside `compose.yaml` |
+
+3. Create the data folder, owned by user id 1000, before the first start. The calendar runs as that user and cannot write to a folder it does not own:
+
+```sh
+sudo install -d -o 1000 -g 1000 ~/calendar/data
+```
+
+### Move OMV to port 8080
+
+OMV uses port 80, which the calendar's proxy needs. Move OMV first, so that you are never locked out.
+
+1. Assumed: in the OMV admin page, open System, then Workbench, change Port from 80 to 8080, save, and apply the pending change when OMV asks.
+2. Open `http://<pi-home-address>:8080` and sign in.
+
+Do not continue until that page opens. Assumed: if it does not, `sudo omv-firstaid` on the Pi can set the admin page's port again.
+
+### Start it
+
+```sh
+cd ~/calendar
+sudo docker compose pull
+sudo docker compose up -d
+sudo docker compose ps
+```
+
+All three services (`calendar`, `nginx` and `coredns`) should be listed as running. `coredns` restarts until Tailscale is up, so check `tailscale status` if it keeps restarting.
+
+### Announce the `.local` names
+
+```sh
+cd ~/calendar
+sudo install -m 755 avahi-alias.sh /usr/local/bin/
+sudo install -m 644 avahi-alias@.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now avahi-alias@calendar avahi-alias@omv
+systemctl status avahi-alias@calendar avahi-alias@omv
+```
+
+Assumed: the `avahi-daemon` service the units need is already running, because OMV uses it.
+
+### Tell Tailscale where to ask
+
+This setting, called split DNS, makes Tailscale devices ask the Pi about names ending in `home.arpa` and nothing else.
+
+1. Assumed: in the Tailscale admin page, open DNS and, under Nameservers, add a custom nameserver.
+2. Enter `<pi-tailscale-address>`.
+3. Turn on the option that restricts it to a domain (split DNS) and enter `home.arpa`.
+4. Save.
+
+Assumed: each device must also have Tailscale's DNS settings turned on, and if the tailnet (your Tailscale network) limits which devices may talk to which, they must be allowed to reach the Pi on ports 53 and 80.
+
+### Check the result
+
+1. On a device on the home network without Tailscale, open `http://calendar.local` and `http://omv.local`.
+2. On a device with Tailscale on and off the home network, open `http://calendar.home.arpa` and `http://omv.home.arpa`.
+3. Restart the Pi with `sudo reboot`, then open the names again. Everything comes back by itself.
+
+Containers that you stopped yourself stay stopped after a restart, so start them again with `sudo docker compose up -d`.
+
+## Update
+
+The Pi changes version only when you do this. Back up first, because a newer release may change the database in a way an older one cannot read.
+
+1. [Back up](#back-up-and-restore) the data.
+2. Download and unpack the new bundle over the old one. It replaces `compose.yaml`, `nginx.conf`, `Corefile`, the alias files and `.env.example`, and leaves `.env` and the data alone:
+
+```sh
+cd ~/calendar
+TAG=v1.1.0
+wget "https://github.com/<owner>/<repo>/releases/download/$TAG/calendar-pi-$TAG.tar.gz"
+tar -xzf "calendar-pi-$TAG.tar.gz"
+```
+
+3. If `CALENDAR_VERSION` in `.env` names a tag, change it to the new one. A pre-release is run only by naming its tag there.
+4. Pull and restart. `--force-recreate` is needed because a plain `up -d` does not reload `nginx.conf` or `Corefile`:
+
+```sh
+sudo docker compose pull
+sudo docker compose up -d --force-recreate
+```
+
+5. If the alias script or unit changed, install them again:
+
+```sh
+sudo install -m 755 avahi-alias.sh /usr/local/bin/
+sudo install -m 644 avahi-alias@.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl restart avahi-alias@calendar avahi-alias@omv
+```
+
+## Go back to an earlier release
+
+1. Set `CALENDAR_VERSION` in `.env` to the earlier tag, such as `v1.0.0`.
+2. If the newer release changed the database, [restore](#back-up-and-restore) the backup made before you updated to it. Events changed since that backup are lost.
+3. Run the earlier release:
+
+```sh
+cd ~/calendar
+sudo docker compose pull
+sudo docker compose up -d
+```
+
+## Back up and restore
+
+Backups are not automatic. Stop the calendar first, so the database is not written while it is copied. The commands assume the data folder is the default `~/calendar/data`.
+
+To back up:
+
+```sh
+cd ~/calendar
+sudo docker compose stop calendar
+sudo tar -czf ~/calendar-backup-$(date +%F).tar.gz -C ~/calendar data
+sudo docker compose start calendar
+```
+
+The file name holds the date, so a second backup on the same day replaces the first. Copy the file off the Pi, so that a failed memory card does not take both.
+
+To restore, replace `<date>` with the date in the backup's name. The current data is kept aside under a new name:
+
+```sh
+cd ~/calendar
+sudo docker compose stop calendar
+sudo mv data data-before-restore-$(date +%s)
+sudo tar -xzf ~/calendar-backup-<date>.tar.gz -C ~/calendar
+sudo docker compose start calendar
+```
+
+## When the Pi's address changes
+
+The `.local` names are announced with the address the Pi had when the alias units started. Reserve the address in the router if you can, and otherwise restart the units after a change:
+
+```sh
+sudo systemctl restart avahi-alias@calendar avahi-alias@omv
+```
+
+If the Pi's Tailscale address changes, put the new one in `.env` and in the Tailscale DNS setting, then run `sudo docker compose up -d`.
+
+## Add another app
+
+Each app gets one port on the Pi that only the Pi itself can reach, one name block in the proxy, one alias unit and one entry in the name server. In the steps, `<app>` is the new name and `<port>` a free port.
+
+1. Add a service to `compose.yaml` that publishes `127.0.0.1:<port>` and has `restart: unless-stopped`.
+2. Add a `server` block to `nginx.conf` with `server_name <app>.local <app>.home.arpa;` that passes requests to `127.0.0.1:<port>`.
+3. In `Corefile`, add `<app>` to both `match` lines, so they read `(calendar|omv|<app>)`.
+4. Apply it and announce the name:
+
+```sh
+sudo docker compose up -d --force-recreate
+sudo systemctl enable --now avahi-alias@<app>
+```
+
+A newer bundle overwrites these three files. So make the change in `deploy/pi/` in the repository, or make it again after each update. The Tailscale setting already covers every name ending in `home.arpa`.
+
+## Remove it
+
+1. Stop the services and the announcements:
+
+```sh
+cd ~/calendar
+sudo docker compose down
+sudo systemctl disable --now avahi-alias@calendar avahi-alias@omv
+```
+
+2. Set OMV's port back to 80.
+3. Remove the `home.arpa` nameserver in the Tailscale admin page.
+
+The data folder stays until you delete it.
+
+## Checked and unchecked
+
+Checked by running the start-up check on a development machine with Docker, with a stand-in for OMV: the proxy serves the calendar and passes on to port 8080 under the four names, closes other names without a response, replaces a forged client address, keeps the request limit per device, and the name server answers the two `.home.arpa` names. Checked against the files in `deploy/pi/`: the settings and file names.
+
+Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Unchecked: the release workflow has not yet run on GitHub.
