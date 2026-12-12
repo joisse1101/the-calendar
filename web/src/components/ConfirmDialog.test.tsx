@@ -64,16 +64,35 @@ describe("ConfirmDialog", () => {
     expect(opener).toHaveFocus();
   });
 
+  test("a press on the backdrop cancels, a press inside does not", async () => {
+    const onConfirm = vi.fn();
+    render(<Harness onConfirm={onConfirm} />);
+    const opener = await openDialog();
+    await userEvent.click(screen.getByRole("heading", { name: "Delete this event?" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(opener).toHaveFocus();
+  });
+
+  test("a press on the backdrop is ignored while busy", async () => {
+    const onCancel = vi.fn();
+    render(<ConfirmDialog open title="Delete this event?" confirmLabel="Delete" cancelLabel="Keep" busy onConfirm={() => {}} onCancel={onCancel} />);
+    await userEvent.click(screen.getByRole("dialog"));
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   test("Tab on the last control wraps to the first, and Shift+Tab wraps back", async () => {
     render(<Harness />);
     await openDialog();
     const keep = screen.getByRole("button", { name: "Keep" });
     const del = screen.getByRole("button", { name: "Delete" });
-    del.focus();
+    keep.focus();
     await userEvent.tab();
-    expect(keep).toHaveFocus();
-    await userEvent.tab({ shift: true });
     expect(del).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(keep).toHaveFocus();
   });
 
   test("confirm runs the action once, closes and returns focus", async () => {

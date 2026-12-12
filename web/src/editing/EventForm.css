@@ -14,7 +14,7 @@
 }
 
 .event-form__title {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   margin: 0 0 var(--space-4);
 }
 
@@ -24,25 +24,74 @@
   gap: var(--space-4);
 }
 
+.event-form__saving-as {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  color: var(--brand-text-dark);
+  background: var(--brand-surface-subtle);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+/* The dark brand tint is near white, so the row uses the raised surface there. */
+:root[data-theme="dark"] .event-form__saving-as {
+  color: var(--text-main);
+  background: var(--bg-surface-hover);
+}
+
+.event-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.event-form__row > .event-form__field {
+  flex: 1 1 var(--field-basis);
+  min-width: 0;
+}
+
 .event-form__field {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  gap: var(--gap-tight);
 }
 
 .event-form__label {
-  font-size: var(--font-size-md);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+
+.event-form__switch {
+  display: flex;
+}
+
+/* An older stored category adds a sixth choice, which may need a second line. */
+.event-form__form .view-selector__options {
+  flex-wrap: wrap;
 }
 
 .event-form__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap);
   font-family: var(--font-family-body);
   font-size: var(--font-size-md);
   color: var(--text-main);
   background: var(--input-bg);
   border: thin solid var(--input-border);
   border-radius: var(--radius-md);
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.event-form__input::placeholder {
+  color: var(--text-dim);
+}
+
+.event-form__input:disabled {
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
 }
 
 .event-form__input[aria-invalid="true"] {
@@ -56,19 +105,26 @@
 
 .event-form__error {
   margin: 0;
-  font-size: var(--font-sm);
   color: var(--color-danger);
+  overflow-wrap: anywhere;
 }
 
-.event-form__message {
+.event-form__clash {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-3);
+}
+
+.event-form__banner {
+  box-sizing: border-box;
+  width: 100%;
   margin: 0;
-  padding: var(--space-3);
-  border: thin solid var(--color-danger);
-  background: var(--bg-surface);
+  padding: var(--space-3) var(--space-4);
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
 }
 
 .event-form__earlier {
@@ -90,14 +146,27 @@
   overflow-wrap: anywhere;
 }
 
-.event-form__message-text {
-  margin: 0;
-}
-
 .event-form__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-3);
+  gap: var(--space-2);
+}
+
+.event-form__delete {
+  margin-right: auto;
+}
+
+/* Phone: Date and Time stay side by side in the sheet. */
+@media (max-width: 639px) {
+  .event-form__row {
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+  }
+
+  .event-form__row > .event-form__field {
+    flex: 1 1 0;
+  }
 }
 
 @media (pointer: coarse) {
@@ -106,9 +175,4 @@
     min-height: var(--tap);
     min-width: var(--tap);
   }
-}
-
-.event-form__last-editor {
-  margin: 0 0 var(--space-3);
-  font-size: var(--font-size-md);
 }

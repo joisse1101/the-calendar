@@ -1,8 +1,9 @@
 import { TITLE_MAX_LENGTH, type CalendarEvent } from "@calendar/shared";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
+import { resetEditorNameMemory, setEditorName } from "../lib/editor";
 import { hasCoarseTarget, readComponentCss } from "../components/cssRules";
 import { EventForm } from "./EventForm";
 
@@ -35,6 +36,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.clear();
+  resetEditorNameMemory();
 });
 
 function renderNew() {
@@ -46,38 +49,91 @@ function renderEdit(event: CalendarEvent = seeded) {
 }
 
 const titleInput = () => screen.getByRole("textbox", { name: "Title" });
-const endInput = () => screen.getByLabelText("End");
+const dateInput = () => screen.getByLabelText("Date");
+const timeInput = () => screen.getByLabelText("Time");
+const allDaySwitch = () => screen.getByRole("switch", { name: "All day" });
+const category = (name: string) => screen.getByRole("radio", { name });
 const saveButton = () => screen.getByRole("button", { name: /^Sav/ });
 
-function setEnd(value: string) {
-  fireEvent.change(endInput(), { target: { value } });
+function change(input: HTMLElement, value: string) {
+  fireEvent.change(input, { target: { value } });
+}
+
+async function savedEvent() {
+  await userEvent.click(saveButton());
+  await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+  return onSaved.mock.calls[0][0] as CalendarEvent;
 }
 
 describe("EventForm layout and fields", () => {
-  test("new mode is a labelled dialog with the day's default times", () => {
+  test("new mode is a labelled dialog with the selected day, 12:00 and Other", () => {
     renderNew();
     expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
     expect(titleInput()).toHaveValue("");
-    expect(screen.getByLabelText("Start")).toHaveValue("2030-03-06T09:00");
-    expect(endInput()).toHaveValue("2030-03-06T10:00");
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("other");
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Work", "Social", "Home", "Travel", "Other"]);
-    expect(screen.getByRole("checkbox", { name: "All day" })).not.toBeChecked();
+    expect(titleInput()).toHaveAttribute("placeholder", "Team sync");
+    expect(titleInput()).toHaveFocus();
+    expect(dateInput()).toHaveValue("2030-03-06");
+    expect(timeInput()).toHaveValue("12:00");
+    const choices = within(screen.getByRole("radiogroup", { name: "Category" })).getAllByRole("radio");
+    expect(choices.map((c) => c.textContent)).toEqual(["Work", "Social", "Home", "Travel", "Other"]);
+    expect(category("Other")).toBeChecked();
+    expect(allDaySwitch()).not.toBeChecked();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete event" })).toBeNull();
   });
 
-  test("edit mode fills the fields from the event", () => {
-    renderEdit();
+  test("says whose name the change is saved under", () => {
+    setEditorName("Bob Smith");
+    renderNew();
+    const row = screen.getByText("Saving as", { exact: false });
+    expect(row).toHaveTextContent("Saving as Bob Smith");
+    expect(screen.getByRole("img", { name: "Bob Smith" })).toHaveClass("editor-badge--sm");
+    expect(screen.queryByText(/Last edited by/)).toBeNull();
+  });
+
+  test("edit mode fills the fields from the event and offers Delete event before Cancel and Save event", () => {
+    render(<EventForm mode="edit" event={seeded} onSaved={onSaved} onClose={onClose} onDelete={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "Edit event" })).toBeInTheDocument();
     expect(titleInput()).toHaveValue("Standup");
-    expect(screen.getByLabelText("Start")).toHaveValue("2030-03-04T09:00");
-    expect(endInput()).toHaveValue("2030-03-04T10:00");
+    expect(dateInput()).toHaveValue("2030-03-04");
+    expect(timeInput()).toHaveValue("09:00");
+    const actions = screen.getByRole("button", { name: "Cancel" }).parentElement!;
+    expect(within(actions).getAllByRole("button").map((b) => b.textContent)).toEqual(["Delete event", "Cancel", "Save event"]);
+    expect(saveButton()).toHaveClass("button--primary");
   });
 
-  test("keeps an unknown category of the edited event as an option", () => {
-    renderEdit({ ...seeded, category: "birthday" });
-    const select = screen.getByRole("combobox", { name: "Category" });
-    expect(select).toHaveValue("birthday");
-    expect(screen.getByRole("option", { name: "birthday" })).toBeInTheDocument();
+  test("All day turns Time off", async () => {
+    renderNew();
+    await userEvent.click(allDaySwitch());
+    expect(allDaySwitch()).toBeChecked();
+    expect(timeInput()).toBeDisabled();
+  });
+
+  test("keeps an older category of the edited event as a choice, and an unchanged save keeps it", async () => {
+    renderEdit();
+    expect(category("meeting")).toBeChecked();
+    await userEvent.click(category("Work"));
+    await userEvent.click(category("meeting"));
+    const saved = await savedEvent();
+    expect(saved).toMatchObject({ category: "meeting", start: seeded.start, end: seeded.end });
+  });
+
+  test("a moved two-hour event is saved two hours long", async () => {
+    renderEdit(server.seed({ title: "Workshop", category: "work", start: at(4, 9), end: at(4, 11) }));
+    change(dateInput(), "2030-03-07");
+    change(timeInput(), "15:00");
+    expect(await savedEvent()).toMatchObject({ start: at(7, 15), end: at(7, 17) });
+  });
+
+  test("an all-day save runs from 00:00 to 23:59", async () => {
+    renderNew();
+    await userEvent.type(titleInput(), "Holiday");
+    await userEvent.click(allDaySwitch());
+    expect(await savedEvent()).toMatchObject({
+      allDay: true,
+      start: new Date(2030, 2, 6).toISOString(),
+      end: new Date(2030, 2, 6, 23, 59).toISOString(),
+    });
   });
 
   test("Cancel and Escape close the form without a request", async () => {
@@ -94,51 +150,42 @@ describe("EventForm layout and fields", () => {
 });
 
 describe("EventForm validation", () => {
-  test("an empty title sends no request and shows a message beside the title", async () => {
+  test("an empty title sends no request, shows a message and typing clears it", async () => {
     renderNew();
     await userEvent.click(saveButton());
     expect(server.requestCount()).toBe(0);
-    expect(titleInput()).toHaveAccessibleDescription("Title is required");
+    expect(titleInput()).toHaveAccessibleDescription("Give the event a title.");
     expect(titleInput()).toBeInvalid();
     expect(onSaved).not.toHaveBeenCalled();
-  });
 
-  test("an end before the start sends no request and shows a message beside the end", async () => {
-    renderNew();
-    await userEvent.type(titleInput(), "Planning");
-    setEnd("2030-03-06T08:00");
-    await userEvent.click(saveButton());
-    expect(server.requestCount()).toBe(0);
-    expect(endInput()).toHaveAccessibleDescription("End must not be before the start");
+    await userEvent.type(titleInput(), "P");
     expect(titleInput()).not.toHaveAccessibleDescription();
   });
 
-  test("an empty start or end sends no request", async () => {
+  test("an empty date or time sends no request", async () => {
     renderNew();
     await userEvent.type(titleInput(), "Planning");
-    setEnd("");
-    fireEvent.change(screen.getByLabelText("Start"), { target: { value: "" } });
+    change(dateInput(), "");
+    change(timeInput(), "");
     await userEvent.click(saveButton());
     expect(server.requestCount()).toBe(0);
-    expect(screen.getByLabelText("Start")).toHaveAccessibleDescription("Start is required");
-    expect(endInput()).toHaveAccessibleDescription("End is required");
+    expect(dateInput()).toHaveAccessibleDescription("Pick a date.");
+    expect(timeInput()).toHaveAccessibleDescription("Pick a time.");
   });
 
   test("a title over the limit sends no request", async () => {
     renderNew();
-    fireEvent.change(titleInput(), { target: { value: "x".repeat(TITLE_MAX_LENGTH + 1) } });
+    change(titleInput(), "x".repeat(TITLE_MAX_LENGTH + 1));
     await userEvent.click(saveButton());
     expect(server.requestCount()).toBe(0);
     expect(titleInput()).toHaveAccessibleDescription(`Title must be at most ${TITLE_MAX_LENGTH} characters`);
   });
 
-  test("fixing the input and saving again sends the request and clears the message", async () => {
+  test("fixing the input and saving again sends the request", async () => {
     renderNew();
     await userEvent.click(saveButton());
     await userEvent.type(titleInput(), "Planning");
-    await userEvent.click(saveButton());
-    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ title: "Planning" })));
-    expect(titleInput()).not.toHaveAccessibleDescription();
+    expect(await savedEvent()).toMatchObject({ title: "Planning" });
   });
 });
 
@@ -166,7 +213,10 @@ describe("EventForm save failures", () => {
       }),
     });
     await editTitleAndSave();
-    expect(await screen.findByRole("alert")).toHaveTextContent("This event changed while you were editing it");
+    expect(await screen.findByRole("alert")).toHaveTextContent("bob changed this event just now. Reload to see their version.");
+    expect(saveButton()).not.toHaveClass("button--primary");
+    expect(screen.getByRole("button", { name: "Reload their version" })).toHaveClass("button--primary");
+    expect(screen.queryByRole("button", { name: "Save mine" })).toBeNull();
     expect(titleInput()).toHaveValue("Moved standup");
     expect(onSaved).not.toHaveBeenCalled();
 
@@ -178,11 +228,11 @@ describe("EventForm save failures", () => {
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ title: "Changed by bob", version: 3 })));
   });
 
-  test("a forced 409 shows the stale message and keeps the input", async () => {
+  test("a 409 the change log cannot explain says someone changed the event", async () => {
     renderEdit();
     server.failNext(409);
     await editTitleAndSave();
-    expect(await screen.findByRole("alert")).toHaveTextContent("changed while you were editing");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Someone changed this event. Reload to see their version.");
     expect(titleInput()).toHaveValue("Moved standup");
     expect(saveButton()).toBeEnabled();
   });
@@ -197,11 +247,11 @@ describe("EventForm save failures", () => {
     expect(saveButton()).toBeEnabled();
   });
 
-  test.each([500, "network" as const])("failure %s shows a generic message and keeps the input", async (status) => {
+  test.each([500, "network" as const])("failure %s says the event could not be saved and keeps the input", async (status) => {
     renderEdit();
     server.failNext(status);
     await editTitleAndSave();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the event");
+    expect(await screen.findByRole("alert")).toHaveTextContent('Couldn\'t save "Moved standup". Check your connection and try again.');
     expect(titleInput()).toHaveValue("Moved standup");
     expect(saveButton()).toBeEnabled();
   });

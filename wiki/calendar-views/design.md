@@ -22,7 +22,9 @@ Month is an ARIA grid (rows, gridcells and arrow-key movement) because it is a t
 
 ### Status handling
 
-The page shows a status line while loading and an alert with a Retry button when the server answers with an error, and draws a view only after a first success. Later failed reads keep the events already shown. The form and the delete dialog map 409 to a stale message, 429 to a try-again message and anything else to a generic failure, and they stay open on any failure. Keeping the input after a failure means a rate limit costs nothing but a second press.
+The page shows a status line while loading and an alert with a Retry button when the server answers with an error, and draws a view only after a first success. Later failed reads keep the events already shown. The form and the delete dialog map 409 to a stale message, 429 to a try-again message and anything else to a "Couldn't save" or "Couldn't delete" message, and they stay open on any failure. After a 409 the form reads the change log once to name who changed the event.
+
+The form asks only for a date and a time, so `web/src/editing/validateForm.ts` derives the end: one hour for a new event, the old length for an edit, and whole days for an all-day event. An end field was passed over because the design canvas has none. Keeping the input after a failure means a rate limit costs nothing but a second press.
 
 ### Offline state
 

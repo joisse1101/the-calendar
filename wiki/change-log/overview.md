@@ -6,7 +6,7 @@ The calendar keeps a log of who added, edited or removed an event, and shows the
 | --- | --- |
 | Set the name my changes appear under | Open "Editing as" in the page header and pick or type a name, see [Editing as](#editing-as) |
 | See the latest changes | Look at the Recent changes panel, or the Changes tab on a phone, see [Recent changes](#recent-changes) |
-| See who last edited an event | Open the event, see "Last edited by" in the form, see [Last edited by](#last-edited-by) |
+| See who last edited an event | Look at the badge on the event, see [Last edited by](#last-edited-by) |
 | Know whether the name protects anything | It does not, see [The name is only a label](#the-name-is-only-a-label) |
 | Understand how it is built | Read the [design](design.md) |
 
@@ -26,7 +26,7 @@ With no changes the list says "No changes yet. Add, edit or delete an event and 
 
 ## Last edited by
 
-When you open an existing event, the form shows "Last edited by" with a badge holding the name from the newest log entry for that event. A new event has no such line.
+The month and week views mark each event with the badge of whoever last changed it, taken from the newest log entry for that event, and the Day view also says "Last changed by" with the first name. The event form does not show it; it shows "Saving as" with your own name.
 
 ## The name is only a label
 

@@ -91,7 +91,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         onAddEvent={(date) => setOpenForm({ mode: "new", date })}
         onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
         editingAs={<EditorPicker />}
-        aside={<RecentChanges log={retryableLog} />}
+        aside={<RecentChanges log={retryableLog} isOfflineBannerAbove />}
         changes={isChangesTab ? <ChangesTab log={retryableLog} /> : undefined}
         isLogUnreachable={isLogUnreachable}
         onReadRecovered={reloadLog}
@@ -100,7 +100,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onGone={onGone} />
       )}
       {openForm?.mode === "edit" && (
-        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} lastEditor={lastEditors.get(openForm.event.id)} onClose={closeForm} onSaved={onSaved} onGone={onGone} onDelete={setDeleting} />
+        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} onGone={onGone} onDelete={setDeleting} />
       )}
       {deleting && (
         <DeleteDialog

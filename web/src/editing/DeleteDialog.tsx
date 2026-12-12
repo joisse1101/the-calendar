@@ -3,11 +3,12 @@ import { useState } from "react";
 import { deleteEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { getEditorName } from "../lib/editor";
 
 export interface DeleteDialogProps {
   /** The event as it was when the form was opened; its version is sent with the delete. */
   event: CalendarEvent;
-  /** Close the dialog without deleting (Cancel or Escape). */
+  /** Close the dialog without deleting (Cancel, Escape or a press outside). */
   onCancel: () => void;
   /** The server accepted the delete. */
   onDeleted: () => void;
@@ -17,11 +18,11 @@ export interface DeleteDialogProps {
 
 type DeleteFailure = "stale" | "rate-limited" | "failed";
 
-const FAILURE_TEXT: Record<DeleteFailure, string> = {
-  stale: "This event changed meanwhile, so it was not deleted.",
-  "rate-limited": "Too many requests. Try again shortly.",
-  failed: "Could not delete the event. Try again.",
-};
+function failureText(failure: DeleteFailure, title: string): string {
+  if (failure === "stale") return "This event changed meanwhile, so it was not deleted.";
+  if (failure === "rate-limited") return "Too many requests. Try again shortly.";
+  return `Couldn't delete "${title}". Check your connection and try again.`;
+}
 
 function toFailure(error: unknown): DeleteFailure {
   if (error instanceof ApiError && error.isConflict) return "stale";
@@ -54,15 +55,16 @@ export function DeleteDialog({ event, onCancel, onDeleted, onStale }: DeleteDial
   return (
     <ConfirmDialog
       open
-      title={`Delete "${event.title}"?`}
-      confirmLabel={failure === "stale" ? "Reload" : failure ? "Retry" : "Delete"}
+      title="Delete this event?"
+      message={`This removes "${event.title}" for everyone. The change is recorded under ${getEditorName()}.`}
+      confirmLabel={failure === "stale" ? "Reload" : "Delete event"}
       cancelLabel={failure === "stale" ? "Close" : "Cancel"}
       onConfirm={confirm}
       onCancel={onCancel}
       busy={isDeleting}
       busyText="Deleting…"
       destructive={failure !== "stale"}
-      error={failure ? FAILURE_TEXT[failure] : undefined}
+      error={failure ? failureText(failure, event.title) : undefined}
     />
   );
 }

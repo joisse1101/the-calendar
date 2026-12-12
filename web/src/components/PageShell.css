@@ -197,6 +197,11 @@ h1 {
     flex: 1 1 0;
     min-width: 0;
     margin: 0;
+    font-size: var(--title-size-phone);
+  }
+
+  .page-shell__nav .button {
+    padding: var(--space-2);
   }
 
   .page-shell__failed {

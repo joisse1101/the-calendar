@@ -74,20 +74,20 @@ describe("event form at phone width", () => {
     expect(add).toHaveFocus();
 
     await userEvent.click(add);
-    await userEvent.click(within(screen.getByRole("dialog", { name: "New event" })).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(add).toHaveFocus();
-
-    await userEvent.click(add);
+    // Cancel is the only close control in the sheet.
+    expect(within(screen.getByRole("dialog", { name: "New event" })).queryByRole("button", { name: "Close" })).toBeNull();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(add).toHaveFocus();
   });
 
   test("tapping an event opens the edit form as a sheet", async () => {
     setViewportWidth(390);
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
-    expect(screen.getByRole("dialog", { name: "Edit event" }).closest(".sheet")).not.toBeNull();
+    const sheet = screen.getByRole("dialog", { name: "Edit event" });
+    expect(sheet.closest(".sheet")).not.toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Delete" })).toHaveTextContent(/^Delete$/);
   });
 
   test("at desktop width the form is still the native dialog", async () => {

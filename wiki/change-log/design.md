@@ -38,7 +38,7 @@ A read that gets no answer shows the offline banner instead of a load error. On 
 
 ### Last editor of an event
 
-CalendarApp takes the newest log entry for each event id as that event's last editor and passes it to EventForm as lastEditor. In edit mode the form shows "Last edited by" with an EditorBadge.
+CalendarApp takes the newest log entry for each event id as that event's last editor and passes the names to the views, which draw them as EditorBadges. The event form shows only the name the next save will use.
 
 ### The name never decides access
 

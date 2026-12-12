@@ -1,10 +1,13 @@
-import type { CalendarEvent } from "@calendar/shared";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
-import { createEvent, getEvent, updateEvent } from "../api/client";
+import type { CalendarEvent, ChangeLogEntry } from "@calendar/shared";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
+import { createEvent, getEvent, listChangeLog, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
-import { Button, CATEGORIES, EditorBadge, Sheet } from "../components";
+import { Button, CATEGORIES, categoryLabel, EditorBadge, Sheet, Switch, ViewSelector } from "../components";
 import { useViewport } from "../hooks/useViewport";
-import { isoToLocalInput } from "./localDateTime";
+import { formatSelectedDay } from "../lib/calendarDates";
+import { getEditorName, subscribeEditorName } from "../lib/editor";
+import { CHANGE_LIMIT } from "./ChangeList";
+import { dateToInput, inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
 import { StaleMessage } from "./StaleMessage";
 import { validateForm, type FormErrors, type FormValues } from "./validateForm";
 import "./EventForm.css";
@@ -24,47 +27,61 @@ export type EventFormProps = {
       event: CalendarEvent;
       /** When given, the form shows a Delete button that calls it with the event. */
       onDelete?: (event: CalendarEvent) => void;
-      /** Name of the last editor, from the change log. The form shows it as an EditorBadge when given. */
-      lastEditor?: string;
     }
 );
 
 type SaveFailure =
-  | { kind: "stale"; reloadFailed?: boolean }
+  | { kind: "stale"; change?: ChangeLogEntry; reloadFailed?: boolean }
   | { kind: "deleted" }
   | { kind: "rate-limited" }
-  | { kind: "failed" };
+  | { kind: "failed"; title: string };
 
-const DEFAULT_START_HOUR = 9;
-const DEFAULT_DURATION_HOURS = 1;
+const DEFAULT_TIME = "12:00";
 
 function valuesForNewEvent(date: Date): FormValues {
-  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), DEFAULT_START_HOUR);
-  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), DEFAULT_START_HOUR + DEFAULT_DURATION_HOURS);
-  return {
-    title: "",
-    category: "other",
-    start: isoToLocalInput(start.toISOString()),
-    end: isoToLocalInput(end.toISOString()),
-    allDay: false,
-  };
+  return { title: "", category: "other", date: dateToInput(date), time: DEFAULT_TIME, allDay: false };
 }
 
 function valuesFromEvent(event: CalendarEvent): FormValues {
   return {
     title: event.title,
     category: event.category,
-    start: isoToLocalInput(event.start),
-    end: isoToLocalInput(event.end),
+    date: isoToDateInput(event.start),
+    time: event.allDay ? DEFAULT_TIME : isoToTimeInput(event.start),
     allDay: event.allDay,
   };
 }
 
-function toFailure(error: unknown): SaveFailure {
+/** `title` is what was being saved, so the message can name it. */
+function toFailure(error: unknown, title: string): SaveFailure {
   if (error instanceof ApiError && error.isConflict) return { kind: "stale" };
   if (error instanceof ApiError && error.status === 404) return { kind: "deleted" };
   if (error instanceof ApiError && error.isRateLimited) return { kind: "rate-limited" };
-  return { kind: "failed" };
+  return { kind: "failed", title };
+}
+
+/** Who last changed the event, or undefined when the change log cannot tell. */
+async function newestChange(eventId: number): Promise<ChangeLogEntry | undefined> {
+  try {
+    const entries = await listChangeLog(CHANGE_LIMIT);
+    return entries.find((entry) => entry.eventId === eventId);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The person's text in the words the page uses for dates, times and categories. */
+function EarlierText({ values }: { values: FormValues }) {
+  const day = inputsToDate(values.date);
+  return (
+    <div role="group" aria-label="Your earlier text" className="event-form__earlier">
+      <p className="event-form__earlier-heading">Your earlier text, for copying</p>
+      <p className="event-form__earlier-line">Title: {values.title}</p>
+      <p className="event-form__earlier-line">Date: {day ? formatSelectedDay(day) : "none"}</p>
+      <p className="event-form__earlier-line">Time: {values.allDay ? "All day" : values.time || "none"}</p>
+      <p className="event-form__earlier-line">Category: {categoryLabel(values.category)}</p>
+    </div>
+  );
 }
 
 interface FieldProps {
@@ -107,6 +124,7 @@ export function EventForm(props: EventFormProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const isPhone = useViewport() === "phone";
+  const editor = useSyncExternalStore(subscribeEditorName, getEditorName);
 
   useEffect(() => {
     const dialog = dialogRef.current; // null on phone, where the Sheet handles focus
@@ -123,12 +141,13 @@ export function EventForm(props: EventFormProps) {
 
   function setField<K extends keyof FormValues>(field: K, value: FormValues[K]) {
     setValues((previous) => ({ ...previous, [field]: value }));
+    setErrors({});
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving) return;
-    const result = validateForm(values);
+    const result = validateForm(values, base);
     if (!result.ok) {
       setErrors(result.errors);
       setFailure(undefined);
@@ -143,7 +162,8 @@ export function EventForm(props: EventFormProps) {
         : await createEvent(result.fields);
       onSaved(saved);
     } catch (error: unknown) {
-      const next = toFailure(error);
+      const next = toFailure(error, result.fields.title);
+      if (next.kind === "stale" && base) next.change = await newestChange(base.id);
       setFailure(next);
       if (next.kind === "deleted") onGone?.();
     } finally {
@@ -167,7 +187,11 @@ export function EventForm(props: EventFormProps) {
         setFailure({ kind: "deleted" });
         onGone?.();
       } else {
-        setFailure({ kind: "stale", reloadFailed: true });
+        setFailure((previous) => ({
+          kind: "stale",
+          change: previous?.kind === "stale" ? previous.change : undefined,
+          reloadFailed: true,
+        }));
       }
     } finally {
       setIsReloading(false);
@@ -187,130 +211,121 @@ export function EventForm(props: EventFormProps) {
   }
 
   const isDeleted = failure?.kind === "deleted";
-  const knownCategory = CATEGORIES.some((category) => category.id === values.category);
+  const isClash = failure?.kind === "stale";
+  // An older stored category stays a choice, so that saving does not change it.
+  const olderCategory = base && !CATEGORIES.some((category) => category.id === base.category) ? base.category : undefined;
+  const categoryOptions = [
+    ...CATEGORIES.map((category) => ({ value: category.id as string, label: category.label as string })),
+    ...(olderCategory ? [{ value: olderCategory, label: olderCategory }] : []),
+  ];
 
   const heading = base ? "Edit event" : "New event";
   const body = (
-    <>
-      {props.mode === "edit" && props.lastEditor && (
-        <p className="event-form__last-editor">
-          Last edited by <EditorBadge name={props.lastEditor} />
+    <form className="event-form__form" noValidate onSubmit={save}>
+      <div className="event-form__saving-as">
+        <EditorBadge name={editor} size="sm" />
+        <span>
+          Saving as <strong>{editor}</strong>
+        </span>
+      </div>
+      <Field
+        label="Title"
+        error={errors.title}
+        control={(attributes) => (
+          <input
+            {...attributes}
+            className="event-form__input"
+            type="text"
+            placeholder="Team sync"
+            value={values.title}
+            onChange={(e) => setField("title", e.target.value)}
+          />
+        )}
+      />
+      <div className="event-form__row">
+        <Field
+          label="Date"
+          error={errors.date}
+          control={(attributes) => (
+            <input
+              {...attributes}
+              className="event-form__input"
+              type="date"
+              value={values.date}
+              onChange={(e) => setField("date", e.target.value)}
+            />
+          )}
+        />
+        <Field
+          label="Time"
+          error={errors.time}
+          control={(attributes) => (
+            <input
+              {...attributes}
+              className="event-form__input"
+              type="time"
+              disabled={values.allDay}
+              value={values.time}
+              onChange={(e) => setField("time", e.target.value)}
+            />
+          )}
+        />
+      </div>
+      <div className="event-form__switch">
+        <Switch label="All day" checked={values.allDay} onChange={(checked) => setField("allDay", checked)} />
+      </div>
+      <ViewSelector
+        label="Category"
+        showLabel
+        options={categoryOptions}
+        value={values.category}
+        onChange={(category) => setField("category", category)}
+      />
+      {errors.category && <p className="event-form__error">{errors.category}</p>}
+      {failure?.kind === "stale" && (
+        <StaleMessage
+          kind="changed"
+          change={failure.change}
+          onReload={reloadTheirVersion}
+          isReloading={isReloading}
+          reloadFailed={failure.reloadFailed}
+        />
+      )}
+      {isDeleted && <StaleMessage kind="deleted" />}
+      {earlierText && <EarlierText values={earlierText} />}
+      {failure?.kind === "rate-limited" && (
+        <p role="alert" className="event-form__error">
+          Too many requests. Try again shortly.
         </p>
       )}
-      <form className="event-form__form" noValidate onSubmit={save}>
-        <Field
-          label="Title"
-          error={errors.title}
-          control={(attributes) => (
-            <input
-              {...attributes}
-              className="event-form__input"
-              type="text"
-              value={values.title}
-              onChange={(e) => setField("title", e.target.value)}
-            />
-          )}
-        />
-        <Field
-          label="Category"
-          error={errors.category}
-          control={(attributes) => (
-            <select
-              {...attributes}
-              className="event-form__input"
-              value={values.category}
-              onChange={(e) => setField("category", e.target.value)}
-            >
-              {CATEGORIES.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.label}
-                </option>
-              ))}
-              {!knownCategory && <option value={values.category}>{values.category}</option>}
-            </select>
-          )}
-        />
-        <Field
-          label="Start"
-          error={errors.start}
-          control={(attributes) => (
-            <input
-              {...attributes}
-              className="event-form__input"
-              type="datetime-local"
-              value={values.start}
-              onChange={(e) => setField("start", e.target.value)}
-            />
-          )}
-        />
-        <Field
-          label="End"
-          error={errors.end}
-          control={(attributes) => (
-            <input
-              {...attributes}
-              className="event-form__input"
-              type="datetime-local"
-              value={values.end}
-              onChange={(e) => setField("end", e.target.value)}
-            />
-          )}
-        />
-        <Field
-          label="All day"
-          error={undefined}
-          control={(attributes) => (
-            <input
-              {...attributes}
-              className="event-form__input"
-              type="checkbox"
-              checked={values.allDay}
-              onChange={(e) => setField("allDay", e.target.checked)}
-            />
-          )}
-        />
-        {failure?.kind === "stale" && (
-          <StaleMessage kind="changed" onReload={reloadTheirVersion} isReloading={isReloading} reloadFailed={failure.reloadFailed} />
+      {failure?.kind === "failed" && (
+        <p role="alert" className="event-form__error">
+          Couldn't save "{failure.title}". Check your connection and try again.
+        </p>
+      )}
+      <div className="event-form__actions">
+        {props.mode === "edit" && props.onDelete && (
+          <Button
+            variant="danger"
+            className="event-form__delete"
+            disabled={isDeleted}
+            onClick={() => props.onDelete?.(base ?? props.event)}
+          >
+            {isPhone ? "Delete" : "Delete event"}
+          </Button>
         )}
-        {isDeleted && <StaleMessage kind="deleted" />}
-        {earlierText && (
-          <div role="group" aria-label="Your earlier text" className="event-form__earlier">
-            <p className="event-form__earlier-heading">Your earlier text, for copying</p>
-            <p className="event-form__earlier-line">Title: {earlierText.title}</p>
-            <p className="event-form__earlier-line">Category: {earlierText.category}</p>
-            <p className="event-form__earlier-line">Start: {earlierText.start}</p>
-            <p className="event-form__earlier-line">End: {earlierText.end}</p>
-            <p className="event-form__earlier-line">All day: {earlierText.allDay ? "yes" : "no"}</p>
-          </div>
-        )}
-        {failure?.kind === "rate-limited" && (
-          <p role="alert" className="event-form__message">
-            Too many requests. Try again shortly.
-          </p>
-        )}
-        {failure?.kind === "failed" && (
-          <p role="alert" className="event-form__message">
-            Could not save the event. Try again.
-          </p>
-        )}
-        <div className="event-form__actions">
-          {props.mode === "edit" && props.onDelete && (
-            <Button variant="danger" disabled={isDeleted} onClick={() => props.onDelete?.(base ?? props.event)}>
-              Delete
-            </Button>
-          )}
-          <Button onClick={onClose}>Cancel</Button>
-          <button type="submit" className="button button--primary" disabled={isSaving || isDeleted}>
-            {isSaving ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </form>
-    </>
+        <Button onClick={onClose}>Cancel</Button>
+        {/* Reloading is the main action while there is a clash. */}
+        <button type="submit" className={isClash ? "button" : "button button--primary"} disabled={isSaving || isDeleted}>
+          {isSaving ? "Saving…" : "Save event"}
+        </button>
+      </div>
+    </form>
   );
 
   if (isPhone) {
     return (
-      <Sheet title={heading} onClose={onClose}>
+      <Sheet title={heading} onClose={onClose} hasCloseButton={false}>
         {body}
       </Sheet>
     );

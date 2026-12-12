@@ -29,8 +29,8 @@
 
 ## 5. Event form, delete and clash
 
-- [ ] 5.1 Form with Title, Date, Time, All day switch and Category selector, "Saving as", board wording, "Save event" and "Delete event" ("Delete" on phone), end time derived, bottom sheet on phone. Verify with form and validation tests, including the kept length and all-day cases.
-- [ ] 5.2 Delete dialog wording, failure text, focus on Cancel and closing on a press outside; save failure text; clash banner naming who and when; readable "Your earlier text". Verify with dialog, form and shell-state tests.
+- [x] 5.1 Form with Title, Date, Time, All day switch and Category selector, "Saving as", board wording, "Save event" and "Delete event" ("Delete" on phone), end time derived, bottom sheet on phone. Verify with form and validation tests, including the kept length and all-day cases.
+- [x] 5.2 Delete dialog wording, failure text, focus on Cancel and closing on a press outside; save failure text; clash banner naming who and when; readable "Your earlier text". Verify with dialog, form and shell-state tests.
 
 ## 6. Checks
 

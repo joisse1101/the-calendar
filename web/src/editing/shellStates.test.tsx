@@ -83,11 +83,11 @@ describe("button variants", () => {
 
     await userEvent.click(event);
     const form = screen.getByRole("dialog", { name: "Edit event" });
-    expect(within(form).getByRole("button", { name: "Save" })).toHaveClass("button--primary");
-    expect(within(form).getByRole("button", { name: "Delete" })).toHaveClass("button--danger");
-    await userEvent.click(within(form).getByRole("button", { name: "Delete" }));
-    const confirm = screen.getByRole("dialog", { name: /Delete "Standup"/ });
-    expect(within(confirm).getByRole("button", { name: "Delete" })).toHaveClass("confirm-dialog__button--danger");
+    expect(within(form).getByRole("button", { name: "Save event" })).toHaveClass("button--primary");
+    expect(within(form).getByRole("button", { name: "Delete event" })).toHaveClass("button--danger");
+    await userEvent.click(within(form).getByRole("button", { name: "Delete event" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete this event?" });
+    expect(within(confirm).getByRole("button", { name: "Delete event" })).toHaveClass("confirm-dialog__button--danger");
   });
 });
 
@@ -150,8 +150,9 @@ describe("offline reads", () => {
   test.each([502, 503, 504])("a %i gateway reply with no API body shows the offline message", async (status) => {
     vi.stubGlobal("fetch", async () => new Response("", { status }));
     renderApp();
-    // The page banner and the panel both say it.
-    expect(await screen.findAllByText(OFFLINE)).toHaveLength(2);
+    // The page banner says it; the panel under it does not repeat it.
+    expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(screen.getAllByText(OFFLINE)).toHaveLength(1);
   });
 
   test("a server error that is not a lost connection keeps the old error message, not the offline one", async () => {
@@ -190,9 +191,9 @@ describe("writes stay usable offline", () => {
     await userEvent.clear(title);
     await userEvent.type(title, "My draft");
     server.failNext("network");
-    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save event" }));
 
-    expect(await within(form).findByRole("alert")).toHaveTextContent("Could not save the event");
+    expect(await within(form).findByRole("alert")).toHaveTextContent('Couldn\'t save "My draft". Check your connection and try again.');
     expect(title).toHaveValue("My draft");
     expect(server.writes()).toEqual([]);
   });
@@ -202,12 +203,12 @@ describe("writes stay usable offline", () => {
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
     goOffline();
-    await userEvent.click(within(screen.getByRole("dialog", { name: "Edit event" })).getByRole("button", { name: "Delete" }));
-    const confirm = screen.getByRole("dialog", { name: /Delete "Standup"/ });
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Edit event" })).getByRole("button", { name: "Delete event" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete this event?" });
     server.failNext("network");
-    await userEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete event" }));
 
-    expect(await within(confirm).findByRole("alert")).toHaveTextContent("Could not delete the event");
+    expect(await within(confirm).findByRole("alert")).toHaveTextContent('Couldn\'t delete "Standup". Check your connection and try again.');
     expect(server.events()).toHaveLength(1);
   });
 });
@@ -248,15 +249,17 @@ describe("offline change list", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  test("a change log that alone cannot be read shows the offline message, and the panel's Retry recovers it", async () => {
+  test("a change log that alone cannot be read shows the offline message once, and the banner's Retry recovers it", async () => {
     const log = useServerWithLogDown();
     renderApp();
     const panel = await screen.findByRole("complementary", { name: "Recent changes" });
-    expect(await within(panel).findByRole("alert")).toHaveTextContent(OFFLINE);
+    const banner = await screen.findByRole("alert");
+    expect(banner).toHaveTextContent(OFFLINE);
+    expect(screen.getAllByText(OFFLINE)).toHaveLength(1);
     expect(screen.getByText("Refresh failed")).toBeInTheDocument();
 
     log.down = false;
-    await userEvent.click(within(panel).getByRole("button", { name: "Retry" }));
+    await userEvent.click(within(banner).getByRole("button", { name: "Retry" }));
     expect(await within(panel).findByText(/No changes yet/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
@@ -288,7 +291,7 @@ describe.each([
     const title = within(form).getByRole("textbox", { name: "Title" });
     await userEvent.clear(title);
     await userEvent.type(title, text);
-    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save event" }));
   }
 
   test("a 409 keeps the draft, Reload their version shows the latest with the old text, and saving again works", async () => {
@@ -297,13 +300,17 @@ describe.each([
     await typeTitleAndSave(form, "My draft");
 
     const clash = await within(form).findByRole("alert");
-    expect(clash).toHaveTextContent("This event changed while you were editing it");
+    expect(clash).toHaveTextContent("bob changed this event just now. Reload to see their version.");
     expect(within(form).getByRole("textbox", { name: "Title" })).toHaveValue("My draft");
 
     await userEvent.click(within(clash).getByRole("button", { name: "Reload their version" }));
     await waitFor(() => expect(within(form).getByRole("textbox", { name: "Title" })).toHaveValue("Changed by bob"));
     expect(within(form).queryByRole("alert")).toBeNull();
     expect(within(form).getByRole("group", { name: "Your earlier text" })).toHaveTextContent("Title: My draft");
+    const earlier = within(form).getByRole("group", { name: "Your earlier text" });
+    expect(earlier).toHaveTextContent("Date: Monday 4 March");
+    expect(earlier).toHaveTextContent("Time: 09:00");
+    expect(earlier).toHaveTextContent("Category: meeting");
 
     await typeTitleAndSave(form, "Merged by hand");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit event" })).toBeNull());
@@ -319,7 +326,7 @@ describe.each([
 
     await otherPersonSaves("Bob two", 2);
     await typeTitleAndSave(form, "Draft two");
-    expect(await within(form).findByRole("alert")).toHaveTextContent("changed while you were editing");
+    expect(await within(form).findByRole("alert")).toHaveTextContent("bob changed this event");
     expect(within(form).getByRole("textbox", { name: "Title" })).toHaveValue("Draft two");
     await userEvent.click(within(form).getByRole("button", { name: "Reload their version" }));
     await waitFor(() => expect(within(form).getByRole("textbox", { name: "Title" })).toHaveValue("Bob two"));
@@ -339,8 +346,8 @@ describe.each([
     expect(clash).toHaveTextContent("deleted");
     expect(within(form).queryByRole("button", { name: "Reload their version" })).toBeNull();
     expect(within(form).getByRole("textbox", { name: "Title" })).toHaveValue("My draft");
-    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(within(form).getByRole("button", { name: "Delete" })).toBeDisabled();
+    expect(within(form).getByRole("button", { name: "Save event" })).toBeDisabled();
+    expect(within(form).getByRole("button", { name: width < 640 ? "Delete" : "Delete event" })).toBeDisabled();
 
     await userEvent.click(within(form).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Edit event" })).toBeNull();

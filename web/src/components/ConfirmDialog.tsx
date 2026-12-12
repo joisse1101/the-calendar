@@ -4,6 +4,8 @@ import "./ConfirmDialog.css";
 export interface ConfirmDialogProps {
   open: boolean;
   title: string;
+  /** What confirming does, under the title. */
+  message?: string;
   confirmLabel: string;
   cancelLabel: string;
   onConfirm: () => void;
@@ -22,6 +24,7 @@ const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabi
 export function ConfirmDialog({
   open,
   title,
+  message,
   confirmLabel,
   cancelLabel,
   onConfirm,
@@ -32,14 +35,19 @@ export function ConfirmDialog({
   error,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  // True while a press that began on the backdrop is down; a drag out of the dialog does not count.
+  const isPressedOutside = useRef(false);
   const titleId = useId();
+  const messageId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
-    dialog.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    // The harmless choice has the focus, so a stray Enter destroys nothing.
+    cancelRef.current?.focus();
     return () => {
       if (dialog.open) dialog.close();
       // The native dialog restores focus in browsers; this keeps it true where it does not (jsdom).
@@ -72,39 +80,55 @@ export function ConfirmDialog({
     if (!busy) onCancel();
   }
 
+  // The content fills the dialog, so a press whose target is the dialog itself landed on the backdrop.
   return (
     <dialog
       ref={dialogRef}
       className="confirm-dialog"
       aria-labelledby={titleId}
+      aria-describedby={message ? messageId : undefined}
       onKeyDown={onKeyDown}
       onCancel={onNativeCancel}
+      onPointerDown={(event) => {
+        isPressedOutside.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (isPressedOutside.current && event.target === event.currentTarget && !busy) onCancel();
+        isPressedOutside.current = false;
+      }}
     >
-      <h2 id={titleId} className="confirm-dialog__title">
-        {title}
-      </h2>
-      {busy && busyText && (
-        <p role="status" className="confirm-dialog__message">
-          {busyText}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="confirm-dialog__message confirm-dialog__message--error">
-          {error}
-        </p>
-      )}
-      <div className="confirm-dialog__actions">
-        <button type="button" className="confirm-dialog__button" disabled={busy} onClick={onCancel}>
-          {cancelLabel}
-        </button>
-        <button
-          type="button"
-          className={`confirm-dialog__button confirm-dialog__button--${destructive ? "danger" : "confirm"}`}
-          disabled={busy}
-          onClick={onConfirm}
-        >
-          {confirmLabel}
-        </button>
+      <div className="confirm-dialog__body">
+        <h2 id={titleId} className="confirm-dialog__title">
+          {title}
+        </h2>
+        {message && (
+          <p id={messageId} className="confirm-dialog__message">
+            {message}
+          </p>
+        )}
+        {busy && busyText && (
+          <p role="status" className="confirm-dialog__message">
+            {busyText}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="confirm-dialog__message confirm-dialog__message--error">
+            {error}
+          </p>
+        )}
+        <div className="confirm-dialog__actions">
+          <button
+            type="button"
+            className={destructive ? "confirm-dialog__button confirm-dialog__button--danger" : "confirm-dialog__button"}
+            disabled={busy}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </button>
+          <button ref={cancelRef} type="button" className="confirm-dialog__button" disabled={busy} onClick={onCancel}>
+            {cancelLabel}
+          </button>
+        </div>
       </div>
     </dialog>
   );

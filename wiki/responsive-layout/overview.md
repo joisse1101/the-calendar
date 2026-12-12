@@ -49,7 +49,7 @@ Tapping a day lists its events under the legend, in time order, each with the ba
 
 The Changes tab shows "Recent changes", the "Editing as" strip, the "Dark" switch and the change list.
 
-Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. A sheet closes with its own button (Cancel in "Who is editing?", Close or Cancel in the event form) or Escape, and focus goes back to the control that opened it.
+Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. A sheet closes with its own button (Cancel in "Who is editing?" and in the event form) or Escape, and focus goes back to the control that opened it.
 
 ## Dark mode
 
@@ -57,7 +57,7 @@ Every screen has a control for the dark theme: the moon icon in the header on ta
 
 ## On a tablet
 
-The month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells leave out the editor badge to save room. The badge still shows in the event form as "Last edited by". A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
+The month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells leave out the editor badge to save room. The week and day views still show who last changed each event. A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
 
 ## Empty, offline and clash states
 
@@ -73,11 +73,11 @@ When a read fails because the server cannot be reached, the header says "Refresh
 
 ### A clash on save
 
-When someone else saved the event first, the form stays open with the person's text and says that the event changed. The person can press "Reload their version" to see the latest saved event in the form. Their own earlier text then shows under the form as read-only lines so they can copy what they need, and it stays until the form closes. They edit the reloaded event and save again, which works if nobody changed it again. If someone changes it again, the same steps repeat and the earlier text shown is the newest draft. If someone deleted the event, the message says so, no reload is offered, Save is disabled and Cancel closes the form. The Reload button is at least 44 px on touch screens.
+When someone else saved the event first, the form stays open with the person's text and says who changed the event and when. The person can press "Reload their version" to see the latest saved event in the form. Their own earlier text then shows under the form as read-only lines so they can copy what they need, and it stays until the form closes. They edit the reloaded event and save again, which works if nobody changed it again. If someone changes it again, the same steps repeat and the earlier text shown is the newest draft. If someone deleted the event, the message says so, no reload is offered, Save event is disabled and Cancel closes the form. The Reload button is at least 44 px on touch screens.
 
 ## Touch screens
 
-Where the main pointer is a finger, buttons, tabs, days and form fields are at least 44 px tall and wide. The page never scrolls sideways down to a width of 320 px, where a long month title wraps to two lines.
+Where the main pointer is a finger, buttons, tabs, days and form fields are at least 44 px tall and wide. The page never scrolls sideways down to a width of 320 px, where the month title stays on one line.
 
 ## Checked and unchecked
 

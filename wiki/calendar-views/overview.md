@@ -8,7 +8,7 @@ The web app shows events in a month, a week and a day view, and lets anyone add,
 | See one week or one day | Choose Week or Day, see [The three views](#the-three-views) |
 | Move to another period | Use Previous, Next or Today, see [Header](#header) |
 | Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
-| Change an event | Select the event, edit the form and press Save, see [Add or edit an event](#add-or-edit-an-event) |
+| Change an event | Select the event, edit the form and press "Save event", see [Add or edit an event](#add-or-edit-an-event) |
 | Delete an event | Open the event, press Delete and confirm, see [Delete an event](#delete-an-event) |
 | Understand a failure message | See [When something goes wrong](#when-something-goes-wrong) |
 | Understand how it is built | Read the [design](design.md) |
@@ -35,25 +35,25 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, starting at 09:00 and ending an hour later. Selecting an existing event opens the same form with its values. The form has a title, a category, a start, an end and an All day box.
+An Add event button opens a form for the chosen day, at 12:00 in the category Other. Selecting an existing event opens the same form with its values. The form says "Saving as" with the current name and has a Title, a Date, a Time, an "All day" switch and a Category choice. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
 
-The form checks the input before it sends anything. A title is required, a start and an end are required, and the end must not be before the start. Each message appears next to its field. Save shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
+The form checks the input before it sends anything. It needs a title and a date, and says "Give the event a title." or "Pick a date."; typing clears the message. "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
 
 ## Delete an event
 
-The edit form has a Delete button. It opens a question that names the event and asks to confirm. While the request runs the dialog shows "Deleting…". After success the dialog closes and the views reload.
+The edit form has a "Delete event" button ("Delete" on a phone). It opens "Delete this event?", which names the event and the person the change is recorded under. Cancel has the focus, and Cancel, Escape or a press outside closes the question without deleting. While the request runs the dialog shows "Deleting…". After success the dialog closes and the views reload.
 
 ## When something goes wrong
 
 Every message keeps the form or dialog open, so nothing typed is lost.
 
-- Someone else changed the event first: the form says the event changed and keeps your input, with a "Reload their version" button that shows the saved copy and keeps your text beside it for copying. A delete says the event changed and offers Reload.
+- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying. A delete says the event changed and offers Reload.
 - Too many requests: the message says to try again shortly.
-- Any other failure: the message says the save or delete failed and to try again.
+- Any other failure: the form says `Couldn't save "<title>". Check your connection and try again.` and the delete dialog says the same with "delete".
 
 ## Who is shown as the editor
 
-Every write carries an editor name. It is the name chosen in the "Editing as" menu in the page header, which the browser remembers under the key calendar-editor-name. The edit form shows "Last edited by" with an EditorBadge for the event's newest editor. See the [change log overview](../change-log/overview.md).
+Every write carries an editor name. It is the name chosen in the "Editing as" menu in the page header, which the browser remembers under the key calendar-editor-name. See the [change log overview](../change-log/overview.md).
 
 ## Checked and unchecked
 
