@@ -24,15 +24,15 @@ At a width of 768 px the page SHALL keep the desktop structure, and month cells 
 - **THEN** each event in a cell still shows its editor badge
 
 ### Requirement: Phone calendar view
-At phone width (390 x 844 px) the Calendar tab SHALL show a month or week strip and a list of the selected day's events.
+At phone width (390 x 844 px) the Calendar tab SHALL show a Month or Week choice, a day grid with a dot per event, the legend, the selected day's events with their editor badges, and an "Add event on <day>" button above the tab bar.
 
 #### Scenario: Pick a day on the strip
-- **WHEN** the person taps a day on the strip
-- **THEN** the day list shows that day's events in time order
+- **WHEN** the person taps a day
+- **THEN** the day list shows that day's events in time order and the add button names that day
 
 #### Scenario: Day without events
 - **WHEN** the selected day has no events
-- **THEN** the day list shows a short "no events" line and an add control
+- **THEN** the day list says "Nothing planned for this day." and the footer button is the add control
 
 ### Requirement: Phone tab bar
 At phone width the page SHALL show a tab bar with a Calendar tab and a Changes tab. The tab bar SHALL stay in view, and the current tab SHALL be marked.
@@ -60,11 +60,15 @@ The colour legend SHALL be visible at every width, including phone.
 - **THEN** the legend is visible without opening a menu
 
 ### Requirement: Routes
-The page SHALL expose a route for the calendar and a route for the change log, and a direct visit or reload of either SHALL show that view at any width. The route set SHALL match the Site map board.
+The page SHALL expose a route for the calendar and a route for the change log. On a phone the change log route SHALL show the Changes tab; on tablet and desktop it SHALL show the calendar with the Recent changes panel.
 
 #### Scenario: Reload on the Changes route
 - **WHEN** the person reloads the change log route on a phone
 - **THEN** the Changes tab shows as current
+
+#### Scenario: Change log route on desktop
+- **WHEN** the person opens the change log route at 1440 px
+- **THEN** the calendar and the Recent changes panel show
 
 #### Scenario: Unknown route
 - **WHEN** the person opens a route that does not exist
@@ -97,3 +101,21 @@ At widths from 320 px up the page body SHALL NOT scroll sideways.
 #### Scenario: Narrow phone
 - **WHEN** the page is shown at 320 px
 - **THEN** its width equals the viewport width
+
+### Requirement: Widths
+The page SHALL use the phone layout under 640 px, the tablet layout from 640 to 1023 px and the desktop layout from 1024 px. Recent changes SHALL sit beside the calendar on desktop and under it on tablet.
+
+#### Scenario: 620 px window
+- **WHEN** the page is 620 px wide
+- **THEN** the phone layout shows
+
+#### Scenario: Tablet panel
+- **WHEN** the page is 768 px wide
+- **THEN** Recent changes is under the calendar
+
+### Requirement: Dark mode on every screen
+A dark mode control SHALL be in the header on tablet and desktop and beside the view choice on a phone, on the Calendar and the Changes tab.
+
+#### Scenario: Phone Changes tab
+- **WHEN** the Changes tab is shown at 390 px
+- **THEN** a "Dark" switch is present

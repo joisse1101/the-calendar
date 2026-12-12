@@ -38,19 +38,27 @@ The system SHALL provide a Switch for an on or off setting, operable by Space an
 The system SHALL provide an EventChip that shows an event title and carries its category name as text that screen readers announce, so the category is never conveyed by colour alone.
 
 #### Scenario: Category as text
-- **WHEN** an EventChip for an event in the category "Meeting" is rendered
-- **THEN** its accessible text contains both the title and the word "Meeting"
+- **WHEN** an EventChip for an event in the category "Work" is rendered
+- **THEN** its accessible text contains both the title and the word "Work"
 
 #### Scenario: Chip contrast
 - **WHEN** an EventChip is shown in either theme
 - **THEN** its text and background tokens meet a contrast of at least 4.5:1
 
 ### Requirement: EditorBadge
-The system SHALL provide an EditorBadge that shows the name of the person who last edited an item as text.
+The system SHALL provide an EditorBadge that shows a person's initials in a ring of that person's colour and has the full name as its accessible name. One person SHALL keep the same colour everywhere.
 
 #### Scenario: Name shown
 - **WHEN** an EditorBadge is rendered with the name "alice"
-- **THEN** the text "alice" is visible and available to screen readers
+- **THEN** "A" is visible and "alice" is announced
+
+#### Scenario: Initials and name
+- **WHEN** an EditorBadge is rendered with the name "Alice Doe"
+- **THEN** "AD" is visible and "Alice Doe" is announced
+
+#### Scenario: Same colour everywhere
+- **WHEN** the same name is shown in the header and in the change list
+- **THEN** both badges have the same ring colour
 
 ### Requirement: ConfirmDialog behaviour
 The system SHALL provide a ConfirmDialog that is a modal dialog with an accessible name, moves focus into itself when opened, keeps Tab inside itself, closes on Escape as a cancel, and returns focus to the element that opened it.
@@ -68,11 +76,19 @@ The system SHALL provide a ConfirmDialog that is a modal dialog with an accessib
 - **THEN** the confirm action runs once and the dialog closes
 
 ### Requirement: Page shell
-The system SHALL provide a page shell with a header that holds the title, an "Editing as" menu placeholder and the theme toggle, a content area, and a legend of event categories.
+The system SHALL provide a page shell whose header holds the wordmark, previous, next, the period title, Today, the view selector, the "Editing as" control, the dark mode toggle and "Add event" on tablet and desktop, with a content area and a legend of event categories.
 
 #### Scenario: Placeholder present
 - **WHEN** the shell is rendered
-- **THEN** the header shows an "Editing as" control that is focusable and marked as not yet functional
+- **THEN** the header shows a working, focusable "Editing as" control
+
+#### Scenario: Header on desktop
+- **WHEN** the shell is shown at 1440 px
+- **THEN** every listed header control is present
+
+#### Scenario: Header on phone
+- **WHEN** the shell is shown at 390 px
+- **THEN** the header holds the title, previous, next and Today, and "Editing as" is a strip below it
 
 ### Requirement: Legend visible on every screen size
 The legend SHALL be visible on a desktop-width screen and on a phone-width screen, and each entry SHALL show its category name as text next to its colour.
@@ -87,3 +103,21 @@ Every interactive component SHALL be at least 44 px high and wide on devices who
 #### Scenario: Touch device
 - **WHEN** the components are rendered under a coarse-pointer setting
 - **THEN** each interactive element measures at least 44 px in both directions
+
+### Requirement: Button variants
+The system SHALL give buttons three looks: primary for the one main action of a view, default for the others, and danger for a destructive action.
+
+#### Scenario: One main action
+- **WHEN** the calendar page is shown
+- **THEN** only the add-event button is primary
+
+#### Scenario: Quiet and bold destructive actions
+- **WHEN** the event form offers delete and the confirm dialog opens
+- **THEN** the form's delete is danger-coloured text and the dialog's confirm is filled in the danger colour
+
+### Requirement: Event categories
+The system SHALL offer the categories Work, Social, Home, Travel and Other, and SHALL show any other stored category in the Other style with its own text.
+
+#### Scenario: Older category
+- **WHEN** an event has the category "meeting"
+- **THEN** it shows in the Other style and its accessible text contains "meeting"

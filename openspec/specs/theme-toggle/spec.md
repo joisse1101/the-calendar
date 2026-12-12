@@ -6,11 +6,11 @@ Lets a visitor choose the light or dark theme on any screen, and keeps that choi
 ## Requirements
 
 ### Requirement: Toggle on every screen
-The system SHALL show a theme toggle in the page shell header, so it is reachable on every screen.
+The system SHALL show a theme toggle on every screen: in the page shell header on tablet and desktop, and as a "Dark" switch beside the view choice on a phone.
 
 #### Scenario: Toggle in the header
 - **WHEN** any screen of the calendar is shown
-- **THEN** the header contains the theme toggle, operable by keyboard and by touch
+- **THEN** the theme toggle is present in the place for that width, operable by keyboard and by touch
 
 ### Requirement: Switching themes
 The system SHALL switch every token-based colour on the screen to the other theme when the toggle is used, without a page reload.

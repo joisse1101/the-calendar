@@ -31,11 +31,19 @@ Every token pair used for text on a background SHALL have a contrast ratio of at
 - **THEN** the contrast test fails and names the pair and the theme
 
 ### Requirement: Exported design values replace placeholders
-The token file SHALL take its values from the exported token file of the design system "The Calendar" when that file is in the repository, and until then SHALL hold placeholder values under the final token names.
+The token file SHALL define the colour, shape, size and font tokens of the design system "The Calendar" under the design system's names, with its values. A value MUST be changed only when a listed text pair would fall below 4.5:1, and the change SHALL be noted beside the value.
 
 #### Scenario: Swap without component edits
-- **WHEN** the exported design values replace the placeholder values in the token file
-- **THEN** no component or style file other than the token file needs to change, and the contrast test runs against the new values
+- **WHEN** a value in the token file changes
+- **THEN** no component or style file other than the token file needs to change, and the contrast test runs against the new value
+
+#### Scenario: Design names and values
+- **WHEN** the light and dark token blocks are read
+- **THEN** they define the design system's names, such as `--bg-main`, `--brand-accent` and `--event-work`
+
+#### Scenario: A design value that fails contrast
+- **WHEN** a design colour does not reach 4.5:1 in a listed pair
+- **THEN** the token file holds the adjusted value with a note of the design value
 
 ### Requirement: Visible focus indicator
 The system SHALL show a focus indicator drawn from a focus token on every interactive element when it is focused by keyboard, with a contrast of at least 3:1 against its surroundings in both themes.

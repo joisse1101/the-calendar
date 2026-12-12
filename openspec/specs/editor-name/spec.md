@@ -6,11 +6,11 @@ Lets a visitor pick an "Editing as" name so the shared calendar can say who made
 ## Requirements
 
 ### Requirement: Editing as name picker
-The desktop shell SHALL show an "Editing as" control with the current name. Activating it SHALL open a menu to choose or enter a name, and closing it SHALL return to the closed control.
+The page SHALL show an "Editing as" control with the current name. Activating it SHALL open a list of people, with the current one marked, and a field for another name. On a phone the list is a sheet titled "Who is editing?". Choosing or dismissing SHALL close it.
 
 #### Scenario: Open the menu
 - **WHEN** the visitor activates the "Editing as" control
-- **THEN** the menu opens and offers a field to choose or enter a name
+- **THEN** the list opens, says "Everything you change is saved under this name." and marks the current person
 
 #### Scenario: Close the menu
 - **WHEN** the menu is open and the visitor picks a name or dismisses it
@@ -32,7 +32,7 @@ The client SHALL send the current name with every event add, edit and delete.
 
 #### Scenario: No name chosen
 - **WHEN** the visitor has chosen no name and saves an event
-- **THEN** the write uses the fallback name "Someone"
+- **THEN** the write uses the name "Alice Doe", which the control already shows
 
 ### Requirement: Name validation
 The server SHALL trim the name, reject an empty name after trimming and reject a name longer than 60 characters, and SHALL answer a rejected write with a 400 error and change nothing.

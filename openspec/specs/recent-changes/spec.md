@@ -41,16 +41,20 @@ The client SHALL show the EditorBadge with the last editor's name on events wher
 - **WHEN** "bob" was the last to edit an event
 - **THEN** the event shows an EditorBadge with "bob"
 
-### Requirement: See what changed flow
-The client SHALL offer a read-changes board, opened from the panel, that lists recent entries and lets the visitor return to the calendar.
-
-#### Scenario: Open and return
-- **WHEN** the visitor opens the board and then chooses to go back
-- **THEN** the board lists recent entries and then the calendar shows again
-
 ### Requirement: Log read access
 The log read API SHALL return entries newest first with the editor name, the action, the event title and the time.
 
 #### Scenario: Read the log
 - **WHEN** a client requests the log after two writes
 - **THEN** it receives two entries, the later write first
+
+### Requirement: Change row
+Each change SHALL show the editor's badge, then first name, the verb in its change colour, the event title, and below it a short time such as "Just now", "10 min ago" or "Yesterday, 16:42".
+
+#### Scenario: Removal
+- **WHEN** "Carol Doe" removed "Old standup" a minute ago
+- **THEN** the row reads "Carol removed Old standup" with the time under it
+
+#### Scenario: No changes
+- **WHEN** the log is empty
+- **THEN** the list says "No changes yet. Add, edit or delete an event and it shows up here."
