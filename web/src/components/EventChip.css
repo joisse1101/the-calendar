@@ -1,0 +1,33 @@
+.event-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+.event-chip__category {
+  font-weight: bold;
+}
+
+.event-chip--meeting {
+  background: var(--color-cat-meeting-bg);
+  color: var(--color-cat-meeting-text);
+}
+
+.event-chip--task {
+  background: var(--color-cat-task-bg);
+  color: var(--color-cat-task-text);
+}
+
+.event-chip--holiday {
+  background: var(--color-cat-holiday-bg);
+  color: var(--color-cat-holiday-text);
+}
+
+.event-chip--personal {
+  background: var(--color-cat-personal-bg);
+  color: var(--color-cat-personal-text);
+}

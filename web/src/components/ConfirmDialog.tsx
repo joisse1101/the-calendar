@@ -1,0 +1,78 @@
+import { useEffect, useId, useRef, type KeyboardEvent, type SyntheticEvent } from "react";
+import "./ConfirmDialog.css";
+
+export interface ConfirmDialogProps {
+  open: boolean;
+  title: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
+
+export function ConfirmDialog({ open, title, confirmLabel, cancelLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+      // The native dialog restores focus in browsers; this keeps it true where it does not (jsdom).
+      opener?.focus();
+    };
+  }, [open]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onCancel();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE));
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  // The native cancel event is the browser's Escape; route it to the same cancel action.
+  function onNativeCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    onCancel();
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="confirm-dialog"
+      aria-labelledby={titleId}
+      onKeyDown={onKeyDown}
+      onCancel={onNativeCancel}
+    >
+      <h2 id={titleId} className="confirm-dialog__title">
+        {title}
+      </h2>
+      <div className="confirm-dialog__actions">
+        <button type="button" className="confirm-dialog__button" onClick={onCancel}>
+          {cancelLabel}
+        </button>
+        <button type="button" className="confirm-dialog__button confirm-dialog__button--confirm" onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  );
+}

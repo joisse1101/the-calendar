@@ -1,0 +1,29 @@
+.button {
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  color: var(--color-accent-text);
+  background: var(--color-accent);
+  border: thin solid var(--color-accent);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+}
+
+.button:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: var(--target-min);
+    min-width: var(--target-min);
+  }
+}

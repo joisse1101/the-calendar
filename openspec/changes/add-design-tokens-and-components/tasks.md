@@ -16,12 +16,12 @@ Change A must be applied first. Paths below are relative to the client folder th
 
 ## 3. Components
 
-- [ ] 3.1 Add Button with disabled state and the 44 px touch target. Satisfies: Button. Verify with tests for click, Enter, Space, disabled and the target rule.
-- [ ] 3.2 Add ViewSelector with Month, Week and Day as a radio group. Satisfies: ViewSelector. Verify with tests that selecting Week selects only Week, announces it as selected and works by arrow keys.
-- [ ] 3.3 Add Switch with its on or off state exposed to screen readers. Satisfies: Switch. Verify with a Space key test and a state announcement test.
-- [ ] 3.4 Add EventChip that shows the title and the category name as text, using the category token pair. Satisfies: EventChip text for screen readers. Verify with a test that the accessible text contains the title and "Meeting", and that the chip token pairs are in the contrast list.
-- [ ] 3.5 Add EditorBadge showing an editor name as text. Satisfies: EditorBadge. Verify with a test that the name "alice" is in the document.
-- [ ] 3.6 Add ConfirmDialog as a modal dialog with an accessible name, focus move on open, Tab containment, Escape as cancel and focus return. Satisfies: ConfirmDialog behaviour. Verify with tests for Escape, Tab wrap, confirm and focus return, stubbing the dialog methods jsdom lacks.
+- [x] 3.1 Add Button with disabled state and the 44 px touch target. Satisfies: Button. Verify with tests for click, Enter, Space, disabled and the target rule.
+- [x] 3.2 Add ViewSelector with Month, Week and Day as a radio group. Satisfies: ViewSelector. Verify with tests that selecting Week selects only Week, announces it as selected and works by arrow keys.
+- [x] 3.3 Add Switch with its on or off state exposed to screen readers. Satisfies: Switch. Verify with a Space key test and a state announcement test.
+- [x] 3.4 Add EventChip that shows the title and the category name as text, using the category token pair. Satisfies: EventChip text for screen readers. Verify with a test that the accessible text contains the title and "Meeting", and that the chip token pairs are in the contrast list.
+- [x] 3.5 Add EditorBadge showing an editor name as text. Satisfies: EditorBadge. Verify with a test that the name "alice" is in the document.
+- [x] 3.6 Add ConfirmDialog as a modal dialog with an accessible name, focus move on open, Tab containment, Escape as cancel and focus return. Satisfies: ConfirmDialog behaviour. Verify with tests for Escape, Tab wrap, confirm and focus return, stubbing the dialog methods jsdom lacks.
 
 ## 4. Page shell
 
