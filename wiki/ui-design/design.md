@@ -22,7 +22,7 @@ A test holds a list of text and background pairs, reads the real values from the
 
 ### Semantic elements
 
-Button is a native button, ViewSelector is a radio group, Switch is a button with the switch role and a checked state, and ConfirmDialog uses the native dialog opened as modal, which gives focus containment and Escape handling. The dialog also traps Tab and restores focus to the opener by hand, because jsdom supports the native dialog only partly. The "Editing as" control is a placeholder that stays focusable with `aria-disabled` until the editor menu exists.
+Button is a native button, ViewSelector is a radio group, Switch is a button with the switch role and a checked state, and ConfirmDialog uses the native dialog opened as modal, which gives focus containment and Escape handling. The dialog also traps Tab and restores focus to the opener by hand, because jsdom supports the native dialog only partly.
 
 ### Button variants
 
@@ -34,8 +34,8 @@ The `--tap` token sets the minimum target to 2.75rem, which is 44 px, and each i
 
 ### Chip text
 
-EventChip shows the category name as visible text, and the styling never hides it. A hidden-text trick was passed over because sighted users who cannot tell colours apart need the word too, and a screen reader then announces the category with no extra work.
+EventChip is one line: a category dot, an optional time and the title on a tint. The category name is in the chip for screen readers but not shown, because the design draws no room for it. Sighted users get the word from the legend, from the day view, which writes it in each row, and from the event form. Showing it on every chip was passed over because it pushed month cells apart.
 
 ## Checked and unchecked
 
-Checked against the code and tests in `web/src/`. Unchecked: real device tap size, because the tests check the stylesheet rule and not a rendered size. Unchecked: the dialog's focus return in real browsers. Unchecked: nobody has compared the restyled screens with the design boards in a browser, or seen the fonts load.
+Checked against the code and tests in `web/src/`. Unchecked: real device tap size, because the tests check the stylesheet rule and not a rendered size. Unchecked: the dialog's focus return in real browsers. The screens were compared with the design canvas once, in Chrome with mock data.

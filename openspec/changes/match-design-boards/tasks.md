@@ -34,4 +34,4 @@
 
 ## 6. Checks
 
-- [ ] 6.1 Run `npm test`, `npm run build` and `python scripts/check_docs.py` and report each command, exit code and counts.
+- [x] 6.1 Run `npm test`, `npm run build` and `python scripts/check_docs.py` and report each command, exit code and counts.

@@ -7,7 +7,7 @@ Welcome. This wiki holds the docs for this project, one page per topic.
 <!-- Pages for people who use the project: overview and guide pages. -->
 
 - [Calendar server overview](calendar-server/overview.md): what the server does and how to run and test it
-- [UI design overview](ui-design/overview.md): the components, the theme toggle, the token names and how to swap in the exported tokens
+- [UI design overview](ui-design/overview.md): the components, the theme toggle, the design system tokens and how to change one
 - [Calendar views overview](calendar-views/overview.md): the month, week and day views, and adding, editing and deleting events
 - [Change log overview](change-log/overview.md): setting the name you edit under, the Recent changes panel and seeing what changed
 - [Responsive layout overview](responsive-layout/overview.md): the phone, tablet and desktop widths, the two routes and what shows where

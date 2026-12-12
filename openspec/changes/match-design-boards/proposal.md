@@ -43,6 +43,7 @@ None.
 
 Wiki pages:
 
+- modified wiki/Home.md
 - modified wiki/ui-design/overview.md
 - modified wiki/ui-design/design.md
 - modified wiki/calendar-views/overview.md

@@ -18,7 +18,7 @@ The UI code sits in three folders under `web/src/`.
 
 - `web/src/styles/` holds `tokens.css`, the only file with literal colours and sizes, plus the token reader and the contrast and style-check tests.
 - `web/src/theme/` holds `theme.ts`, the theme logic that reads, applies and saves the choice.
-- `web/src/components/` holds each component with its own stylesheet and test, an `index.ts` that exports them all, and `categories.ts` with the example category list.
+- `web/src/components/` holds each component with its own stylesheet and test, an `index.ts` that exports them all, and `categories.ts` with the category list.
 
 `web/index.html` holds a small script that sets the theme before the page paints, and the stylesheet link that loads the fonts.
 
@@ -28,21 +28,25 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 
 | Component | Props | What it is |
 | --- | --- | --- |
-| Button | All standard button attributes except `type`, plus `variant` (`primary`, `default` or `danger`); the type is always `button` | A native button, see [Button variants](#button-variants) |
-| ViewSelector | `value` (`month`, `week` or `day`), `onChange(view)` | A radio group for Month, Week and Day; arrow keys move the choice |
-| Switch | `checked`, `onChange(checked)`, `label` | A button with the switch role that shows On or Off as text |
-| EventChip | `title`, `category` (`meeting`, `task`, `holiday` or `personal`) | A chip that shows the title and the category name as visible text |
-| EditorBadge | `name` | A small label with the name of the person who edited |
-| ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `confirmDisabled`, `destructive`, `error` | A native modal dialog; Escape cancels, Tab stays inside, focus returns to the opener on close |
-| ThemeToggle | none | The light and dark switch in the header |
-| PageShell | `title`, `children` | The header (title, the "Editing as" control passed as `editingAs`, and the theme toggle), the content area and the legend |
-| Legend | none | The list of event categories, shown on desktop and on a phone |
+| Button | All standard button attributes except `type`, plus `variant` (`primary`, `default` or `danger`) | A native button, see [Button variants](#button-variants) |
+| IconButton | All standard button attributes except `type` | A borderless button that holds one icon and needs a label |
+| ViewSelector | `value`, `onChange`, and optional `options`, `label`, `showLabel` | A row of choices as a radio group; Month, Week and Day unless `options` says otherwise, and the form uses it for the category |
+| Switch | `checked`, `onChange(checked)`, `label`, optional `size` | A track and thumb with the switch role |
+| EventChip | `title`, `category`, optional `time` | One line with a category dot, the time and the title on a tint; screen readers also hear the category name |
+| EditorBadge | `name`, optional `size` | Initials in a ring of that person's colour, with the full name for screen readers |
+| ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `destructive`, `message`, `error` | A native modal dialog; Cancel has the focus, and Escape or a press outside cancels |
+| Sheet | `title`, `onClose`, `children`, optional `hasCloseButton` | A panel that slides up from the bottom of a phone screen |
+| TabBar | `current`, `onNavigate` | The phone's Calendar and Changes tabs |
+| OfflineBanner | `onRetry` | The "cannot reach the server" message with Retry |
+| ThemeToggle and ThemeSwitch | none | The dark mode icon button in the header, and the "Dark" switch on a phone |
+| PageShell | see `PageShell.tsx` | The header, the content area, the side panel and the legend |
+| Legend | none on a phone; see `PageShell.tsx` | The category colours, and on wider screens what a badge ring means |
 
-The category list in `web/src/components/categories.ts` still holds four ids, and each borrows the colour of one design category: meeting uses work, task uses home, holiday uses travel and personal uses social. Any other stored category uses the other colour.
+The category list in `web/src/components/categories.ts` is Work, Social, Home, Travel and Other. An event saved with any other category shows in the Other style with its own text. The people behind the badge colours are listed in `web/src/lib/people.ts`.
 
 ## Button variants
 
-Only the one main action of a view is `primary`, which today means "New event" on the calendar page and "Save" in the event form. A `danger` button is text in the danger colour, such as "Delete" in the form. Every other button is `default`. The confirm button of a ConfirmDialog is filled in the danger colour when `destructive` is set, as it is for a delete.
+Only the one main action of a view is `primary`, which means "Add event" on the calendar page and "Save event" in the event form. A `danger` button is text in the danger colour, such as "Delete event" in the form. Every other button is `default`. The confirm button of a ConfirmDialog is filled in the danger colour when `destructive` is set, as it is for a delete.
 
 ## Tokens
 
