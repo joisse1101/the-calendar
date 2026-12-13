@@ -2,16 +2,8 @@ import { z } from "zod";
 
 export const TITLE_MAX_LENGTH = 200;
 export const EDITOR_MAX_LENGTH = 60;
-export const DEFAULT_EDITOR = "Someone";
-
-/** Editor name: trimmed, 1 to 60 characters, "Someone" only when the field is missing. */
-export const editorSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(EDITOR_MAX_LENGTH)
-  .optional()
-  .transform((name) => name ?? DEFAULT_EDITOR);
+export const NAME_MAX_LENGTH = 60;
+export const LABEL_MAX_LENGTH = 60;
 
 const dateTimeSchema = z.iso.datetime();
 
@@ -34,14 +26,13 @@ function isRangeValid(event: { start: string; end: string }): boolean {
 
 /** Body of POST /api/events. */
 export const eventInputSchema = z
-  .object({ ...eventFieldsShape, editor: editorSchema })
+  .object(eventFieldsShape)
   .refine(isRangeValid, endNotBeforeStart);
 
 /** Body of PUT /api/events/:id. */
 export const eventUpdateSchema = z
   .object({
     ...eventFieldsShape,
-    editor: editorSchema,
     version: z.number().int().min(1),
   })
   .refine(isRangeValid, endNotBeforeStart);
@@ -49,7 +40,6 @@ export const eventUpdateSchema = z
 /** Body of DELETE /api/events/:id. */
 export const eventDeleteSchema = z.object({
   version: z.number().int().min(1),
-  editor: editorSchema,
 });
 
 export const eventSchema = z.object({
@@ -78,11 +68,96 @@ export const changeLogEntrySchema = z.object({
   at: z.string(),
 });
 
+/** Body of the answer to POST /api/device/session. */
+export const deviceSessionSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("pending"),
+    /** 6 characters without the hyphen. */
+    code: z.string(),
+    expiresAt: z.string(),
+  }),
+  z.object({ status: z.literal("blocked") }),
+  z.object({
+    status: z.literal("registered"),
+    name: z.string(),
+    isAdmin: z.boolean(),
+    /** Every name, in the order added. */
+    names: z.array(z.string()),
+  }),
+]);
+
+/** A registered device as the admin page lists it. */
+export const adminDeviceSchema = z.object({
+  id: z.number().int(),
+  label: z.string(),
+  lastSeenAt: z.string().nullable(),
+});
+
+export const adminNameSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  isAdmin: z.boolean(),
+  isDisabled: z.boolean(),
+  devices: z.array(adminDeviceSchema),
+});
+
+export const adminActionSchema = z.enum([
+  "name_added",
+  "name_disabled",
+  "name_enabled",
+  "admin_given",
+  "admin_removed",
+  "device_registered",
+  "device_removed",
+]);
+
+export const adminLogEntrySchema = z.object({
+  id: z.number().int(),
+  actor: z.string(),
+  action: adminActionSchema,
+  /** A name, a device label, or "<label> to <name>" for a registration. */
+  target: z.string(),
+  at: z.string(),
+});
+
+/** Body of GET /api/admin/overview: names in the order added, log newest first. */
+export const adminOverviewSchema = z.object({
+  names: z.array(adminNameSchema),
+  log: z.array(adminLogEntrySchema),
+});
+
+/** Body of POST /api/admin/names. */
+export const nameInputSchema = z.object({
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  isAdmin: z.boolean().default(false),
+});
+
+/** Body of PATCH /api/admin/names/:id. */
+export const nameUpdateSchema = z
+  .object({ isAdmin: z.boolean().optional(), isDisabled: z.boolean().optional() })
+  .refine((update) => (update.isAdmin === undefined) !== (update.isDisabled === undefined), {
+    message: "send exactly one of isAdmin and isDisabled",
+  });
+
+/** Body of POST /api/admin/devices. */
+export const deviceInputSchema = z.object({
+  code: z.string().trim().min(1),
+  label: z.string().trim().min(1).max(LABEL_MAX_LENGTH),
+  nameId: z.number().int().min(1),
+});
+
 export const errorCodeSchema = z.enum([
   "bad_request",
   "not_found",
   "version_conflict",
   "rate_limited",
+  "device_unregistered",
+  "device_blocked",
+  "admin_required",
+  "own_name",
+  "name_taken",
+  "code_invalid",
+  "code_attempts",
   "internal",
 ]);
 
@@ -99,5 +174,14 @@ export type EventDelete = z.output<typeof eventDeleteSchema>;
 export type CalendarEvent = z.infer<typeof eventSchema>;
 export type ChangeAction = z.infer<typeof changeActionSchema>;
 export type ChangeLogEntry = z.infer<typeof changeLogEntrySchema>;
+export type DeviceSession = z.infer<typeof deviceSessionSchema>;
+export type AdminDevice = z.infer<typeof adminDeviceSchema>;
+export type AdminName = z.infer<typeof adminNameSchema>;
+export type AdminAction = z.infer<typeof adminActionSchema>;
+export type AdminLogEntry = z.infer<typeof adminLogEntrySchema>;
+export type AdminOverview = z.infer<typeof adminOverviewSchema>;
+export type NameInput = z.output<typeof nameInputSchema>;
+export type NameUpdate = z.output<typeof nameUpdateSchema>;
+export type DeviceInput = z.output<typeof deviceInputSchema>;
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export type ErrorBody = z.infer<typeof errorBodySchema>;

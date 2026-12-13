@@ -75,7 +75,11 @@ The count of wrong codes is kept per admin device in memory, in a 10 minute wind
 
 `names` lists all names in the order added, so the page can colour badges; only registered devices get it. A badge for a name not in the list (an old log entry) keeps today's colour-from-the-text rule, and the fixed list of four people is removed.
 
-The new error codes are `device_unregistered` (401), `device_blocked`, `admin_required`, `own_name` (403), `name_taken` (409) and `code_invalid` (400).
+The new error codes are `device_unregistered` (401), `device_blocked`, `admin_required`, `own_name` (403), `name_taken` (409), `code_invalid` (400) and `code_attempts` (429, the wrong-code limit, so the page can tell it from `rate_limited`).
+
+Registering to a missing or disabled name is 400 `bad_request` and does not count as a wrong code. `PATCH` takes exactly one of `isAdmin` and `isDisabled`. Codes are stored in capitals without the hyphen.
+
+The JSON content type check covers `POST`, `PUT`, `PATCH` and `DELETE`, including requests with an empty body. Only the session route creates a device row or sets the cookie.
 
 ### The web page gates on a session provider
 

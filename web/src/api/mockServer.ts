@@ -40,6 +40,7 @@ export interface MockServer {
 }
 
 const FIXED_NOW = "2030-01-01T00:00:00.000Z";
+const DEFAULT_MOCK_EDITOR = "Someone";
 const ERROR_CODES: Record<number, ErrorCode> = {
   400: "bad_request",
   404: "not_found",
@@ -73,6 +74,12 @@ async function readBody(init: RequestInit | undefined): Promise<unknown> {
   } catch {
     return undefined;
   }
+}
+
+/** The shared schemas drop `editor`, so the mock reads it from the raw body. */
+function readEditor(body: unknown): string {
+  const hasEditor = typeof body === "object" && body !== null && "editor" in body;
+  return hasEditor && typeof body.editor === "string" ? body.editor : DEFAULT_MOCK_EDITOR;
 }
 
 /**
@@ -141,19 +148,21 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   }
 
   async function create(init: RequestInit | undefined): Promise<Response> {
-    const parsed = eventInputSchema.safeParse(await readBody(init));
+    const body = await readBody(init);
+    const parsed = eventInputSchema.safeParse(body);
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
-    const { editor, ...fields } = parsed.data;
-    const created = seed(fields);
+    const editor = readEditor(body);
+    const created = seed(parsed.data);
     writes.push({ action: "added", eventId: created.id, editor });
     record("added", created, editor);
     return jsonResponse(201, created);
   }
 
   async function update(id: number, init: RequestInit | undefined): Promise<Response> {
-    const parsed = eventUpdateSchema.safeParse(await readBody(init));
+    const body = await readBody(init);
+    const parsed = eventUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
@@ -161,7 +170,8 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     if (!existing) {
       return errorResponse(404, `Event ${id} was not found`);
     }
-    const { editor, version, ...fields } = parsed.data;
+    const editor = readEditor(body);
+    const { version, ...fields } = parsed.data;
     if (version !== existing.version) {
       return errorResponse(409, `Event ${id} is at version ${existing.version}`, { current: existing });
     }
@@ -173,7 +183,8 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   }
 
   async function remove(id: number, init: RequestInit | undefined): Promise<Response> {
-    const parsed = eventDeleteSchema.safeParse(await readBody(init));
+    const body = await readBody(init);
+    const parsed = eventDeleteSchema.safeParse(body);
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
@@ -185,8 +196,9 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
       return errorResponse(409, `Event ${id} is at version ${existing.version}`, { current: existing });
     }
     store.delete(id);
-    writes.push({ action: "removed", eventId: id, editor: parsed.data.editor });
-    record("removed", existing, parsed.data.editor);
+    const editor = readEditor(body);
+    writes.push({ action: "removed", eventId: id, editor });
+    record("removed", existing, editor);
     return new Response(null, { status: 204 });
   }
 

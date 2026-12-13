@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { openDatabase } from "./db.js";
 import { createRateLimit } from "./rateLimit.js";
+import { asDevice, registerTestDevice } from "./testing/testDevice.js";
 
 function setup(trustedProxy = false) {
   const time = { ms: 1_000_000 };
@@ -11,7 +12,8 @@ function setup(trustedProxy = false) {
     trustedProxy,
     getIp: (c) => c.req.header("x-test-ip"),
   });
-  const app = createApp(openDatabase(":memory:"), { middleware });
+  const db = openDatabase(":memory:");
+  const app = asDevice(createApp(db, { middleware }), registerTestDevice(db));
   const get = (ip: string, headers: Record<string, string> = {}) =>
     app.request("/api/change-log", { headers: { "x-test-ip": ip, ...headers } });
   return { time, get };

@@ -1,6 +1,6 @@
 # Calendar server
 
-The calendar server stores events in one SQLite file and offers them to the web screens as a JSON API. It can also serve the built web page itself. Everybody who can reach it can read and change every event, because the calendar has no sign-in. This page says what the server does and how to run and test it.
+The calendar server stores events in one SQLite file and offers them to the web screens as a JSON API. It can also serve the built web page itself. There is no sign-in: only a browser that an admin has registered can read or change events, and each registered device can change every event. This page says what the server does and how to run and test it.
 
 | I want to | Do this |
 | --- | --- |
@@ -19,6 +19,14 @@ The calendar server stores events in one SQLite file and offers them to the web 
 The server lets a client list the events that overlap a date range, read one event, add one, edit one and delete one. It also keeps a change log: each add, edit and delete writes one row that says who did it, what happened and to which event. The log row is written in the same database transaction as the change, so an event never changes without its log row.
 
 Two people may edit the same event at once. Each event carries a `version` number that goes up by one with every edit. An edit or delete must name the version the client last saw, and when that is not the current version the server answers 409 with the current event instead of overwriting it. The server never applies last-write-wins, which means the later save simply replacing the earlier one.
+
+## Who can use it
+
+The server knows a browser by a cookie it sets itself. A browser it does not know yet gets a 6-character security code, and an admin registers it under a name by giving that code. Until then the server answers every other API request with 401, and it answers 403 to a device whose name an admin has disabled. The name of the device is what the change log records.
+
+Admins use their own requests under `/api/admin` to add names, disable and enable them, give and remove the admin right, and register and remove devices. Each of those actions is written to an admin log. The [reference](reference.md#devices-and-the-device-check) has the details.
+
+## Limits
 
 The server also limits each client address to 120 requests per 60 seconds, so one visitor cannot flood the calendar. The [reference](reference.md#rate-limit) has the details.
 
@@ -44,4 +52,4 @@ Open `http://localhost:3000`. The server refuses to start when the folder holds 
 
 ## Checked and unchecked
 
-Checked against the code: the commands in the table, the defaults and the behavior described above. Serving the built page was run on Windows, where `/` and `/changes` showed the calendar and adding an event worked. Unchecked: serving the built page on Linux was not tried. Unchecked: running `npm run dev` end to end on a fresh machine was not repeated while writing this page.
+Checked against the code: the commands in the table, the defaults and the behavior described above. The device and admin behavior is checked by the server tests and was not tried against a running server. Serving the built page was run on Windows before the device check existed, where `/` and `/changes` showed the calendar and adding an event worked. Unchecked: serving the built page on Linux was not tried. Unchecked: running `npm run dev` end to end on a fresh machine was not repeated while writing this page.

@@ -20,7 +20,6 @@ function newEvent(overrides: Record<string, unknown> = {}) {
     category: "social",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
-    editor: "alice",
     ...overrides,
   });
 }
@@ -31,11 +30,18 @@ function editOf(version: number, overrides: Record<string, unknown> = {}) {
     category: "social",
     start: "2026-05-02T18:00:00.000Z",
     end: "2026-05-02T19:00:00.000Z",
-    editor: "bob",
     version,
     ...overrides,
   });
 }
+
+const create = (db: Db, input = newEvent()) => createEvent(db, input, "alice", { clock });
+
+const update = (db: Db, id: number, input: ReturnType<typeof editOf>, options = { clock }) =>
+  updateEvent(db, id, input, "bob", options);
+
+const remove = (db: Db, id: number, version: number) =>
+  deleteEvent(db, id, eventDeleteSchema.parse({ version }), "bob", { clock });
 
 function setup(): Db {
   return openDatabase(":memory:");
@@ -44,7 +50,7 @@ function setup(): Db {
 describe("createEvent", () => {
   it("stores the event at version 1 with the clock time", () => {
     const db = setup();
-    const event = createEvent(db, newEvent(), { clock });
+    const event = create(db);
     expect(event).toMatchObject({
       id: 1,
       title: "Team lunch",
@@ -57,7 +63,7 @@ describe("createEvent", () => {
 
   it("writes an added log row", () => {
     const db = setup();
-    createEvent(db, newEvent(), { clock });
+    create(db);
     expect(listChangeLog(db)).toEqual([
       { id: 1, eventId: 1, editor: "alice", action: "added", eventTitle: "Team lunch", at: clock() },
     ]);
@@ -69,23 +75,23 @@ describe("createEvent", () => {
       `CREATE TRIGGER fail_log BEFORE INSERT ON change_log
        BEGIN SELECT RAISE(ABORT, 'log failed'); END;`,
     );
-    expect(() => createEvent(db, newEvent(), { clock })).toThrow(/log failed/);
+    expect(() => create(db)).toThrow(/log failed/);
     expect(db.prepare("SELECT count(*) AS n FROM events").get()).toEqual({ n: 0 });
   });
 
   it("accepts an end equal to the start", () => {
     const db = setup();
     const at = "2026-05-02T10:00:00.000Z";
-    expect(createEvent(db, newEvent({ start: at, end: at }), { clock }).version).toBe(1);
+    expect(create(db, newEvent({ start: at, end: at })).version).toBe(1);
   });
 });
 
 describe("updateEvent", () => {
   it("raises the version by 1 and sets the updated time", () => {
     const db = setup();
-    createEvent(db, newEvent(), { clock });
+    create(db);
     const later = (): string => "2026-05-03T08:00:00.000Z";
-    const event = updateEvent(db, 1, editOf(1), { clock: later });
+    const event = update(db, 1, editOf(1), { clock: later });
     expect(event).toMatchObject({
       title: "Team dinner",
       version: 2,
@@ -96,8 +102,8 @@ describe("updateEvent", () => {
 
   it("writes an edited log row with the editor and new title", () => {
     const db = setup();
-    createEvent(db, newEvent(), { clock });
-    updateEvent(db, 1, editOf(1, { editor: "alice" }), { clock });
+    create(db);
+    updateEvent(db, 1, editOf(1), "alice", { clock });
     expect(listChangeLog(db)[0]).toMatchObject({
       action: "edited",
       editor: "alice",
@@ -107,11 +113,11 @@ describe("updateEvent", () => {
 
   it("refuses a stale version and leaves the event and log unchanged", () => {
     const db = setup();
-    createEvent(db, newEvent(), { clock });
-    updateEvent(db, 1, editOf(1), { clock });
+    create(db);
+    update(db, 1, editOf(1));
     let error: unknown;
     try {
-      updateEvent(db, 1, editOf(1, { title: "Late edit" }), { clock });
+      update(db, 1, editOf(1, { title: "Late edit" }));
     } catch (caught) {
       error = caught;
     }
@@ -123,23 +129,23 @@ describe("updateEvent", () => {
 
   it("throws NotFoundError for a missing event", () => {
     const db = setup();
-    expect(() => updateEvent(db, 99, editOf(1), { clock })).toThrow(NotFoundError);
+    expect(() => update(db, 99, editOf(1))).toThrow(NotFoundError);
   });
 
-  it("accepts any editor name and defaults a missing one to Someone", () => {
+  it("stores the editor name it is given on each log row", () => {
     const db = setup();
-    createEvent(db, newEvent({ editor: undefined }), { clock });
-    updateEvent(db, 1, editOf(1, { editor: "x".repeat(60) }), { clock });
+    createEvent(db, newEvent(), "x".repeat(60), { clock });
+    updateEvent(db, 1, editOf(1), "carol", { clock });
     const names = listChangeLog(db).map((entry) => entry.editor);
-    expect(names).toEqual(["x".repeat(60), "Someone"]);
+    expect(names).toEqual(["carol", "x".repeat(60)]);
   });
 });
 
 describe("deleteEvent", () => {
   it("removes the event and keeps its title in the removed log row", () => {
     const db = setup();
-    createEvent(db, newEvent(), { clock });
-    deleteEvent(db, 1, eventDeleteSchema.parse({ version: 1, editor: "bob" }), { clock });
+    create(db);
+    remove(db, 1, 1);
     expect(getEvent(db, 1)).toBeUndefined();
     expect(listChangeLog(db)[0]).toMatchObject({
       action: "removed",
@@ -150,29 +156,25 @@ describe("deleteEvent", () => {
 
   it("refuses a stale version and keeps the event", () => {
     const db = setup();
-    createEvent(db, newEvent(), { clock });
-    updateEvent(db, 1, editOf(1), { clock });
-    expect(() =>
-      deleteEvent(db, 1, eventDeleteSchema.parse({ version: 1 }), { clock }),
-    ).toThrow(VersionConflictError);
+    create(db);
+    update(db, 1, editOf(1));
+    expect(() => remove(db, 1, 1)).toThrow(VersionConflictError);
     expect(getEvent(db, 1)?.version).toBe(2);
     expect(listChangeLog(db)).toHaveLength(2);
   });
 
   it("throws NotFoundError for a missing event", () => {
     const db = setup();
-    expect(() => deleteEvent(db, 5, eventDeleteSchema.parse({ version: 1 }), { clock })).toThrow(
-      NotFoundError,
-    );
+    expect(() => remove(db, 5, 1)).toThrow(NotFoundError);
   });
 });
 
 describe("listEvents", () => {
   it("returns events overlapping the range ordered by start", () => {
     const db = setup();
-    createEvent(db, newEvent({ title: "Late", start: "2026-05-10T10:00:00.000Z", end: "2026-05-10T11:00:00.000Z" }), { clock });
-    createEvent(db, newEvent({ title: "Spans in", start: "2026-04-30T10:00:00.000Z", end: "2026-05-02T00:00:00.000Z" }), { clock });
-    createEvent(db, newEvent({ title: "Before", start: "2026-04-01T10:00:00.000Z", end: "2026-04-01T11:00:00.000Z" }), { clock });
+    create(db, newEvent({ title: "Late", start: "2026-05-10T10:00:00.000Z", end: "2026-05-10T11:00:00.000Z" }));
+    create(db, newEvent({ title: "Spans in", start: "2026-04-30T10:00:00.000Z", end: "2026-05-02T00:00:00.000Z" }));
+    create(db, newEvent({ title: "Before", start: "2026-04-01T10:00:00.000Z", end: "2026-04-01T11:00:00.000Z" }));
     const titles = listEvents(db, "2026-05-01T00:00:00.000Z", "2026-05-31T00:00:00.000Z").map(
       (event) => event.title,
     );
@@ -184,7 +186,7 @@ describe("listChangeLog", () => {
   it("returns newest first and pages with before and limit", () => {
     const db = setup();
     for (let n = 0; n < 5; n += 1) {
-      createEvent(db, newEvent({ title: `Event ${n}` }), { clock });
+      create(db, newEvent({ title: `Event ${n}` }));
     }
     const firstPage = listChangeLog(db, { limit: 2 });
     expect(firstPage.map((entry) => entry.id)).toEqual([5, 4]);
@@ -194,7 +196,7 @@ describe("listChangeLog", () => {
 
   it("caps the limit at 200", () => {
     const db = setup();
-    createEvent(db, newEvent(), { clock });
+    create(db);
     expect(listChangeLog(db, { limit: 1000 })).toHaveLength(1);
   });
 });

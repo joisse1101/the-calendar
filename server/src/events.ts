@@ -100,8 +100,13 @@ export function listEvents(db: Db, from: string, to: string): CalendarEvent[] {
   return rows.map(toEvent);
 }
 
-/** Creates the event at version 1 and its "added" log row in one transaction. */
-export function createEvent(db: Db, input: EventInput, options: EventOptions = {}): CalendarEvent {
+/** Creates the event at version 1 and its "added" log row, under `editor`, in one transaction. */
+export function createEvent(
+  db: Db,
+  input: EventInput,
+  editor: string,
+  options: EventOptions = {},
+): CalendarEvent {
   const now = (options.clock ?? defaultClock)();
   return db.transaction((): CalendarEvent => {
     const result = db
@@ -111,7 +116,7 @@ export function createEvent(db: Db, input: EventInput, options: EventOptions = {
       )
       .run(input.title, input.category, input.start, input.end, input.allDay ? 1 : 0, now, now);
     const id = Number(result.lastInsertRowid);
-    writeLogRow(db, { eventId: id, editor: input.editor, action: "added", title: input.title, at: now });
+    writeLogRow(db, { eventId: id, editor, action: "added", title: input.title, at: now });
     return getEvent(db, id) as CalendarEvent;
   })();
 }
@@ -124,6 +129,7 @@ export function updateEvent(
   db: Db,
   id: number,
   input: EventUpdate,
+  editor: string,
   options: EventOptions = {},
 ): CalendarEvent {
   const now = (options.clock ?? defaultClock)();
@@ -148,7 +154,7 @@ export function updateEvent(
     if (result.changes === 0) {
       throw conflictOrNotFound(db, id);
     }
-    writeLogRow(db, { eventId: id, editor: input.editor, action: "edited", title: input.title, at: now });
+    writeLogRow(db, { eventId: id, editor, action: "edited", title: input.title, at: now });
     return getEvent(db, id) as CalendarEvent;
   })();
 }
@@ -161,6 +167,7 @@ export function deleteEvent(
   db: Db,
   id: number,
   input: EventDelete,
+  editor: string,
   options: EventOptions = {},
 ): void {
   const now = (options.clock ?? defaultClock)();
@@ -175,7 +182,7 @@ export function deleteEvent(
     if (result.changes === 0) {
       throw new VersionConflictError(existing);
     }
-    writeLogRow(db, { eventId: id, editor: input.editor, action: "removed", title: existing.title, at: now });
+    writeLogRow(db, { eventId: id, editor, action: "removed", title: existing.title, at: now });
   })();
 }
 

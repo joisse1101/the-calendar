@@ -107,7 +107,7 @@ export async function updateEvent(id: number, input: EventUpdateFields): Promise
 
 /** DELETE /api/events/:id with the version the caller last saw. */
 export async function deleteEvent(id: number, version: number): Promise<void> {
-  const body: EventDelete = { version, editor: getEditorName() };
+  const body: EventDelete & { editor: string } = { version, editor: getEditorName() };
   await request(eventPath(id), jsonInit("DELETE", body));
 }
 

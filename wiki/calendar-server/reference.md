@@ -1,6 +1,6 @@
 # Calendar server reference
 
-This page holds the facts to look up about the calendar server: endpoints, fields, error codes, the rate limit, the page files and the environment variables. For what the server does and how to run it, see the [overview](overview.md). For why it is built this way, see the [design](design.md).
+This page holds the facts to look up about the calendar server: endpoints, the device check, fields, error codes, the limits, the page files and the environment variables. For what the server does and how to run it, see the [overview](overview.md). For why it is built this way, see the [design](design.md).
 
 All API paths start with `/api`, API bodies are JSON, field names are camelCase, and times are ISO 8601 date-times such as `2030-01-15T09:00:00Z`.
 
@@ -10,12 +10,62 @@ All API paths start with `/api`, API bodies are JSON, field names are camelCase,
 | --- | --- | --- | --- |
 | `GET /api/events` | query `from` and `to`, both required date-times | 200 `{ "events": [...] }`, events that overlap the range, ordered by start | 400 |
 | `GET /api/events/:id` | none | 200 and the event | 400, 404 |
-| `POST /api/events` | `title`, `category`, `start`, `end`, `allDay` (optional), `editor` (optional) | 201 and the event at version 1 | 400 |
+| `POST /api/events` | `title`, `category`, `start`, `end`, `allDay` (optional) | 201 and the event at version 1 | 400 |
 | `PUT /api/events/:id` | the same fields plus `version` | 200 and the event with its version raised by 1 | 400, 404, 409 |
-| `DELETE /api/events/:id` | `version` and `editor` (optional) | 204 and no body | 400, 404, 409 |
+| `DELETE /api/events/:id` | `version` | 204 and no body | 400, 404, 409 |
 | `GET /api/change-log` | query `limit` and `before`, both optional whole numbers | 200 `{ "entries": [...] }`, newest first | 400 |
 
-Every endpoint can also answer 429 from the rate limit and 500 for a fault. An unknown route answers 404 with code `not_found`.
+These requests manage devices and names. All but the first need an admin device.
+
+| Method and path | Body | Success | Errors |
+| --- | --- | --- | --- |
+| `POST /api/device/session` | none | 200 and the [device state](#device-state) | |
+| `GET /api/admin/overview` | none | 200 `{ "names": [...], "log": [...] }` | |
+| `POST /api/admin/names` | `name`, `isAdmin` (optional, defaults to false) | 201 and the name | 400, 409 |
+| `PATCH /api/admin/names/:id` | exactly one of `isAdmin` and `isDisabled` | 200 and the name | 400, 403, 404 |
+| `POST /api/admin/devices` | `code`, `label`, `nameId` | 201 and the device | 400, 429 |
+| `DELETE /api/admin/devices/:id` | none | 204 and no body | 400, 404 |
+
+Every endpoint can also answer 400 for a write that is not declared as JSON, 429 from the rate limit and 500 for a fault. Every endpoint but `POST /api/device/session` can answer 401 or 403 from the device check. An unknown route answers 404 with code `not_found` to a registered device.
+
+## Devices and the device check
+
+Each request under `/api` passes these checks in order:
+
+1. The [rate limit](#rate-limit).
+2. A `POST`, `PUT`, `PATCH` or `DELETE` must have the content type application/json, also when its body is empty. Parameters such as a character set and capital letters are accepted.
+3. The device check: the cookie must belong to a registered device under a name that is not disabled. Only `POST /api/device/session`, matched exactly, is exempt.
+4. Under `/api/admin`, the name must have the admin right.
+
+The cookie is `calendar_device`. The session request sets it with `HttpOnly`, `SameSite=Strict`, `Path=/` and a life of 400 days, without `Secure`, and renews it each time. A request without a cookie, or with one the server does not know, gets a new one there. No other request creates a device or sets the cookie.
+
+### Device state
+
+| `status` | Other fields | Meaning |
+| --- | --- | --- |
+| `pending` | `code`, `expiresAt` | Waiting to be registered |
+| `blocked` | none | The device's name is disabled |
+| `registered` | `name`, `isAdmin`, `names` | `names` lists every name in the order added |
+
+A code is 6 capital letters and digits, without 0, O, 1, I and L, and it is sent without the hyphen. It works once and expires 10 minutes after it was made, and the next session request then gives a new one. A typed code may be in lower case and may hold a hyphen or spaces. At most 100 devices wait at a time, and the oldest is discarded to make room.
+
+## Admin fields
+
+| Object | Fields |
+| --- | --- |
+| Name | `id`, `name`, `isAdmin`, `isDisabled`, `devices` |
+| Device | `id`, `label`, `lastSeenAt` (date-time or null) |
+| Admin log entry | `id`, `actor`, `action`, `target`, `at` |
+
+A name is trimmed, 1 to 60 characters and unique without regard to case. A device label is trimmed and 1 to 60 characters. `lastSeenAt` is written at most once a minute. The overview lists names in the order added and the newest 50 log entries, newest first.
+
+| `action` | `target` |
+| --- | --- |
+| `name_added`, `name_disabled`, `name_enabled`, `admin_given`, `admin_removed` | The name |
+| `device_registered` | The label, the word "to" and the name, such as "Kitchen tablet to bob" |
+| `device_removed` | The label |
+
+A change to the state a name already has succeeds and writes no entry, and a refused request writes none.
 
 ## Event fields
 
@@ -31,7 +81,7 @@ Every endpoint can also answer 429 from the rate limit and 500 for a fault. An u
 | `createdAt` | date-time | Set by the server |
 | `updatedAt` | date-time | Set by the server on each edit |
 
-The body of a create, edit or delete may also hold `editor`, the name of the person making the change. It is trimmed, limited to 60 characters and defaults to `Someone`. It is written only to the change log, and nothing reads it to decide anything.
+The change log takes the editor name from the device that sends a create, edit or delete. An `editor` field in the body is ignored.
 
 ## Change-log fields
 
@@ -39,7 +89,7 @@ The body of a create, edit or delete may also hold `editor`, the name of the per
 | --- | --- | --- |
 | `id` | whole number | Grows with each change; pass it as `before` to read older entries |
 | `eventId` | whole number | The event changed; the event may no longer exist |
-| `editor` | text | The name sent with the change |
+| `editor` | text | The name of the device that made the change, kept when the name or device is later disabled or removed |
 | `action` | `added`, `edited` or `removed` | What happened |
 | `eventTitle` | text | The title at the time of the change, kept after a delete |
 | `at` | date-time | When the change happened |
@@ -52,19 +102,30 @@ Every error is JSON in the shape `{ "error": { "code": "...", "message": "..." }
 
 | Code | Status | When |
 | --- | --- | --- |
-| `bad_request` | 400 | A field is missing or invalid, the end is before the start, the body is not JSON or the id is not a positive whole number; the message names the first bad field |
-| `not_found` | 404 | The event or the route does not exist |
+| `bad_request` | 400 | A field is missing or invalid, the end is before the start, the body is not JSON or not declared as JSON, the id is not a positive whole number, or a device is being registered to a missing or disabled name; the message says which |
+| `code_invalid` | 400 | No waiting device is showing the code: it is wrong, used or expired |
+| `device_unregistered` | 401 | The request comes from a device that is not registered |
+| `device_blocked` | 403 | The device's name is disabled |
+| `admin_required` | 403 | An admin request from a name without the admin right |
+| `own_name` | 403 | An admin tried to disable their own name or remove their own admin right |
+| `not_found` | 404 | The event, name, registered device or route does not exist |
+| `name_taken` | 409 | A name that differs only in case, or not at all, already exists |
 | `version_conflict` | 409 | The sent `version` is not current; the body also holds `current`, the event as it is now |
 | `rate_limited` | 429 | The client used up its requests in the window; the `Retry-After` header gives the seconds to wait |
+| `code_attempts` | 429 | The admin device sent too many wrong codes; the `Retry-After` header gives the seconds to wait |
 | `internal` | 500 | An unexpected fault; the message has no stack trace |
 
 ## Rate limit
 
 Each client address may make 120 requests to `/api/*` in a 60-second window. The window starts at the address's first request and the count starts again when it ends. The count lives in memory, so a restart resets it. The address is the socket address, and `X-Forwarded-For` is ignored unless `TRUSTED_PROXY` is `true`.
 
+## Wrong-code limit
+
+After 10 wrong codes from one admin device within 10 minutes of the first, its registration requests answer 429 until those 10 minutes end, even with a right code. A missing or disabled name does not count. Each admin device is counted on its own, in memory, so a restart clears the count.
+
 ## Page files
 
-With `WEB_DIR` set, the server answers `GET` and `HEAD` requests from the built web page in that folder. These requests are not rate limited.
+With `WEB_DIR` set, the server answers `GET` and `HEAD` requests from the built web page in that folder. These requests are not rate limited and need no registered device.
 
 | Request | Answer |
 | --- | --- |
@@ -87,4 +148,4 @@ No file outside the folder is served, whether the path climbs with `..`, encoded
 
 ## Checked and unchecked
 
-Checked against `server/src/app.ts`, `server/src/events.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list. Unchecked: the other endpoints were not sent to a running server.
+Checked against `server/src/app.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.

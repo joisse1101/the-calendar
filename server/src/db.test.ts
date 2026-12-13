@@ -1,5 +1,6 @@
+import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
-import { getSchemaVersion, openDatabase } from "./db.js";
+import { MIGRATIONS, applySchema, getSchemaVersion, openDatabase } from "./db.js";
 
 function insertEvent(db: ReturnType<typeof openDatabase>, start: string, end: string): void {
   db.prepare(
@@ -34,6 +35,68 @@ describe("openDatabase", () => {
 
   it("records the schema version and does not reapply it", () => {
     const db = openDatabase(":memory:");
-    expect(getSchemaVersion(db)).toBe(1);
+    expect(getSchemaVersion(db)).toBe(2);
+    expect(() => applySchema(db)).not.toThrow();
+    expect(getSchemaVersion(db)).toBe(2);
+  });
+
+  it("keeps events and log rows unchanged when it upgrades a step 1 database", () => {
+    const db = new Database(":memory:");
+    db.exec(MIGRATIONS[0]);
+    db.pragma("user_version = 1");
+    insertEvent(db, "2026-05-02T10:00:00.000Z", "2026-05-02T11:00:00.000Z");
+    db.prepare(
+      `INSERT INTO change_log (event_id, editor, action, event_title, at)
+       VALUES (1, 'alice', 'added', 'Team lunch', '2026-05-01T08:00:00.000Z')`,
+    ).run();
+    const readRows = () => ({
+      events: db.prepare("SELECT * FROM events").all(),
+      log: db.prepare("SELECT * FROM change_log").all(),
+    });
+    const before = readRows();
+
+    applySchema(db);
+
+    expect(getSchemaVersion(db)).toBe(2);
+    expect(readRows()).toEqual(before);
+    expect(db.prepare("SELECT count(*) AS n FROM devices").get()).toEqual({ n: 0 });
+  });
+});
+
+describe("devices and names tables", () => {
+  const insertName = "INSERT INTO names (name) VALUES (?)";
+
+  it("defaults created_at to the same text form as toISOString", () => {
+    const db = openDatabase(":memory:");
+
+    db.prepare(insertName).run("alice");
+
+    const row = db.prepare("SELECT * FROM names").get() as { created_at: string };
+    expect(row).toMatchObject({ is_admin: 0, is_disabled: 0 });
+    expect(new Date(row.created_at).toISOString()).toBe(row.created_at);
+  });
+
+  it("refuses a name that differs from a stored one only in case", () => {
+    const db = openDatabase(":memory:");
+    db.prepare(insertName).run("alice");
+
+    expect(() => db.prepare(insertName).run("Alice")).toThrow(/UNIQUE/);
+  });
+
+  it.each([
+    ["a waiting device without a code", "NULL, NULL, NULL, NULL"],
+    ["a waiting device with a label", "NULL, 'Phone', 'ABC234', '2026-05-01T08:10:00.000Z'"],
+    ["a registered device that keeps its code", "1, 'Phone', 'ABC234', '2026-05-01T08:10:00.000Z'"],
+    ["a registered device without a label", "1, NULL, NULL, NULL"],
+  ])("refuses %s", (_case, values) => {
+    const db = openDatabase(":memory:");
+    db.prepare(insertName).run("alice");
+
+    expect(() =>
+      db.exec(
+        `INSERT INTO devices (token_hash, name_id, label, code, code_expires_at)
+         VALUES ('mock-hash', ${values})`,
+      ),
+    ).toThrow(/CHECK/);
   });
 });

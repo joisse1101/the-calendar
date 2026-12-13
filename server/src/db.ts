@@ -3,7 +3,7 @@ import Database from "better-sqlite3";
 export type Db = Database.Database;
 
 /** Each entry upgrades the schema by one step; later changes append steps. */
-const MIGRATIONS: readonly string[] = [
+export const MIGRATIONS: readonly string[] = [
   `
   CREATE TABLE events (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,6 +27,42 @@ const MIGRATIONS: readonly string[] = [
     at          TEXT NOT NULL
   );
   CREATE INDEX change_log_at ON change_log (id DESC);
+  `,
+  // The created_at defaults match toISOString(), so SQL written by hand needs no times.
+  `
+  CREATE TABLE names (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (length(name) BETWEEN 1 AND 60),
+    is_admin    INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
+    is_disabled INTEGER NOT NULL DEFAULT 0 CHECK (is_disabled IN (0, 1)),
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+
+  CREATE TABLE devices (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    token_hash      TEXT NOT NULL UNIQUE,
+    name_id         INTEGER REFERENCES names (id),
+    label           TEXT CHECK (length(label) BETWEEN 1 AND 60),
+    code            TEXT UNIQUE,
+    code_expires_at TEXT,
+    last_seen_at    TEXT,
+    created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    CHECK (
+      (name_id IS NULL AND label IS NULL AND code IS NOT NULL AND code_expires_at IS NOT NULL)
+      OR (name_id IS NOT NULL AND label IS NOT NULL AND code IS NULL AND code_expires_at IS NULL)
+    )
+  );
+
+  CREATE TABLE admin_log (
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor  TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN (
+      'name_added', 'name_disabled', 'name_enabled', 'admin_given', 'admin_removed',
+      'device_registered', 'device_removed'
+    )),
+    target TEXT NOT NULL,
+    at     TEXT NOT NULL
+  );
   `,
 ];
 
