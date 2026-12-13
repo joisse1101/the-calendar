@@ -61,8 +61,8 @@
 }
 
 .admin-actions__button .icon {
-  width: var(--icon-size);
-  height: var(--icon-size);
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
 }
 
 .admin-page__done {
@@ -106,6 +106,15 @@
 
 .event-form__form > .admin-panel__lede {
   margin: 0;
+}
+
+/* A dialog's title and intro read as one group, under the title of the modal or of the phone's sheet. */
+.event-form.admin-dialog--intro > .event-form__title {
+  margin-bottom: var(--space-1);
+}
+
+.sheet__panel.admin-dialog--intro {
+  gap: var(--space-1);
 }
 
 .admin-names,

@@ -140,6 +140,21 @@ describe.each(["Add new name", "Register a device"])("the %s dialog on a phone",
   });
 });
 
+describe.each([1440, 390])("the dialog's intro at %i px", (width) => {
+  test.each([
+    ["Register a device", true],
+    ["Add new name", false],
+  ])("marks the %s dialog as having one: %s", async (title, hasIntro) => {
+    await renderAt(width);
+    if (width < 1024) await openTab("Actions");
+
+    await userEvent.click(screen.getByRole("button", { name: title }));
+
+    const dialog = screen.getByRole("dialog", { name: title });
+    expect(dialog.classList.contains("admin-dialog--intro")).toBe(hasIntro);
+  });
+});
+
 describe("stylesheet", () => {
   const css = readComponentCss("../admin/AdminPage");
 
@@ -147,6 +162,15 @@ describe("stylesheet", () => {
     const phone = css.slice(css.indexOf("@media (max-width: 639px)"));
 
     expect(phone).toMatch(/\.admin-person__controls\s*\{[^}]*flex:\s*1 0 100%;/);
+  });
+
+  test("draws the smaller icon on the two action buttons", () => {
+    expect(css).toMatch(/\.admin-actions__button \.icon\s*\{[^}]*width:\s*var\(--icon-size-sm\);/);
+  });
+
+  test("sets a dialog's intro close under its title", () => {
+    expect(css).toMatch(/\.admin-dialog--intro > \.event-form__title\s*\{[^}]*margin-bottom:\s*var\(--space-1\);/);
+    expect(css).toMatch(/\.sheet__panel\.admin-dialog--intro\s*\{[^}]*gap:\s*var\(--space-1\);/);
   });
 
   test("centres one narrow column below 1024 px", () => {

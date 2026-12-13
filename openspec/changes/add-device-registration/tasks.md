@@ -33,8 +33,8 @@ The design files referred to below are in `.scratch/issue-design/`. If that fold
 
 ## 5. Final checks
 
-- [ ] 5.1 Run `npm run build` and `npm test`; verify both exit 0
-- [ ] 5.2 With the app running on mock data, run the `ui-reviewer` agent against every design file at the width the issue gives for it, including `?admin=false` compared with a member device and `?state=blocked`; verify each artboard passes or its deviation is recorded in the change
+- [x] 5.1 Run `npm run build` and `npm test`; verify both exit 0 (result: npm run build exit 0, npm test 51 files and 711 tests passed)
+- [x] 5.2 With the app running on mock data, run the `ui-reviewer` agent against every design file at the width the issue gives for it, including `?admin=false` compared with a member device and `?state=blocked`; verify each artboard passes or its deviation is recorded in the change (result: ui-reviewer: 33 checks, 25 match; the two differences from this change fixed (build exit 0, 717 tests passed), the rest recorded in design.md; the fix was not looked at in a browser)
 
 ## Workflow follow-up
 

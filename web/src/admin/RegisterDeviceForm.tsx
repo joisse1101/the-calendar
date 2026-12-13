@@ -71,7 +71,7 @@ export function RegisterDeviceForm({ names, onClose, onRegistered, onStale }: Re
   }
 
   return (
-    <AdminDialog title="Register a device" onClose={onClose}>
+    <AdminDialog title="Register a device" hasIntro onClose={onClose}>
       <form className="event-form__form" noValidate onSubmit={register}>
         <p className="admin-panel__lede">Open the calendar on the new device and type the code it shows.</p>
         <div className="event-form__field">

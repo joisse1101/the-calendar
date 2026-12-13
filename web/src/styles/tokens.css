@@ -160,6 +160,7 @@
   /* Desktop and tablet page, from the boards */
   --page-gap: 1.5rem;
   --icon-size: 1.375rem;
+  --icon-size-sm: 1.125rem; /* an icon beside a button's text */
   --day-number-size: 2rem;
   --brand-icon-size: 1.75rem;
   --brand-gap: 0.625rem;

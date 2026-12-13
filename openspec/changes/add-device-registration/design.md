@@ -99,6 +99,14 @@ The design checks the code before the label. Here the page checks for an empty c
 
 `?admin=false` is a preview switch of the design files, so the app ignores it and uses the real admin right.
 
+## Differences left from the design files
+
+The register and add-name dialogs focus their first field when they open, which the design files do not show.
+
+The other differences predate this change and are left for later. The phone's Changes tab has a "Dark" switch that `calendar-phone.html` does not draw. On a device with a mouse, the buttons of a confirm dialog are 37px high, against 44px drawn. Serif headings are 3 to 5% wider than drawn, because `web/index.html` loads Newsreader without the `opsz` (optical size) axis. The items of the category legend are about 4px further apart than drawn. The desktop day view box is about 18px shorter than drawn.
+
+On a phone the Add new name sheet has 12px under its heading against 14px drawn.
+
 ## Risks / Trade-offs
 
 - [The cookie travels unencrypted on the home network] → Tailscale traffic is encrypted; HTTPS stays out of scope and the wiki says so.

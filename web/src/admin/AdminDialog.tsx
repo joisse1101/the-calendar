@@ -5,13 +5,17 @@ import "../editing/EventForm.css";
 
 export interface AdminDialogProps {
   title: string;
+  /** The content starts with an intro line, which then sits close under the title. */
+  hasIntro?: boolean;
   /** Escape, or the form's own Cancel. */
   onClose: () => void;
   children: ReactNode;
 }
 
+const INTRO_CLASS = "admin-dialog--intro";
+
 /** A modal dialog with the event form's surface; focus starts in the first field and returns to the opener. */
-function ModalDialog({ title, onClose, children }: AdminDialogProps) {
+function ModalDialog({ title, hasIntro, onClose, children }: AdminDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -41,7 +45,13 @@ function ModalDialog({ title, onClose, children }: AdminDialogProps) {
   }
 
   return (
-    <dialog ref={dialogRef} className="event-form" aria-labelledby={titleId} onKeyDown={onKeyDown} onCancel={onNativeCancel}>
+    <dialog
+      ref={dialogRef}
+      className={hasIntro ? `event-form ${INTRO_CLASS}` : "event-form"}
+      aria-labelledby={titleId}
+      onKeyDown={onKeyDown}
+      onCancel={onNativeCancel}
+    >
       <h2 id={titleId} className="event-form__title">
         {title}
       </h2>
@@ -55,7 +65,12 @@ export function AdminDialog(props: AdminDialogProps) {
   const isPhone = useViewport() === "phone";
   if (!isPhone) return <ModalDialog {...props} />;
   return (
-    <Sheet title={props.title} onClose={props.onClose} hasCloseButton={false} className="event-form__sheet">
+    <Sheet
+      title={props.title}
+      onClose={props.onClose}
+      hasCloseButton={false}
+      className={props.hasIntro ? `event-form__sheet ${INTRO_CLASS}` : "event-form__sheet"}
+    >
       {props.children}
     </Sheet>
   );
