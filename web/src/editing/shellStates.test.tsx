@@ -46,6 +46,21 @@ const EMPTY_DAY = "Nothing planned for this day.";
 const DAY = "Monday, March 4, 2030";
 const OFFLINE = "Can't reach the server. What you see may be out of date.";
 
+/**
+ * Runs the effects still pending after a findBy*. The page passes a successful read on to the
+ * connection in one, which would otherwise run after an event fired here and undo it.
+ */
+async function flushEffects() {
+  await act(async () => {});
+}
+
+async function goOffline() {
+  await flushEffects();
+  act(() => {
+    window.dispatchEvent(new Event("offline"));
+  });
+}
+
 /** The add control in the header; phones have it in the day list's footer instead. */
 function headerAdd() {
   return within(screen.getByRole("banner")).getByRole("button", { name: "Add event" });
@@ -115,6 +130,7 @@ describe("offline reads", () => {
     renderApp();
     expect(await screen.findByText("Standup")).toBeInTheDocument();
 
+    await flushEffects();
     server.failNext("network");
     act(() => {
       window.dispatchEvent(new Event("online")); // the browser says it is back; the read then fails
@@ -135,9 +151,7 @@ describe("offline reads", () => {
     useServer([STANDUP]);
     renderApp();
     expect(await screen.findByText("Standup")).toBeInTheDocument();
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
+    await goOffline();
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
     const before = server.requestCount();
     act(() => {
@@ -186,9 +200,7 @@ describe("offline with nothing read", () => {
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
     await screen.findByRole("grid", { name: "March 2030" });
     vi.stubGlobal("fetch", NO_ANSWER);
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
+    await goOffline();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
     expect(screen.getByRole("grid", { name: "April 2030" })).toBeInTheDocument();
@@ -206,18 +218,12 @@ describe("offline with nothing read", () => {
 });
 
 describe("writes stay usable offline", () => {
-  function goOffline() {
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
-  }
-
   test.each(WIDTHS)("at %i px going offline leaves the add controls usable", async (width) => {
     setViewportWidth(width);
     useServer([STANDUP]);
     renderApp();
     expect(await screen.findByText("Standup")).toBeInTheDocument();
-    goOffline();
+    await goOffline();
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
     for (const add of screen.getAllByRole("button", { name: /^Add event/ })) expect(add).toBeEnabled();
   });
@@ -227,7 +233,7 @@ describe("writes stay usable offline", () => {
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
     const form = screen.getByRole("dialog", { name: "Edit event" });
-    goOffline();
+    await goOffline();
     const title = within(form).getByRole("textbox", { name: "Title" });
     await userEvent.clear(title);
     await userEvent.type(title, "My draft");
@@ -243,7 +249,7 @@ describe("writes stay usable offline", () => {
     useServer([STANDUP]);
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
-    goOffline();
+    await goOffline();
     await userEvent.click(within(screen.getByRole("dialog", { name: "Edit event" })).getByRole("button", { name: "Delete event" }));
     const confirm = screen.getByRole("dialog", { name: "Delete this event?" });
     server.failNext("network");

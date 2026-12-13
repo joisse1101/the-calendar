@@ -34,10 +34,20 @@ function renderApp() {
   render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
 }
 
+/**
+ * Waits for `found`, then runs the effects still pending from the render that showed it, so that
+ * their reads cannot take a failure or be counted as caused by what the test does next.
+ */
+async function afterEffects<T>(found: Promise<T>): Promise<T> {
+  const result = await found;
+  await act(async () => {});
+  return result;
+}
+
 describe("CalendarApp", () => {
   test("creating an event closes the form and shows it in the view, saved under the device's name", async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Add event" })));
     const dialog = screen.getByRole("dialog", { name: "New event" });
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch with carol");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
@@ -49,14 +59,14 @@ describe("CalendarApp", () => {
 
   test("the header Add event button opens the form on the shown date", async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Add event" })));
     expect(screen.getByLabelText("Date")).toHaveValue("2030-03-04");
     expect(screen.getByLabelText("Time")).toHaveValue("12:00");
   });
 
   test("editing an event sends its version and the view shows the new values", async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Standup/ })));
     const dialog = screen.getByRole("dialog", { name: "Edit event" });
     const title = within(dialog).getByRole("textbox", { name: "Title" });
     await userEvent.clear(title);
@@ -74,7 +84,7 @@ describe("CalendarApp", () => {
 
   test("a failed save keeps the form open and the view unchanged", async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Standup/ })));
     server.failNext(500);
     await userEvent.click(screen.getByRole("button", { name: "Save event" }));
     expect(await screen.findByRole("alert")).toHaveTextContent('Couldn\'t save "Standup". Check your connection and try again.');
@@ -85,7 +95,7 @@ describe("CalendarApp", () => {
 describe("CalendarApp deletion", () => {
   async function openDeleteDialog() {
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Standup/ })));
     await userEvent.click(within(screen.getByRole("dialog", { name: "Edit event" })).getByRole("button", { name: "Delete event" }));
     return screen.getByRole("dialog", { name: "Delete this event?" });
   }
@@ -201,7 +211,7 @@ describe("CalendarApp recent changes", () => {
     expect(list).toBeUndefined(); // empty log shows the empty state, not a list
     expect(await screen.findByText("No changes yet. Add, edit or delete an event and it shows up here.")).toBeInTheDocument();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Add event" })));
     const dialog = screen.getByRole("dialog", { name: "New event" });
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch <b>x</b>");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
@@ -214,11 +224,11 @@ describe("CalendarApp recent changes", () => {
 
   test("newest entry is listed first", async () => {
     renderApp();
-    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Standup/ })));
     let dialog = screen.getByRole("dialog", { name: "Edit event" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
     await screen.findByRole("list", { name: "Recent changes" });
-    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Standup/ })));
     dialog = screen.getByRole("dialog", { name: "Edit event" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
     await userEvent.click(within(screen.getByRole("dialog", { name: "Delete this event?" })).getByRole("button", { name: "Delete event" }));
@@ -284,7 +294,7 @@ describe("CalendarApp last editor in a long log", () => {
     renderView(view);
     if (view === "day") {
       // The seeded Standup has no log entry, so the day with carol's event is the one checked.
-      await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+      await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Next" })));
       await userEvent.click(screen.getByRole("button", { name: "Next" }));
     }
 
@@ -300,7 +310,7 @@ describe("CalendarApp last editor in a long log", () => {
     });
     await addEvents(60, 20, "bob");
     renderView("day");
-    expect(await main().findByRole("img", { name: "carol" })).toBeInTheDocument();
+    expect(await afterEffects(main().findByRole("img", { name: "carol" }))).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Add event" }));
     const dialog = screen.getByRole("dialog", { name: "New event" });
