@@ -1,27 +1,19 @@
 import { describe, expect, test } from "vitest";
-import { colourSlot, DEFAULT_PERSON, initials, PEOPLE } from "./people";
+import { colourSlot, initials } from "./people";
 
 describe("people", () => {
-  test("lists the four people with a colour slot each, Alice Doe first and default", () => {
-    expect(PEOPLE.map((p) => [p.name, p.slot])).toEqual([
-      ["Alice Doe", 0],
-      ["Bob Smith", 1],
-      ["Carol Doe", 2],
-      ["Jane Doe", 3],
-    ]);
-    expect(DEFAULT_PERSON).toBe("Alice Doe");
+  const names = ["alice", "bob", "carol", "jdoe", "jsmith"];
+
+  test("gives a listed name the colour of its place in the order added, repeating after four", () => {
+    expect(names.map((name) => colourSlot(name, names))).toEqual([0, 1, 2, 3, 0]);
   });
 
-  test("gives a listed person their own slot", () => {
-    for (const person of PEOPLE) expect(colourSlot(person.name)).toBe(person.slot);
-  });
-
-  test("gives any other name the same slot every time, within the four colours", () => {
-    for (const name of ["alice", "jdoe", "testuser"]) {
-      expect(colourSlot(name)).toBe(colourSlot(name));
-      expect([0, 1, 2, 3]).toContain(colourSlot(name));
+  test("gives a name that is not listed the same slot every time, within the four colours", () => {
+    for (const name of ["testuser", "janedoe"]) {
+      expect(colourSlot(name, names)).toBe(colourSlot(name, []));
+      expect([0, 1, 2, 3]).toContain(colourSlot(name, names));
     }
-    expect(new Set(["a", "b", "c", "d"].map(colourSlot)).size).toBe(4);
+    expect(new Set(["a", "b", "c", "d"].map((name) => colourSlot(name, []))).size).toBe(4);
   });
 
   test("takes initials from the first two words", () => {

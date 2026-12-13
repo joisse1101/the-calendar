@@ -9,7 +9,7 @@ import "./ChangeList.css";
 export const CHANGE_LIMIT = 50;
 
 /** The line under the "Recent changes" heading. */
-export const CHANGES_LEDE = "Every change is saved under the name of whoever was editing.";
+export const CHANGES_LEDE = "Every change is saved under the name on the device that made it.";
 
 export interface ChangeListProps {
   /** Accessible name of the list. */

@@ -1,13 +1,20 @@
 import {
+  deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
   eventUpdateSchema,
+  nameInputSchema,
+  nameUpdateSchema,
+  type AdminLogEntry,
+  type AdminName,
+  type AdminOverview,
   type CalendarEvent,
   type ChangeLogEntry,
+  type DeviceSession,
   type ErrorCode,
 } from "@calendar/shared";
 
-/** A recorded write, so tests can check what the client sent. */
+/** A recorded write, with the name the server saved it under. */
 export interface MockWrite {
   action: "added" | "edited" | "removed";
   eventId: number;
@@ -31,36 +38,90 @@ export interface MockServer {
   changeLog: () => ChangeLogEntry[];
   /** Number of requests received, including failed ones. */
   requestCount: () => number;
+  /** Every request received, as "METHOD /path", including failed ones. */
+  requests: () => string[];
   /** The next request answers `status` (default 500), or fails like a network error. */
   failNext: (status?: number | "network") => void;
   /** The next request waits until the returned function is called. */
   stallNext: () => () => void;
   /** The next request answers 429. */
   rateLimitNext: () => void;
+  /** A fetch that acts as another device registered to `name`. */
+  fetchAs: (name: string) => typeof fetch;
+  /** Names with their devices and the admin log, as GET /api/admin/overview returns them. */
+  overview: () => AdminOverview;
+  addName: (name: string, flags?: { isAdmin?: boolean; isDisabled?: boolean }) => void;
+  setDisabled: (name: string, isDisabled: boolean) => void;
+  setAdmin: (name: string, isAdmin: boolean) => void;
+  /** Registers this browser to `name`, as an admin does from another device. */
+  registerThisDevice: (name: string) => void;
+  /** This browser is no longer known: removed by an admin, or its data was cleared. */
+  forgetThisDevice: () => void;
+  /** Adds another browser waiting for registration and returns its code. */
+  addWaitingDevice: () => string;
 }
 
 const FIXED_NOW = "2030-01-01T00:00:00.000Z";
-const DEFAULT_MOCK_EDITOR = "Someone";
+/** The names a mock server starts with. This browser is registered to the first, an admin. */
+const SEED_NAMES = ["alice", "bob", "carol"];
+/** The codes the design shows, handed out first. */
+const DESIGN_CODES = ["K7M4QX", "R2D9WF", "H4T6PN"];
+const CODE_LIFETIME_MS = 10 * 60_000;
+const MAX_WRONG_CODES = 10;
+const WRONG_CODE_WINDOW_MS = 10 * 60_000;
+const ADMIN_LOG_LIMIT = 50;
+const SESSION_PATH = "/api/device/session";
+const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 const ERROR_CODES: Record<number, ErrorCode> = {
   400: "bad_request",
+  401: "device_unregistered",
+  403: "device_blocked",
   404: "not_found",
   409: "version_conflict",
   429: "rate_limited",
 };
 
+interface MockName {
+  id: number;
+  name: string;
+  isAdmin: boolean;
+  isDisabled: boolean;
+}
+
+/** A waiting device has a code and no name; a registered one has a name and a label. */
+interface MockDevice {
+  id: number;
+  nameId: number | undefined;
+  label: string;
+  code: string | undefined;
+  codeExpiresAt: string | undefined;
+  lastSeenAt: string | null;
+}
+
+/** Who sends a request: wrong codes are counted by `key`, and a write is saved under the name. */
+interface Caller {
+  key: string;
+  name: MockName;
+}
+
 function codeForStatus(status: number): ErrorCode {
   return ERROR_CODES[status] ?? "internal";
 }
 
-function jsonResponse(status: number, body: unknown): Response {
+function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
   });
 }
 
 function errorResponse(status: number, message: string, extra: object = {}): Response {
   return jsonResponse(status, { error: { code: codeForStatus(status), message }, ...extra });
+}
+
+/** An error whose code the status alone does not say. */
+function codedResponse(status: number, code: ErrorCode, message: string, headers?: Record<string, string>): Response {
+  return jsonResponse(status, { error: { code, message } }, headers);
 }
 
 function requestUrl(input: Parameters<typeof fetch>[0]): URL {
@@ -76,25 +137,28 @@ async function readBody(init: RequestInit | undefined): Promise<unknown> {
   }
 }
 
-/** The shared schemas drop `editor`, so the mock reads it from the raw body. */
-function readEditor(body: unknown): string {
-  const hasEditor = typeof body === "object" && body !== null && "editor" in body;
-  return hasEditor && typeof body.editor === "string" ? body.editor : DEFAULT_MOCK_EDITOR;
-}
-
 /**
- * In-memory fake of the /api/events routes. It applies the same version rule as the
- * real server: an edit or delete whose version differs from the stored one gets 409
- * with the stored event as `current`.
+ * In-memory fake of the /api routes. It applies the same version rule as the real server: an
+ * edit or delete whose version differs from the stored one gets 409 with the stored event as
+ * `current`. Devices, names and the admin routes refuse what the real server refuses.
  */
 export function createMockServer(initial: SeedEvent[] = []): MockServer {
   const store = new Map<number, CalendarEvent>();
   const writes: MockWrite[] = [];
   const log: ChangeLogEntry[] = [];
+  const names: MockName[] = [];
+  const devices: MockDevice[] = [];
+  const adminLog: AdminLogEntry[] = [];
+  /** Per caller, the window that started at its first wrong code. */
+  const wrongCodes = new Map<string, { count: number; endsAt: number }>();
   const stallGates: Array<Promise<void>> = [];
   const pending: Array<"network" | number> = [];
+  const received: string[] = [];
   let nextId = 1;
-  let requests = 0;
+  let nextDeviceId = 1;
+  let codeCount = 0;
+  /** The device this browser's cookie names; undefined until it has one. */
+  let thisDeviceId: number | undefined;
 
   function seed(event: SeedEvent): CalendarEvent {
     const created: CalendarEvent = {
@@ -110,11 +174,103 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     return created;
   }
 
-  initial.forEach(seed);
+  function findName(name: string): MockName {
+    const found = names.find((entry) => entry.name === name);
+    if (!found) throw new Error(`mock server has no name "${name}"`);
+    return found;
+  }
+
+  function addName(name: string, flags: { isAdmin?: boolean; isDisabled?: boolean } = {}): MockName {
+    const added = { id: names.length + 1, name, isAdmin: false, isDisabled: false, ...flags };
+    names.push(added);
+    return added;
+  }
+
+  function nextCode(): string {
+    // The later codes keep to characters the real alphabet has.
+    const code = DESIGN_CODES[codeCount] ?? `ZZZ${String(codeCount).padStart(3, "0").replace(/[01]/g, "A")}`;
+    codeCount += 1;
+    return code;
+  }
+
+  function giveCode(device: MockDevice): void {
+    device.code = nextCode();
+    device.codeExpiresAt = new Date(Date.now() + CODE_LIFETIME_MS).toISOString();
+  }
+
+  function addDevice(): MockDevice {
+    const device = addBlankDevice();
+    giveCode(device);
+    return device;
+  }
+
+  /** A device with no code yet, for one that is registered straight away. */
+  function addBlankDevice(): MockDevice {
+    const device: MockDevice = { id: nextDeviceId, nameId: undefined, label: "", code: undefined, codeExpiresAt: undefined, lastSeenAt: null };
+    nextDeviceId += 1;
+    devices.push(device);
+    return device;
+  }
+
+  function register(device: MockDevice, nameId: number, label: string): void {
+    Object.assign(device, { nameId, label, code: undefined, codeExpiresAt: undefined });
+  }
+
+  function thisDevice(): MockDevice | undefined {
+    return devices.find((device) => device.id === thisDeviceId);
+  }
+
+  function registerThisDevice(name: string): void {
+    const nameId = findName(name).id;
+    const device = thisDevice() ?? addBlankDevice();
+    register(device, nameId, "This browser");
+    thisDeviceId = device.id;
+  }
+
+  function dropDevice(id: number): void {
+    const index = devices.findIndex((device) => device.id === id);
+    if (index >= 0) devices.splice(index, 1);
+    if (id === thisDeviceId) thisDeviceId = undefined;
+  }
+
+  function ownerOf(device: MockDevice | undefined): MockName | undefined {
+    return names.find((entry) => entry.id === device?.nameId);
+  }
+
+  function readSession(device: MockDevice): DeviceSession {
+    const owner = ownerOf(device);
+    if (!owner) {
+      if (device.codeExpiresAt! <= new Date().toISOString()) giveCode(device);
+      return { status: "pending", code: device.code!, expiresAt: device.codeExpiresAt! };
+    }
+    if (owner.isDisabled) return { status: "blocked" };
+    return { status: "registered", name: owner.name, isAdmin: owner.isAdmin, names: names.map((entry) => entry.name) };
+  }
+
+  function session(): Response {
+    const device = thisDevice() ?? addDevice();
+    thisDeviceId = device.id;
+    device.lastSeenAt = new Date().toISOString();
+    return jsonResponse(200, readSession(device));
+  }
+
+  /** The caller, or the refusal an unregistered or blocked device gets. */
+  function identify(owner: MockName | undefined, key: string): Caller | Response {
+    if (!owner) return codedResponse(401, "device_unregistered", "This device is not registered");
+    if (owner.isDisabled) return codedResponse(403, "device_blocked", "The name on this device has been disabled");
+    return { key, name: owner };
+  }
+
+  function identifyThisDevice(): Caller | Response {
+    const device = thisDevice();
+    if (device) device.lastSeenAt = new Date().toISOString();
+    return identify(ownerOf(device), `device:${thisDeviceId}`);
+  }
 
   function record(action: MockWrite["action"], event: CalendarEvent, editor: string) {
     const id = log.length + 1;
     const at = new Date(Date.parse(FIXED_NOW) + id * 1000).toISOString();
+    writes.push({ action, eventId: event.id, editor });
     log.push({ id, eventId: event.id, editor, action, eventTitle: event.title, at });
   }
 
@@ -147,22 +303,18 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     return jsonResponse(200, { events: overlapping });
   }
 
-  async function create(init: RequestInit | undefined): Promise<Response> {
-    const body = await readBody(init);
-    const parsed = eventInputSchema.safeParse(body);
+  async function create(init: RequestInit | undefined, editor: string): Promise<Response> {
+    const parsed = eventInputSchema.safeParse(await readBody(init));
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
-    const editor = readEditor(body);
     const created = seed(parsed.data);
-    writes.push({ action: "added", eventId: created.id, editor });
     record("added", created, editor);
     return jsonResponse(201, created);
   }
 
-  async function update(id: number, init: RequestInit | undefined): Promise<Response> {
-    const body = await readBody(init);
-    const parsed = eventUpdateSchema.safeParse(body);
+  async function update(id: number, init: RequestInit | undefined, editor: string): Promise<Response> {
+    const parsed = eventUpdateSchema.safeParse(await readBody(init));
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
@@ -170,21 +322,18 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     if (!existing) {
       return errorResponse(404, `Event ${id} was not found`);
     }
-    const editor = readEditor(body);
     const { version, ...fields } = parsed.data;
     if (version !== existing.version) {
       return errorResponse(409, `Event ${id} is at version ${existing.version}`, { current: existing });
     }
     const updated: CalendarEvent = { ...existing, ...fields, version: existing.version + 1 };
     store.set(id, updated);
-    writes.push({ action: "edited", eventId: id, editor });
     record("edited", updated, editor);
     return jsonResponse(200, updated);
   }
 
-  async function remove(id: number, init: RequestInit | undefined): Promise<Response> {
-    const body = await readBody(init);
-    const parsed = eventDeleteSchema.safeParse(body);
+  async function remove(id: number, init: RequestInit | undefined, editor: string): Promise<Response> {
+    const parsed = eventDeleteSchema.safeParse(await readBody(init));
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
@@ -196,17 +345,118 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
       return errorResponse(409, `Event ${id} is at version ${existing.version}`, { current: existing });
     }
     store.delete(id);
-    const editor = readEditor(body);
-    writes.push({ action: "removed", eventId: id, editor });
     record("removed", existing, editor);
     return new Response(null, { status: 204 });
   }
 
-  async function route(url: URL, init: RequestInit | undefined): Promise<Response> {
+  function overview(): AdminOverview {
+    const listed: AdminName[] = names.map((name) => ({
+      ...name,
+      devices: devices
+        .filter((device) => device.nameId === name.id)
+        .map((device) => ({ id: device.id, label: device.label, lastSeenAt: device.lastSeenAt })),
+    }));
+    return { names: listed, log: [...adminLog].reverse().slice(0, ADMIN_LOG_LIMIT) };
+  }
+
+  function logAdmin(caller: Caller, action: AdminLogEntry["action"], target: string): void {
+    const at = new Date().toISOString();
+    adminLog.push({ id: adminLog.length + 1, actor: caller.name.name, action, target, at });
+  }
+
+  function createName(body: unknown, caller: Caller): Response {
+    const parsed = nameInputSchema.safeParse(body);
+    if (!parsed.success) return errorResponse(400, parsed.error.issues[0].message);
+    const wanted = parsed.data.name.toLowerCase();
+    if (names.some((entry) => entry.name.toLowerCase() === wanted)) {
+      return codedResponse(409, "name_taken", "That name already exists");
+    }
+    const added = addName(parsed.data.name, { isAdmin: parsed.data.isAdmin });
+    logAdmin(caller, "name_added", added.name);
+    return jsonResponse(201, { ...added, devices: [] });
+  }
+
+  function changeName(id: number, body: unknown, caller: Caller): Response {
+    const parsed = nameUpdateSchema.safeParse(body);
+    if (!parsed.success) return errorResponse(400, parsed.error.issues[0].message);
+    const found = names.find((entry) => entry.id === id);
+    if (!found) return codedResponse(404, "not_found", `Name ${id} was not found`);
+    const { isAdmin, isDisabled } = parsed.data;
+    if (id === caller.name.id && (isDisabled === true || isAdmin === false)) {
+      return codedResponse(403, "own_name", "Another admin sets your access");
+    }
+    if (isAdmin !== undefined && isAdmin !== found.isAdmin) {
+      found.isAdmin = isAdmin;
+      logAdmin(caller, isAdmin ? "admin_given" : "admin_removed", found.name);
+    }
+    if (isDisabled !== undefined && isDisabled !== found.isDisabled) {
+      found.isDisabled = isDisabled;
+      logAdmin(caller, isDisabled ? "name_disabled" : "name_enabled", found.name);
+    }
+    return jsonResponse(200, overview().names.find((entry) => entry.id === id));
+  }
+
+  function claimDevice(body: unknown, caller: Caller): Response {
+    const parsed = deviceInputSchema.safeParse(body);
+    if (!parsed.success) return errorResponse(400, parsed.error.issues[0].message);
+    const time = Date.now();
+    const current = wrongCodes.get(caller.key);
+    const window = current && current.endsAt > time ? current : undefined;
+    if (window && window.count >= MAX_WRONG_CODES) {
+      const retryAfter = String(Math.ceil((window.endsAt - time) / 1000));
+      return codedResponse(429, "code_attempts", "Too many wrong codes, try again later", { "Retry-After": retryAfter });
+    }
+    const owner = names.find((entry) => entry.id === parsed.data.nameId);
+    if (!owner || owner.isDisabled) {
+      return errorResponse(400, "nameId: must be a name that exists and is not disabled");
+    }
+    const code = parsed.data.code.replace(/[\s-]/g, "").toUpperCase();
+    const now = new Date(time).toISOString();
+    const device = devices.find((entry) => entry.code === code && entry.codeExpiresAt! > now);
+    if (!device) {
+      const endsAt = window?.endsAt ?? time + WRONG_CODE_WINDOW_MS;
+      wrongCodes.set(caller.key, { endsAt, count: (window?.count ?? 0) + 1 });
+      return codedResponse(400, "code_invalid", "No device is showing that code");
+    }
+    register(device, owner.id, parsed.data.label);
+    logAdmin(caller, "device_registered", `${device.label} to ${owner.name}`);
+    return jsonResponse(201, { id: device.id, label: device.label, lastSeenAt: device.lastSeenAt });
+  }
+
+  function deleteRegisteredDevice(id: number, caller: Caller): Response {
+    const found = devices.find((device) => device.id === id && device.nameId !== undefined);
+    if (!found) return codedResponse(404, "not_found", `Device ${id} was not found`);
+    dropDevice(id);
+    logAdmin(caller, "device_removed", found.label);
+    return new Response(null, { status: 204 });
+  }
+
+  async function admin(path: string, method: string, init: RequestInit | undefined, caller: Caller): Promise<Response> {
+    if (!caller.name.isAdmin) return codedResponse(403, "admin_required", "Only an admin can do this");
+    if (path === "/api/admin/overview" && method === "GET") return jsonResponse(200, overview());
+    if (path === "/api/admin/names" && method === "POST") return createName(await readBody(init), caller);
+    if (path === "/api/admin/devices" && method === "POST") return claimDevice(await readBody(init), caller);
+    const name = /^\/api\/admin\/names\/(\d+)$/.exec(path);
+    if (name && method === "PATCH") return changeName(Number(name[1]), await readBody(init), caller);
+    const device = /^\/api\/admin\/devices\/(\d+)$/.exec(path);
+    if (device && method === "DELETE") return deleteRegisteredDevice(Number(device[1]), caller);
+    return errorResponse(404, "Route not found");
+  }
+
+  async function route(url: URL, init: RequestInit | undefined, who: () => Caller | Response): Promise<Response> {
     const method = init?.method ?? "GET";
+    const mediaType = new Headers(init?.headers).get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (WRITE_METHODS.includes(method) && mediaType !== "application/json") {
+      return errorResponse(400, "content-type: must be application/json");
+    }
+    if (url.pathname === SESSION_PATH && method === "POST") return session();
+    const caller = who();
+    if (caller instanceof Response) return caller;
+    if (url.pathname.startsWith("/api/admin/")) return admin(url.pathname, method, init, caller);
+    const editor = caller.name.name;
     if (url.pathname === "/api/events") {
       if (method === "GET") return list(url);
-      if (method === "POST") return create(init);
+      if (method === "POST") return create(init, editor);
     }
     if (url.pathname === "/api/change-log" && method === "GET") return changes(url);
     const match = /^\/api\/events\/(\d+)$/.exec(url.pathname);
@@ -216,35 +466,43 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
         const found = store.get(id);
         return found ? jsonResponse(200, found) : errorResponse(404, `Event ${id} was not found`);
       }
-      if (method === "PUT") return update(id, init);
-      if (method === "DELETE") return remove(id, init);
+      if (method === "PUT") return update(id, init, editor);
+      if (method === "DELETE") return remove(id, init, editor);
     }
     return errorResponse(404, "Route not found");
   }
 
-  const mockFetch: typeof fetch = async (input, init) => {
-    requests += 1;
-    const forced = pending.shift();
-    if (forced === "network") {
-      throw new TypeError("Failed to fetch");
-    }
-    if (forced !== undefined) {
-      return errorResponse(forced, `Forced ${forced}`);
-    }
-    const gate = stallGates.shift();
-    if (gate) {
-      await gate;
-    }
-    return route(requestUrl(input), init);
-  };
+  function fetchWith(who: () => Caller | Response): typeof fetch {
+    return async (input, init) => {
+      const url = requestUrl(input);
+      received.push(`${init?.method ?? "GET"} ${url.pathname}`);
+      const forced = pending.shift();
+      if (forced === "network") {
+        throw new TypeError("Failed to fetch");
+      }
+      if (forced !== undefined) {
+        return errorResponse(forced, `Forced ${forced}`);
+      }
+      const gate = stallGates.shift();
+      if (gate) {
+        await gate;
+      }
+      return route(url, init, who);
+    };
+  }
+
+  initial.forEach(seed);
+  SEED_NAMES.forEach((name, index) => addName(name, { isAdmin: index === 0 }));
+  registerThisDevice(SEED_NAMES[0]);
 
   return {
-    fetch: mockFetch,
+    fetch: fetchWith(identifyThisDevice),
     events: sortedEvents,
     seed,
     writes: () => [...writes],
     changeLog: newestFirst,
-    requestCount: () => requests,
+    requestCount: () => received.length,
+    requests: () => [...received],
     failNext: (status = 500) => {
       pending.push(status);
     },
@@ -256,5 +514,24 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     rateLimitNext: () => {
       pending.push(429);
     },
+    fetchAs: (name) => {
+      const owner = findName(name);
+      return fetchWith(() => identify(owner, `name:${name}`));
+    },
+    overview,
+    addName: (name, flags) => {
+      addName(name, flags);
+    },
+    setDisabled: (name, isDisabled) => {
+      findName(name).isDisabled = isDisabled;
+    },
+    setAdmin: (name, isAdmin) => {
+      findName(name).isAdmin = isAdmin;
+    },
+    registerThisDevice,
+    forgetThisDevice: () => {
+      if (thisDeviceId !== undefined) dropDevice(thisDeviceId);
+    },
+    addWaitingDevice: () => addDevice().code!,
   };
 }

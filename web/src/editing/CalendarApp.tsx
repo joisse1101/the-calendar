@@ -1,16 +1,16 @@
 import type { CalendarEvent } from "@calendar/shared";
-import { useRef, useState } from "react";
-import { TabBar } from "../components";
+import { useEffect, useRef, useState } from "react";
+import { DeviceAccount, TabBar } from "../components";
 import { ConnectionProvider } from "../hooks/useConnection";
 import { useChangeLog } from "../hooks/useChangeLog";
 import { useViewport } from "../hooks/useViewport";
 import { useRoute } from "../routing/useRoute";
 import { readQuery, writeQuery } from "../routing/queryState";
+import { useSession } from "../session/SessionContext";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
 import { CHANGE_LIMIT } from "./ChangeList";
 import { ChangesTab } from "./ChangesTab";
 import { DeleteDialog } from "./DeleteDialog";
-import { EditorPicker } from "./EditorPicker";
 import { EventForm } from "./EventForm";
 import { RecentChanges } from "./RecentChanges";
 import { useLastEditors } from "./useLastEditors";
@@ -31,6 +31,7 @@ export function CalendarApp(pageProps: CalendarAppProps) {
 
 function CalendarAppBody(pageProps: CalendarAppProps) {
   const { route, navigate } = useRoute();
+  const { name, isAdmin } = useSession();
   const isPhone = useViewport() === "phone";
   // Wider screens keep the list beside the calendar, so only a phone shows it in the calendar's place.
   const isChangesTab = isPhone && route === "changes";
@@ -54,6 +55,12 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
 
   const [shownIds, setShownIds] = useState<readonly number[]>([]);
   const lastEditors = useLastEditors(log.entries, shownIds);
+
+  // A member has no admin page: the address becomes the calendar's.
+  const isAdminRefused = route === "admin" && !isAdmin;
+  useEffect(() => {
+    if (isAdminRefused) navigate("calendar", { replace: true });
+  }, [isAdminRefused, navigate]);
 
   function closeForm() {
     setOpenForm(undefined);
@@ -86,7 +93,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         ref={pageRef}
         onAddEvent={(date) => setOpenForm({ mode: "new", date })}
         onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
-        editingAs={<EditorPicker />}
+        account={<DeviceAccount name={name} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} />}
         aside={<RecentChanges log={retryableLog} isOfflineBannerAbove />}
         changes={isChangesTab ? <ChangesTab log={retryableLog} /> : undefined}
         isLogUnreachable={isLogUnreachable}

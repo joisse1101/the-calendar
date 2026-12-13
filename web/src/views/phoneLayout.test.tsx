@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer } from "../api/mockServer";
 import { CalendarApp } from "../editing/CalendarApp";
 import { setViewportWidth } from "../test/mockViewport";
+import { TestSession } from "../test/session";
 
 function at(day: number, hour: number): string {
   return new Date(2030, 2, day, hour).toISOString();
@@ -33,7 +34,7 @@ afterEach(() => {
 });
 
 function renderPhone() {
-  render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
+  render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
 }
 
 /** The grid's button for a day, whose name may end in its event count. */
@@ -105,18 +106,18 @@ describe("phone Calendar tab", () => {
   });
 
   test("the day view shows the month and stays the chosen view", async () => {
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
     expect(await screen.findByRole("grid", { name: "March 2030" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Month" })).toHaveAttribute("aria-checked", "true");
     expect(window.location.search).toContain("view=day");
   });
 
-  test("the header holds the title and period controls, and Editing as and Dark sit below it", async () => {
+  test("the header holds the title and period controls, and the device name and Dark sit below it", async () => {
     renderPhone();
     await screen.findByRole("grid");
     const header = screen.getByRole("banner");
     expect(within(header).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Previous", "Next", "Today"]);
-    expect(screen.getByRole("button", { name: /Editing as/ })).toBeInTheDocument();
+    expect(screen.getByText("This device:")).toBeInTheDocument();
     const dark = screen.getByRole("switch", { name: "Dark" });
     await userEvent.click(dark);
     expect(dark).toHaveAttribute("aria-checked", "true");
@@ -159,7 +160,7 @@ describe("phone tab bar", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Recent changes" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Dark" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.getByRole("button", { name: /Editing as/ })).toBeInTheDocument();
+    expect(screen.getByText("This device:")).toBeInTheDocument();
 
     await userEvent.click(calendar);
     expect(window.location.pathname).toBe("/");

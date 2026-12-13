@@ -3,7 +3,7 @@ import { useState } from "react";
 import { deleteEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { getEditorName } from "../lib/editor";
+import { useSession } from "../session/SessionContext";
 
 export interface DeleteDialogProps {
   /** The event as it was when the form was opened; its version is sent with the delete. */
@@ -34,6 +34,7 @@ function toFailure(error: unknown): DeleteFailure {
 export function DeleteDialog({ event, onCancel, onDeleted, onStale }: DeleteDialogProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [failure, setFailure] = useState<DeleteFailure | undefined>();
+  const { name } = useSession();
 
   async function confirm() {
     if (isDeleting) return;
@@ -56,7 +57,7 @@ export function DeleteDialog({ event, onCancel, onDeleted, onStale }: DeleteDial
     <ConfirmDialog
       open
       title="Delete this event?"
-      message={`This removes "${event.title}" for everyone. The change is recorded under ${getEditorName()}.`}
+      message={`This removes "${event.title}" for everyone. The change is recorded under ${name}.`}
       confirmLabel={failure === "stale" ? "Reload" : "Delete event"}
       cancelLabel={failure === "stale" ? "Close" : "Cancel"}
       onConfirm={confirm}

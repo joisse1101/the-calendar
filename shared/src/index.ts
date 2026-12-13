@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const TITLE_MAX_LENGTH = 200;
-export const EDITOR_MAX_LENGTH = 60;
 export const NAME_MAX_LENGTH = 60;
 export const LABEL_MAX_LENGTH = 60;
 

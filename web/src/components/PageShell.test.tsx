@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { CATEGORIES } from "./categories";
 import { readComponentCss } from "./cssRules";
+import { DeviceAccount } from "./DeviceAccount";
 import { PageShell } from "./PageShell";
 import { setViewportWidth } from "../test/mockViewport";
 
@@ -14,7 +15,7 @@ describe("PageShell", () => {
         title="December 2026"
         navigation={navigation}
         views={<div role="radiogroup" aria-label="View" />}
-        editingAs={<button type="button">Editing as alice</button>}
+        account={<DeviceAccount name="alice" isAdmin onOpenAdmin={vi.fn()} />}
         action={<button type="button">Add event</button>}
       >
         content
@@ -24,7 +25,9 @@ describe("PageShell", () => {
     expect(within(header).getByText("The Calendar")).toBeTruthy();
     expect(within(header).getByRole("heading", { level: 1, name: "December 2026" })).toBeTruthy();
     expect(within(header).getByRole("radiogroup", { name: "View" })).toBeTruthy();
-    for (const name of ["Editing as alice", "Dark mode", "Add event"]) {
+    expect(within(header).getByText("This device")).toBeTruthy();
+    expect(within(header).getByRole("link", { name: "Admin" })).toBeTruthy();
+    for (const name of ["Dark mode", "Add event"]) {
       expect(within(header).getByRole("button", { name })).toBeTruthy();
     }
     for (const name of ["Previous", "Next", "Today"]) await userEvent.click(within(header).getByRole("button", { name }));
@@ -35,7 +38,7 @@ describe("PageShell", () => {
 
   test("leaves out the controls it is not given", () => {
     render(<PageShell title="Changes" />);
-    expect(screen.queryByRole("button", { name: /Editing as/ })).toBeNull();
+    expect(screen.queryByText("This device")).toBeNull();
     expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
   });

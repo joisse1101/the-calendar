@@ -10,7 +10,7 @@ The hook in `web/src/hooks/useEvents.ts` takes the visible date range and return
 
 ### The API client and its errors
 
-The functions listEvents, createEvent, updateEvent and deleteEvent in `web/src/api/client.ts` call the global fetch, check the response and throw an ApiError from `web/src/api/errors.ts`. The error carries the status, so components never read a raw response. A network failure becomes an ApiError with its own status value, so it falls into the generic branch. The client reads event types and schemas from the shared package (imported as @calendar/shared), so field names are defined once and the response is validated at the boundary.
+The functions listEvents, createEvent, updateEvent and deleteEvent in `web/src/api/client.ts` call the global fetch, check the response and throw an ApiError from `web/src/api/errors.ts`. The error carries the status, so components never read a raw response. A network failure becomes an ApiError with its own status value, so it falls into the generic branch. The client reads event types and schemas from the shared package (imported as @calendar/shared), so field names are defined once and the response is validated at the boundary. The client also reports an answer that refuses the device, so the page can ask for its state again, see the [device access design](../device-access/design.md#when-it-asks).
 
 ### Grouping by day
 
@@ -36,13 +36,13 @@ Writes are never disabled. The browser can be wrong about the connection, and a 
 
 The form and the delete dialog send the version of the event they were opened with, unchanged. A 409 means someone saved first. The form then shows StaleMessage and, when the server sent its copy, a "Reload their version" button that swaps the form to that copy and its new version. The message sits in its own component, `web/src/editing/StaleMessage.tsx`, so the later edit-clash change can replace it without touching the form.
 
-### Editor name from the picker
+### Editor name from the device
 
-`web/src/lib/editor.ts` exports getEditorName and setEditorName. The name is stored in localStorage under the key calendar-editor-name, set by the "Editing as" menu. The client calls getEditorName on every write, so no other file needed to change when the picker replaced the earlier placeholder. See the [change log design](../change-log/design.md).
+The server takes the editor name from the registered device, so the client sends none. The event form and the delete dialog only show it, read with `useSession` from `web/src/session/SessionContext.ts`. See the [change log design](../change-log/design.md).
 
 ### Tests use an in-memory mock server
 
-`web/src/api/mockServer.ts` offers createMockServer, a fake of the API that stores events, checks versions and answers through the fetch layer. It can be told to fail (failNext), answer 429 (rateLimitNext) or stall (stallNext). Mocking fetch per test was passed over because it hides the version rule, which is the main thing to check.
+`web/src/api/mockServer.ts` offers createMockServer, a fake of the API that stores events, devices and names, checks versions, refuses what the server refuses and answers through the fetch layer. A test can act as another device (fetchAs). Tests of parts that need a registered device wrap them in the TestSession helper from `web/src/test/session.tsx` instead of asking for a session. It can be told to fail (failNext), answer 429 (rateLimitNext) or stall (stallNext). Mocking fetch per test was passed over because it hides the version rule, which is the main thing to check.
 
 ## Checked and unchecked
 

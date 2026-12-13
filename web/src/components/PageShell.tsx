@@ -22,8 +22,8 @@ export interface PageShellProps {
   navigation?: PeriodNavigation;
   /** The view selector. */
   views?: ReactNode;
-  /** The "Editing as" control. */
-  editingAs?: ReactNode;
+  /** The device's name indicator. */
+  account?: ReactNode;
   /** The page's main action, last in the header. */
   action?: ReactNode;
   /** Shown beside the content on desktop and under it on tablet. */
@@ -54,9 +54,8 @@ export function Legend({ ringNote = false }: LegendProps) {
   );
 }
 
-export function PageShell({ title, navigation, views, editingAs, action, aside, offline, hasLegend = true, children }: PageShellProps) {
+export function PageShell({ title, navigation, views, account, action, aside, offline, hasLegend = true, children }: PageShellProps) {
   const isPhone = useViewport() === "phone";
-  const editor = editingAs && <div className="page-shell__editing">{editingAs}</div>;
   return (
     <div className="page-shell">
       <header className="page-shell__header">
@@ -81,12 +80,12 @@ export function PageShell({ title, navigation, views, editingAs, action, aside, 
         <div className="page-shell__spacer" />
         {offline && <span className="page-shell__failed">Refresh failed</span>}
         {views}
-        {!isPhone && editor}
-        {/* A phone has its dark mode switch in the content, and "Editing as" as a strip below the header. */}
+        {!isPhone && account}
+        {/* A phone has its dark mode switch in the content, and the name as a strip below the header. */}
         {!isPhone && <ThemeToggle />}
         {action}
       </header>
-      {isPhone && editor}
+      {isPhone && account}
       {offline && <OfflineBanner onRetry={offline.onRetry} />}
       <div className="page-shell__body">
         <main className="page-shell__content">

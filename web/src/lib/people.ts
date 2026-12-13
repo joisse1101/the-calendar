@@ -1,21 +1,13 @@
-/** The people on the design's boards, each with a fixed colour slot. */
-export const PEOPLE = [
-  { name: "Alice Doe", slot: 0 },
-  { name: "Bob Smith", slot: 1 },
-  { name: "Carol Doe", slot: 2 },
-  { name: "Jane Doe", slot: 3 },
-] as const;
-
-/** The name used until the visitor chooses one. */
-export const DEFAULT_PERSON = PEOPLE[0].name;
-
 /** How many editor colours the tokens define (--editor-0 and up). */
 const SLOT_COUNT = 4;
 
-/** A listed person's own colour slot; any other name always gets the same slot from its characters. */
-export function colourSlot(name: string): number {
-  const person = PEOPLE.find((p) => p.name === name);
-  if (person) return person.slot;
+/**
+ * The colour slot of a name: it follows its place in `names`, the order in which names were added.
+ * A name that is not listed, as in an old log entry, always gets the same slot from its characters.
+ */
+export function colourSlot(name: string, names: readonly string[]): number {
+  const place = names.indexOf(name);
+  if (place >= 0) return place % SLOT_COUNT;
   let hash = 0;
   for (const character of name) hash = (hash * 31 + character.codePointAt(0)!) >>> 0;
   return hash % SLOT_COUNT;

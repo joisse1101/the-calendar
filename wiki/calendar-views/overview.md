@@ -1,6 +1,6 @@
 # Calendar views
 
-The web app shows events in a month, a week and a day view, and lets anyone add, edit and delete an event. This page says what a visitor sees and does in each screen. The code sits in `web/src/views/` and `web/src/editing/`.
+The web app shows events in a month, a week and a day view, and lets every registered device add, edit and delete an event, see [device access](../device-access/overview.md). This page says what a visitor sees and does in each screen. The code sits in `web/src/views/` and `web/src/editing/`.
 
 | I want to | Do this |
 | --- | --- |
@@ -15,7 +15,7 @@ The web app shows events in a month, a week and a day view, and lets anyone add,
 
 ## Header
 
-The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the "Editing as" menu, the dark mode button and the Add event button. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone shows a week strip with its own add button, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
+The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the "Admin" link (on an admin's device), "This device" with the device's name, the dark mode button and the Add event button. On a phone the name and the link sit in a strip below the header. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone shows a week strip with its own add button, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
 
 ## The three views
 
@@ -35,7 +35,7 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, at 12:00 in the category Other. Selecting an existing event opens the same form with its values. The form says "Saving as" with the current name and has a Title, a Date, a Time, an "All day" switch and a Category choice. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
+An Add event button opens a form for the chosen day, at 12:00 in the category Other. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name and has a Title, a Date, a Time, an "All day" switch and a Category choice. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
 
 The form checks the input before it sends anything. It needs a title and a date, and says "Give the event a title." or "Pick a date."; typing clears the message. "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
 
@@ -53,7 +53,7 @@ Every message keeps the form or dialog open, so nothing typed is lost.
 
 ## Who is shown as the editor
 
-Every write carries an editor name. It is the name chosen in the "Editing as" menu in the page header, which the browser remembers under the key calendar-editor-name. See the [change log overview](../change-log/overview.md).
+Every change is saved under the name the device is registered to. The page sends no name with a save, and offers no way to choose one. See the [change log overview](../change-log/overview.md).
 
 ## Checked and unchecked
 

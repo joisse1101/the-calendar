@@ -1,5 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEvent, deleteEvent, listChangeLog, listEvents, updateEvent } from "./client";
+import {
+  addName,
+  createEvent,
+  deleteEvent,
+  getAdminOverview,
+  listChangeLog,
+  listEvents,
+  onDeviceRefused,
+  registerDevice,
+  removeDevice,
+  requestDeviceSession,
+  updateEvent,
+  updateName,
+} from "./client";
 import { ApiError } from "./errors";
 import { createMockServer, type MockServer } from "./mockServer";
 
@@ -107,5 +120,85 @@ describe("api client", () => {
     server.failNext(500);
 
     await expect(listChangeLog()).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("api client device session", () => {
+  it("returns each state", async () => {
+    expect(await requestDeviceSession()).toMatchObject({ status: "registered", name: "alice", isAdmin: true });
+    server.setDisabled("alice", true);
+    expect(await requestDeviceSession()).toEqual({ status: "blocked" });
+    server.forgetThisDevice();
+    expect(await requestDeviceSession()).toMatchObject({ status: "pending", code: "K7M4QX" });
+  });
+
+  it("declares JSON on every write, with or without a body, and sends no editor", async () => {
+    const fetchStub = vi.fn(server.fetch);
+    vi.stubGlobal("fetch", fetchStub);
+    await requestDeviceSession();
+    const created = await createEvent(fields);
+    await updateEvent(created.id, { ...fields, version: 1 });
+    await deleteEvent(created.id, 2);
+    await removeDevice(1);
+
+    for (const [, init] of fetchStub.mock.calls) {
+      expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
+      expect(String(init?.body ?? "")).not.toContain("editor");
+    }
+    expect(fetchStub.mock.calls[0][1]?.body).toBeUndefined();
+  });
+
+  it.each([
+    ["device_unregistered", 401, () => server.forgetThisDevice()],
+    ["device_blocked", 403, () => server.setDisabled("alice", true)],
+  ] as const)("reports %s to the listeners until they stop", async (code, status, arrange) => {
+    const listener = vi.fn();
+    const stop = onDeviceRefused(listener);
+    arrange();
+
+    const error = await caught(listEvents(RANGE));
+
+    expect([error.status, error.code]).toEqual([status, code]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+    await caught(listEvents(RANGE));
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports admin_required, and not a rate limit", async () => {
+    const listener = vi.fn();
+    const stop = onDeviceRefused(listener);
+    server.rateLimitNext();
+    expect((await caught(listEvents(RANGE))).code).toBe("rate_limited");
+    expect(listener).not.toHaveBeenCalled();
+    server.registerThisDevice("bob");
+
+    expect((await caught(getAdminOverview())).code).toBe("admin_required");
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("carries the code of each admin refusal, and Retry-After on the wrong-code limit", async () => {
+    const bob = (await getAdminOverview()).names[1];
+    const wrong = { code: "AAAAAA", label: "Kitchen tablet", nameId: bob.id };
+
+    expect((await caught(addName({ name: "BOB", isAdmin: false }))).code).toBe("name_taken");
+    expect((await caught(updateName(1, { isDisabled: true }))).code).toBe("own_name");
+    for (let i = 0; i < 10; i += 1) expect((await caught(registerDevice(wrong))).code).toBe("code_invalid");
+    const blocked = await caught(registerDevice(wrong));
+    expect(blocked.code).toBe("code_attempts");
+    expect(blocked.retryAfter).toBeGreaterThan(590);
+    expect((await caught(removeDevice(99))).code).toBe("not_found");
+  });
+
+  it("registers a waiting device and lists it under its name", async () => {
+    const code = server.addWaitingDevice();
+    const added = await addName({ name: "jdoe", isAdmin: false });
+
+    const device = await registerDevice({ code, label: "Kitchen tablet", nameId: added.id });
+
+    const overview = await getAdminOverview();
+    expect(overview.names.find((n) => n.id === added.id)?.devices).toEqual([device]);
   });
 });

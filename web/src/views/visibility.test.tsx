@@ -7,6 +7,7 @@ import { CalendarApp } from "../editing/CalendarApp";
 import { viewportFor, type Viewport } from "../styles/breakpoints";
 import { isShown, VISIBILITY } from "../styles/visibility";
 import { setViewportWidth } from "../test/mockViewport";
+import { TestSession } from "../test/session";
 
 // Board comparison not done: the Who sees what board is not supplied, so the table in
 // styles/visibility.ts is assumed and matches what is built. Compare it when the board arrives.
@@ -40,7 +41,7 @@ afterEach(() => {
 });
 
 function renderApp() {
-  return render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
+  return render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
 }
 
 /** Each part of the table, found in the markup at the current width. */
@@ -55,7 +56,8 @@ function present(container: HTMLElement): Record<string, boolean> {
     legend: screen.queryByRole("list", { name: "Event categories" }) !== null,
     // Seeded events have no log entry, so no badge renders here; tabletLayout.test.tsx covers it.
     "editor badge in month cell": expectedBadge(container),
-    "editing-as control": screen.queryByRole("button", { name: /Editing as/ }) !== null,
+    "name indicator": container.querySelector(".device-account, .device-strip") !== null,
+    "admin link (admin devices only)": screen.queryByRole("link", { name: "Admin" }) !== null,
   };
 }
 

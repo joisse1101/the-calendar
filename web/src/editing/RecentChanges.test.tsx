@@ -25,7 +25,7 @@ describe("RecentChanges", () => {
     expect(items[1]).toHaveTextContent("Alice added Team lunch");
     expect(within(items[0]).getByRole("img", { name: "Bob Smith" })).toHaveClass("editor-badge--md");
     expect(within(items[0]).getByText("edited")).toHaveClass("change-list__verb--edited");
-    expect(screen.getByText("Every change is saved under the name of whoever was editing.")).toBeInTheDocument();
+    expect(screen.getByText("Every change is saved under the name on the device that made it.")).toBeInTheDocument();
   });
 
   test("a removal a minute ago reads as a sentence with the time under it", () => {

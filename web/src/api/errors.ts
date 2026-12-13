@@ -16,6 +16,8 @@ export class ApiError extends Error {
     message: string,
     /** The server's current copy of the event; present on a 409. */
     readonly current?: CalendarEvent,
+    /** The `Retry-After` header in seconds; sent with a 429. */
+    readonly retryAfter?: number,
   ) {
     super(message);
     this.name = "ApiError";

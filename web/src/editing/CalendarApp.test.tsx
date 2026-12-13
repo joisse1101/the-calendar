@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "./CalendarApp";
+import { TestSession } from "../test/session";
 
 // jsdom does not implement the modal methods of <dialog>, so stub them.
 beforeAll(() => {
@@ -30,11 +31,11 @@ afterEach(() => {
 });
 
 function renderApp() {
-  render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />);
+  render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
 }
 
 describe("CalendarApp", () => {
-  test("creating an event closes the form and shows it in the view, sent with the editor name", async () => {
+  test("creating an event closes the form and shows it in the view, saved under the device's name", async () => {
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: "Add event" }));
     const dialog = screen.getByRole("dialog", { name: "New event" });
@@ -43,7 +44,7 @@ describe("CalendarApp", () => {
 
     expect(await within(screen.getByRole("main")).findByText("Lunch with carol")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(server.writes()).toEqual([{ action: "added", eventId: 2, editor: "Alice Doe" }]);
+    expect(server.writes()).toEqual([{ action: "added", eventId: 2, editor: "alice" }]);
   });
 
   test("the header Add event button opens the form on the shown date", async () => {
@@ -68,7 +69,7 @@ describe("CalendarApp", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     const [stored] = server.events();
     expect(stored).toMatchObject({ title: "Retro", version: 2, start: at(4, 10), end: at(4, 11) });
-    expect(server.writes()).toEqual([{ action: "edited", eventId: 1, editor: "Alice Doe" }]);
+    expect(server.writes()).toEqual([{ action: "edited", eventId: 1, editor: "alice" }]);
   });
 
   test("a failed save keeps the form open and the view unchanged", async () => {
@@ -91,7 +92,7 @@ describe("CalendarApp deletion", () => {
 
   test("the question names the event and who the delete is recorded under, with focus on Cancel", async () => {
     const dialog = await openDeleteDialog();
-    expect(dialog).toHaveAccessibleDescription('This removes "Standup" for everyone. The change is recorded under Alice Doe.');
+    expect(dialog).toHaveAccessibleDescription('This removes "Standup" for everyone. The change is recorded under alice.');
     const buttons = within(dialog).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(["Delete event", "Cancel"]);
     expect(buttons[1]).toHaveFocus();
@@ -124,7 +125,7 @@ describe("CalendarApp deletion", () => {
     await waitFor(() => expect(within(screen.getByRole("main")).queryByText("Standup")).toBeNull());
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(server.events()).toEqual([]);
-    expect(server.writes()).toEqual([{ action: "removed", eventId: 1, editor: "Alice Doe" }]);
+    expect(server.writes()).toEqual([{ action: "removed", eventId: 1, editor: "alice" }]);
   });
 
   test("while the request is in flight the actions are disabled and a second click sends nothing", async () => {
@@ -167,7 +168,7 @@ describe("CalendarApp deletion", () => {
   test("a 409 says the event changed and leaves it in place", async () => {
     const dialog = await openDeleteDialog();
     const [stored] = server.events();
-    const response = await server.fetch("/api/events/1", {
+    const response = await server.fetchAs("carol")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -177,7 +178,6 @@ describe("CalendarApp deletion", () => {
         end: stored.end,
         allDay: stored.allDay,
         version: stored.version,
-        editor: "carol",
       }),
     });
     expect(response.status).toBe(200);
@@ -208,7 +208,7 @@ describe("CalendarApp recent changes", () => {
 
     const panel = await screen.findByRole("list", { name: "Recent changes" });
     const items = within(panel).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("Alice added Lunch <b>x</b>");
+    expect(items[0]).toHaveTextContent("alice added Lunch <b>x</b>");
     expect(panel.querySelector("b")).toBeNull();
   });
 
@@ -225,17 +225,17 @@ describe("CalendarApp recent changes", () => {
 
     await waitFor(() => {
       const items = within(screen.getByRole("list", { name: "Recent changes" })).getAllByRole("listitem");
-      expect(items[0]).toHaveTextContent("Alice removed Standup");
-      expect(items[1]).toHaveTextContent("Alice edited Standup");
+      expect(items[0]).toHaveTextContent("alice removed Standup");
+      expect(items[1]).toHaveTextContent("alice edited Standup");
     });
   });
 
   test("the panel shows the newest 50 changes", async () => {
     for (let count = 1; count <= 51; count += 1) {
-      await server.fetch("/api/events", {
+      await server.fetchAs("bob")("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Entry ${count}`, category: "task", start: at(5, 9), end: at(5, 10), allDay: false, editor: "bob" }),
+        body: JSON.stringify({ title: `Entry ${count}`, category: "task", start: at(5, 9), end: at(5, 10), allDay: false }),
       });
     }
     renderApp();
@@ -250,10 +250,10 @@ describe("CalendarApp recent changes", () => {
 describe("CalendarApp last editor in a long log", () => {
   async function addEvents(count: number, day: number, editor: string) {
     for (let index = 0; index < count; index += 1) {
-      await server.fetch("/api/events", {
+      await server.fetchAs(editor)("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Filler ${index}`, category: "task", start: at(day, 9), end: at(day, 10), allDay: false, editor }),
+        body: JSON.stringify({ title: `Filler ${index}`, category: "task", start: at(day, 9), end: at(day, 10), allDay: false }),
       });
     }
   }
@@ -271,7 +271,7 @@ describe("CalendarApp last editor in a long log", () => {
   });
 
   function renderView(view: "week" | "day") {
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />, { wrapper: TestSession });
   }
 
   function main() {
@@ -293,10 +293,10 @@ describe("CalendarApp last editor in a long log", () => {
   });
 
   test("a write after the older pages were read keeps the badges and reads no page again", async () => {
-    await server.fetch("/api/events/1", {
+    await server.fetchAs("carol")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1, editor: "carol" }),
+      body: JSON.stringify({ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
     });
     await addEvents(60, 20, "bob");
     renderView("day");
@@ -307,7 +307,7 @@ describe("CalendarApp last editor in a long log", () => {
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
 
-    expect(await main().findByRole("img", { name: "Alice Doe" })).toBeInTheDocument();
+    expect(await main().findByRole("img", { name: "alice" })).toBeInTheDocument();
     expect(main().getByRole("img", { name: "carol" })).toBeInTheDocument();
     expect(olderReads).toHaveLength(1);
   });

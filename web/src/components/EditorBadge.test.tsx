@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
+import { TestSession } from "../test/session";
 import { readComponentCss } from "./cssRules";
 import { EditorBadge } from "./EditorBadge";
 
@@ -17,16 +18,18 @@ describe("EditorBadge", () => {
     expect(badge).toHaveAttribute("title", "Alice Doe");
   });
 
-  test("gives one name the same ring colour wherever it shows, whatever the size", () => {
+  test("colours a listed name by its place in the order added, the same at every size", () => {
     render(
-      <>
-        <EditorBadge name="Bob Smith" size="lg" />
-        <EditorBadge name="Bob Smith" size="sm" />
-      </>,
+      <TestSession>
+        <EditorBadge name="bob" size="lg" />
+        <EditorBadge name="bob" size="sm" />
+        <EditorBadge name="carol" />
+      </TestSession>,
     );
-    for (const badge of screen.getAllByRole("img", { name: "Bob Smith" })) {
+    for (const badge of screen.getAllByRole("img", { name: "bob" })) {
       expect(badge).toHaveClass("editor-badge--slot-1");
     }
+    expect(screen.getByRole("img", { name: "carol" })).toHaveClass("editor-badge--slot-2");
   });
 
   test("is medium unless another size is asked for", () => {
