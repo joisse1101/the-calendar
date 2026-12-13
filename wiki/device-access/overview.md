@@ -6,6 +6,7 @@ The calendar opens only on a browser that an admin has registered. There is no s
 | --- | --- |
 | Get a new device onto the calendar | Give its code to the calendar admin, see [A new device](#a-new-device) |
 | Register a device, add a name or block one | Open the admin page on an admin's device, see [The admin page](#the-admin-page) |
+| Add the first admin, or get back in when no admin can | Follow [Adding an admin](../deployment/adding-an-admin.md) on the server |
 | Know why registering says "Too many tries" | See [Too many wrong codes](#too-many-wrong-codes) |
 | Know why a device says it can't be used | See [A blocked device](#a-blocked-device) |
 | See which name my changes are saved under | Look for "This device" in the header, see [A registered device](#a-registered-device) |
@@ -14,7 +15,7 @@ The calendar opens only on a browser that an admin has registered. There is no s
 
 ## A new device
 
-A browser the server does not know shows only the code screen, at any address of the page: "This device isn't registered", a 6-character code such as `K7M-4QX`, and "Waiting for the admin". It shows no calendar, events, change log or menus.
+A browser the server does not know shows only the code screen, at any address of the page: "This device isn't registered", a 6-character code such as `K7M-4QX`, and "Waiting for the admin". It shows no calendar, events, change log or menus. On a new installation there is no admin to give the code to, so the first one is [added on the server](../deployment/adding-an-admin.md).
 
 A code registers one device and lasts 10 minutes. The screen then shows a new one by itself, with the note "New code". The screen asks the server again every 5 seconds, so once the admin registers the device it says "Registered as alice. Opening the calendar." (with the device's own name) and opens the calendar without a reload.
 

@@ -27,9 +27,9 @@ The design files referred to below are in `.scratch/issue-design/`. If that fold
 
 ## 4. Deployment
 
-- [ ] 4.1 Docs task: added wiki/deployment/adding-an-admin.md (install `sqlite3`, the SQL for the first admin, promotion and lockout, checking the result, a development machine, one registration per address) and list it in wiki/_Sidebar.md and wiki/Home.md. Add a test that runs the page's SQL against a migrated in-memory database and then gets `registered` with admin right for the waiting device. Verify: `python scripts/check_docs.py` passes and the test exists
-- [ ] 4.2 Make `scripts/smoke_pi.sh` check that an unregistered request gets 401, register a test device with the wiki page's SQL and use it for the later requests, and have `.github/workflows/release.yml` install `sqlite3` if missing; verify with `bash -n scripts/smoke_pi.sh`, and by running the check if Docker is available, otherwise record that only the pull request run checks it
-- [ ] 4.3 Docs task: modified wiki/deployment/overview.md (no longer no sign-in, the first admin step in First install and Update, rollback reopens the calendar), modified wiki/deployment/design.md. Verify: `python scripts/check_docs.py` passes
+- [x] 4.1 Docs task: added wiki/deployment/adding-an-admin.md (install `sqlite3`, the SQL for the first admin, promotion and lockout, checking the result, a development machine, one registration per address) and list it in wiki/_Sidebar.md and wiki/Home.md. Add a test that runs the page's SQL against a migrated in-memory database and then gets `registered` with admin right for the waiting device. Verify: `python scripts/check_docs.py` passes and the test exists (result: addingAnAdmin test 4 passed, check_docs.py passed)
+- [x] 4.2 Make `scripts/smoke_pi.sh` check that an unregistered request gets 401, register a test device with the wiki page's SQL and use it for the later requests, and have `.github/workflows/release.yml` install `sqlite3` if missing; verify with `bash -n scripts/smoke_pi.sh`, and by running the check if Docker is available, otherwise record that only the pull request run checks it (result: bash -n exit 0; Docker daemon not running, so only the pull request run checks the start-up script)
+- [x] 4.3 Docs task: modified wiki/deployment/overview.md (no longer no sign-in, the first admin step in First install and Update, rollback reopens the calendar), modified wiki/deployment/design.md. Verify: `python scripts/check_docs.py` passes (result: check_docs.py passed, npm test 707 passed)
 
 ## 5. Final checks
 

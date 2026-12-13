@@ -42,6 +42,8 @@ jobs:
         run: docker build --tag "$IMAGE:$TAG" .
       - name: Install dig if it is missing
         run: command -v dig || { sudo apt-get update && sudo apt-get install -y bind9-dnsutils; }
+      - name: Install sqlite3 if it is missing
+        run: command -v sqlite3 || { sudo apt-get update && sudo apt-get install -y sqlite3; }
       - name: Check the Pi setup starts
         run: bash scripts/smoke_pi.sh "$IMAGE" "$TAG" "$RUNNER_TEMP/smoke"
       - name: Keep the checked image
