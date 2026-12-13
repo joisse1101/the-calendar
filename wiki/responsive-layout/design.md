@@ -10,11 +10,13 @@ The edges live in `web/src/styles/breakpoints.ts`. A phone is up to 639 px, a ta
 
 ### One component tree
 
-All widths render the same components from the same data, so there is one set of tests and one fetch. Separate phone pages were passed over because they double the tests and drift apart. CSS media queries decide most differences. Script decides what CSS cannot: the choice between sheet and dialog, the phone day grid in place of the desktop views, and the places of the "Editing as" control and the dark mode control. A small hook in `web/src/hooks/useViewport.ts` reads `matchMedia` and returns phone, tablet or desktop.
+All widths render the same components from the same data, so there is one set of tests and one fetch. Separate phone pages were passed over because they double the tests and drift apart. CSS media queries decide most differences. Script decides what CSS cannot: the choice between sheet and dialog, the phone day grid in place of the desktop views, the places of the name indicator and the dark mode control, and the admin page's tabs in place of its two columns. A small hook in `web/src/hooks/useViewport.ts` reads `matchMedia` and returns phone, tablet or desktop.
 
 ### Routes
 
-The routes are `/` and `/changes`, and an unknown path falls back to `/`. The date and view stay in query parameters, so a reload keeps them. The phone tab bar renders two links to these routes. Client-side tab state was passed over because routes give reload and the back button for free. On a wider screen `/changes` shows the calendar, because the panel already lists the changes.
+The routes are `/`, `/changes` and `/admin`, and an unknown path falls back to `/`. The date and view stay in query parameters, so a reload keeps them. The phone tab bar renders two links to these routes. Client-side tab state was passed over because routes give reload and the back button for free. On a wider screen `/changes` shows the calendar, because the panel already lists the changes.
+
+`CalendarApp` in `web/src/editing/CalendarApp.tsx` renders the admin page for an admin on `/admin`, so the calendar is not mounted there and reads nothing. A member's `/admin` address is replaced by `/`, so Back does not return to it. The server refuses a member's admin requests; the redirect only keeps the page from showing.
 
 ### Visibility table
 
@@ -29,9 +31,10 @@ The routes are `/` and `/changes`, and an unknown path falls back to `/`. The da
 | Recent changes panel | hidden | shown | shown | CSS |
 | Colour legend | shown | shown | shown | not hidden |
 | Editor badge in month cells | hidden | hidden | shown | CSS |
-| "Editing as" control | shown | shown | shown | not hidden |
+| Name indicator | shown | shown | shown | not hidden |
+| Admin link (admin devices only) | shown | shown | shown | not hidden |
 
-The Recent changes panel stays in the markup and CSS hides it on a phone, because the Changes tab already shows the log. The two column grid of the page becomes one column on a tablet.
+Visitors at the same width see the same parts, except that only admins see the Admin link and the admin page. The Recent changes panel stays in the markup and CSS hides it on a phone, because the Changes tab already shows the log. The two column grid of the page becomes one column on a tablet.
 
 ### Phone page
 
@@ -39,7 +42,11 @@ The Recent changes panel stays in the markup and CSS hides it on a phone, becaus
 
 The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: one day is reachable by Tab, and the arrow, Home and End keys move from it. On a phone the focused element is the day's button inside its `gridcell`, which carries `aria-selected`.
 
-`web/src/components/PageShell.tsx` draws the "Editing as" control below the header on a phone and leaves the header's moon icon out. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Dark" switch above both tabs, so there is only one switch to keep in step. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
+`web/src/components/PageShell.tsx` draws the name indicator below the header on a phone and leaves the header's moon icon out. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Dark" switch above both tabs, so there is only one switch to keep in step. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
+
+### Admin page
+
+`web/src/admin/AdminPage.tsx` draws its own header, because the page shell's has a period to move through and a theme toggle. It reuses the shell's header styles. Below 1024 px it shows one part at a time under a `ViewSelector`, and opens on Names. A phone has no name indicator there, as its design draws none. The phone tab bar is left out, so the page keeps no room for it.
 
 ### Month cells
 
@@ -51,7 +58,7 @@ Each theme in `web/src/styles/tokens.css` sets `color-scheme`, so the browser dr
 
 ### Sheet
 
-One `Sheet` component in `web/src/components/Sheet.tsx` wraps the "Who is editing?" list and the event form at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as the list's Cancel button. Wider widths keep the popover and the dialog. A sheet library was passed over to avoid a new dependency.
+One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. Wider widths keep the dialog. A sheet library was passed over to avoid a new dependency.
 
 ### Touch targets and no sideways scroll
 
@@ -59,7 +66,7 @@ The token `--tap` is 44 px. Each interactive class sets it as a minimum height a
 
 ### Contrast
 
-`web/src/styles/contrast.test.ts` computes the contrast ratio of colour token pairs in both themes. Text pairs need 4.5 to 1, and large text, icons, control borders and the focus ring need 3 to 1. It covers the pairs the tab bar, the sheet and the "Editing as" strip use. A test feeds the checker a low contrast sample pair and expects a failure, which shows the check can fail.
+`web/src/styles/contrast.test.ts` computes the contrast ratio of colour token pairs in both themes. Text pairs need 4.5 to 1, and large text, icons, control borders and the focus ring need 3 to 1. It covers the pairs the tab bar, the sheet and the name strip use. A test feeds the checker a low contrast sample pair and expects a failure, which shows the check can fail.
 
 ### Connection state
 

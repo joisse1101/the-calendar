@@ -20,10 +20,10 @@ The design files referred to below are in `.scratch/issue-design/`. If that fold
 
 ## 3. Web: admin page
 
-- [ ] 3.1 Add the `/admin` route and the desktop admin page with names, devices, action buttons and log as `admin-desktop.html` shows; verify tests cover a member being sent to the calendar, the own-row limits, disabled and blocked tags and the empty log
-- [ ] 3.2 Add the register and add-name dialogs, the disable and remove confirmations and the admin switch; show "Too many tries. Try again in N minutes." on a 429 from registering; verify tests cover each success message and error text in `name-management` and that message
-- [ ] 3.3 Add the tablet and phone layouts with the Names, Actions and Log tabs and bottom sheets as `admin-tablet.html` and `admin-phone.html` show; verify layout tests cover all three widths and the existing style, contrast and touch target tests pass
-- [ ] 3.4 Docs task: modified wiki/device-access/overview.md (using the admin page, and how the wrong-code block lifts or is cleared by a restart), modified wiki/responsive-layout/overview.md, modified wiki/responsive-layout/design.md (admin route, name indicator, who sees what). Verify: `python scripts/check_docs.py` passes
+- [x] 3.1 Add the `/admin` route and the desktop admin page with names, devices, action buttons and log as `admin-desktop.html` shows; verify tests cover a member being sent to the calendar, the own-row limits, disabled and blocked tags and the empty log (result: npm test 703 passed, build exit 0; member redirect, own row, tags and empty log covered)
+- [x] 3.2 Add the register and add-name dialogs, the disable and remove confirmations and the admin switch; show "Too many tries. Try again in N minutes." on a 429 from registering; verify tests cover each success message and error text in `name-management` and that message (result: npm test 703 passed; success messages, error texts and the too-many-tries message covered)
+- [x] 3.3 Add the tablet and phone layouts with the Names, Actions and Log tabs and bottom sheets as `admin-tablet.html` and `admin-phone.html` show; verify layout tests cover all three widths and the existing style, contrast and touch target tests pass (result: npm test 703 passed, layout tests at 1440, 768 and 390 px)
+- [x] 3.4 Docs task: modified wiki/device-access/overview.md (using the admin page, and how the wrong-code block lifts or is cleared by a restart), modified wiki/responsive-layout/overview.md, modified wiki/responsive-layout/design.md (admin route, name indicator, who sees what). Verify: `python scripts/check_docs.py` passes (result: check_docs.py passed)
 
 ## 4. Deployment
 

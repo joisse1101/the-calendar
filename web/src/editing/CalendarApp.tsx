@@ -1,5 +1,6 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useEffect, useRef, useState } from "react";
+import { AdminPage } from "../admin/AdminPage";
 import { DeviceAccount, TabBar } from "../components";
 import { ConnectionProvider } from "../hooks/useConnection";
 import { useChangeLog } from "../hooks/useChangeLog";
@@ -15,13 +16,23 @@ import { EventForm } from "./EventForm";
 import { RecentChanges } from "./RecentChanges";
 import { useLastEditors } from "./useLastEditors";
 
-/** What a caller may set on the page; the app supplies the rest. */
+/** What a caller may set on the calendar page; the app supplies the rest. */
 export type CalendarAppProps = Pick<CalendarPageProps, "initialDate" | "initialView">;
 
 type OpenForm = { mode: "new"; date: Date } | { mode: "edit"; event: CalendarEvent };
 
-/** The calendar with its event form: add and select open the form, a save closes it and reloads the view. */
+/** The page for the current route: the admin page for an admin on `/admin`, else the calendar. */
 export function CalendarApp(pageProps: CalendarAppProps) {
+  const { route, navigate } = useRoute();
+  const { isAdmin } = useSession();
+
+  // A member has no admin page: the address becomes the calendar's.
+  const isAdminRefused = route === "admin" && !isAdmin;
+  useEffect(() => {
+    if (isAdminRefused) navigate("calendar", { replace: true });
+  }, [isAdminRefused, navigate]);
+
+  if (route === "admin" && isAdmin) return <AdminPage onBack={() => navigate("calendar")} />;
   return (
     <ConnectionProvider>
       <CalendarAppBody {...pageProps} />
@@ -55,12 +66,6 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
 
   const [shownIds, setShownIds] = useState<readonly number[]>([]);
   const lastEditors = useLastEditors(log.entries, shownIds);
-
-  // A member has no admin page: the address becomes the calendar's.
-  const isAdminRefused = route === "admin" && !isAdmin;
-  useEffect(() => {
-    if (isAdminRefused) navigate("calendar", { replace: true });
-  }, [isAdminRefused, navigate]);
 
   function closeForm() {
     setOpenForm(undefined);

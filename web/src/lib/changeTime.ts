@@ -15,7 +15,21 @@ function clockTime(date: Date): string {
   return [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
-/** When a change happened, as seen at `now`: "Just now", "10 min ago", "Yesterday, 16:42", "Mon, 08:20" or "4 Dec, 08:20". */
+/** When a device was last seen, at `now`: "Now", "5 min ago", "2 h ago", "Yesterday", "3 days ago" or "4 Dec". */
+export function formatLastSeen(iso: string | null, now: Date = new Date()): string {
+  if (iso === null) return "Never";
+  const at = new Date(iso);
+  const age = now.getTime() - at.getTime();
+  if (age < MINUTE_MS) return "Now";
+  if (age < HOUR_MS) return `${Math.floor(age / MINUTE_MS)} min ago`;
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
+  if (daysAgo === 0) return `${Math.floor(age / HOUR_MS)} h ago`;
+  if (daysAgo === 1) return "Yesterday";
+  if (daysAgo <= WEEKDAY_REACH_DAYS) return `${daysAgo} days ago`;
+  return `${at.getDate()} ${MONTH.format(at)}`;
+}
+
+/** When a change happened, as seen at `now`:"Just now", "10 min ago", "Yesterday, 16:42", "Mon, 08:20" or "4 Dec, 08:20". */
 export function formatChangeTime(iso: string, now: Date = new Date()): string {
   const at = new Date(iso);
   const age = now.getTime() - at.getTime();

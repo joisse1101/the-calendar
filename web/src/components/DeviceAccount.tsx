@@ -9,7 +9,8 @@ export interface DeviceAccountProps {
   name: string;
   /** Adds the Admin link. */
   isAdmin: boolean;
-  onOpenAdmin: () => void;
+  /** Left out on the admin page itself, which has no Admin link. */
+  onOpenAdmin?: () => void;
 }
 
 /**
@@ -21,10 +22,10 @@ export function DeviceAccount({ name, isAdmin, onOpenAdmin }: DeviceAccountProps
 
   function openAdmin(event: MouseEvent) {
     event.preventDefault();
-    onOpenAdmin();
+    onOpenAdmin?.();
   }
 
-  const adminLink = isAdmin && (
+  const adminLink = isAdmin && onOpenAdmin && (
     <a href="/admin" className={isPhone ? "device-strip__admin" : "button device-account__admin"} onClick={openAdmin}>
       Admin
     </a>

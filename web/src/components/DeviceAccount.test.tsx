@@ -88,7 +88,8 @@ describe.each(WIDTHS)("at %i px", (width) => {
 
     renderApp(true);
 
-    expect(await screen.findByRole("grid")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Admin" })).toBeInTheDocument();
+    expect(screen.queryByRole("grid")).toBeNull();
     expect(window.location.pathname).toBe("/admin");
   });
 });

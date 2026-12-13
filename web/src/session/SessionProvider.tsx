@@ -43,32 +43,42 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // One request at a time: a second one without a cookie would make a second device. It also
   // means answers cannot overtake each other.
   const isAsking = useRef(false);
+  // Set when something changed while a request was on its way, whose answer may not show it yet.
+  const isAnswerStale = useRef(false);
 
-  const refresh = useCallback(async () => {
+  const ask = useCallback(async () => {
     if (isAsking.current) return;
     isAsking.current = true;
-    try {
-      const answer = await requestDeviceSession();
-      setGate((previous) => gateAfterAnswer(previous, answer));
-    } catch (error: unknown) {
-      setGate((previous) => gateAfterFailure(previous, error));
-    } finally {
-      isAsking.current = false;
-    }
+    do {
+      isAnswerStale.current = false;
+      try {
+        const answer = await requestDeviceSession();
+        setGate((previous) => gateAfterAnswer(previous, answer));
+      } catch (error: unknown) {
+        setGate((previous) => gateAfterFailure(previous, error));
+      }
+    } while (isAnswerStale.current);
+    isAsking.current = false;
   }, []);
 
+  /** Asks because something changed, so a request already on its way is followed by another. */
+  const askAfterChange = useCallback(() => {
+    isAnswerStale.current = true;
+    void ask();
+  }, [ask]);
+
   useEffect(() => {
-    const stop = onDeviceRefused(() => void refresh());
-    void refresh();
+    const stop = onDeviceRefused(() => void ask());
+    void ask();
     return stop;
-  }, [refresh]);
+  }, [ask]);
 
   const isWaiting = gate.status === "pending" || gate.status === "blocked";
   useEffect(() => {
     if (!isWaiting) return;
-    const timer = window.setInterval(() => void refresh(), POLL_MS);
+    const timer = window.setInterval(() => void ask(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [isWaiting, refresh]);
+  }, [isWaiting, ask]);
 
   const isWelcome = gate.status === "registered" && gate.isWelcome;
   useEffect(() => {
@@ -82,12 +92,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const session = useMemo<Session | undefined>(() => {
     if (gate.status !== "registered") return undefined;
-    return { name: gate.name, isAdmin: gate.isAdmin, names: gate.names, refresh: () => void refresh() };
-  }, [gate, refresh]);
+    return { name: gate.name, isAdmin: gate.isAdmin, names: gate.names, refresh: askAfterChange };
+  }, [gate, askAfterChange]);
 
   if (gate.status === "loading") return <LoadingScreen />;
   if (gate.status === "failed") {
-    return <UnreachableScreen isRateLimited={gate.isRateLimited} onRetry={() => void refresh()} />;
+    return <UnreachableScreen isRateLimited={gate.isRateLimited} onRetry={() => void ask()} />;
   }
   if (gate.status === "pending") return <WaitingScreen code={gate.code} isNewCode={gate.isNewCode} />;
   if (gate.status === "blocked") return <BlockedScreen />;

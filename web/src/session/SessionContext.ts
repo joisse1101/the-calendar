@@ -7,7 +7,10 @@ export interface Session {
   isAdmin: boolean;
   /** Every name, in the order added; a name's place in it gives its badge colour. */
   names: readonly string[];
-  /** Asks the server for the device's state again; does nothing while such a request is waiting. */
+  /**
+   * Asks the server for the device's state again, after the current request if one is waiting.
+   * The function stays the same between renders.
+   */
   refresh: () => void;
 }
 

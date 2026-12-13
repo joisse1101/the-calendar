@@ -14,6 +14,8 @@ A registered device reads its name, admin right and the list of names through `u
 
 The provider starts no second state request while one is waiting. Two requests from a browser that has no cookie yet would make two waiting devices, and the screen could show the code of the one the browser then forgets. React's strict mode runs effects twice in development, so this happens without the guard. It also means an older answer can never overtake a newer one.
 
+A caller of `refresh` from `useSession` has changed something, so when a request is already waiting, the provider sends one more after it. The waiting one may answer with the state from before the change.
+
 ### When it asks
 
 A waiting or blocked device asks every 5 seconds, which is 12 requests a minute against a limit of 120. A registered device does not poll. Instead the API client in `web/src/api/client.ts` reports every answer that says the device is unregistered or blocked, or has lost the admin right, and the provider asks again. Refusals that arrive together lead to one request. So an open calendar notices a disabled or removed device on its next request, with no traffic while nothing changes.
@@ -26,7 +28,7 @@ A state request that fails leaves the screen or the calendar as it is. Only befo
 
 ### Badge colours follow the names
 
-The registered answer lists every name in the order added, and `web/src/lib/people.ts` gives a name the colour of its place in that list, one of four. A name that is not listed gets a colour worked out from its characters. The list is as fresh as the last state answer, so a name added since then has that fallback colour until the page is loaded again.
+The registered answer lists every name in the order added, and `web/src/lib/people.ts` gives a name the colour of its place in that list, one of four. A name that is not listed gets a colour worked out from its characters. The list is as fresh as the last state answer. The admin page asks for the state each time it reads its names, so a name added there has its own colour at once. On the calendar, a name added from another device has the fallback colour until the page is loaded again.
 
 ## Checked and unchecked
 

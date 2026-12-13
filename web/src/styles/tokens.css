@@ -196,6 +196,10 @@
   --gate-min-height: 100vh;
   --code-size: 2.25rem;
   --code-tracking: 0.12em;
+  /* The admin page: its one column on tablet, the space a badge takes and the Disable or Enable column */
+  --admin-column-width: 40rem;
+  --admin-indent: 2.75rem;
+  --row-action-width: 6rem;
   /* Stacking order of the bottom sheet and the tab bar */
   --z-sheet: 20;
   --z-tab-bar: 10;

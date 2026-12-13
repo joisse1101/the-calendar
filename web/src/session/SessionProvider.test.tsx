@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { listEvents } from "../api/client";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "../editing/CalendarApp";
+import { useSession } from "./SessionContext";
 import { POLL_MS, SessionProvider, WELCOME_MS } from "./SessionProvider";
 
 const RANGE = { from: "2030-03-01T00:00:00.000Z", to: "2030-03-31T00:00:00.000Z" };
@@ -173,6 +174,29 @@ describe("asking for the state", () => {
 
     expect(sessionRequests()).toBe(2);
     expect(heading(BLOCKED)).toBeInTheDocument();
+  });
+
+  test("a refresh asked for while a request is waiting asks once more after it", async () => {
+    function Refresher() {
+      const { refresh } = useSession();
+      return <button onClick={refresh}>Refresh</button>;
+    }
+    render(
+      <SessionProvider>
+        <Refresher />
+      </SessionProvider>,
+    );
+    await wait();
+    const release = server.stallNext();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    release();
+    await wait();
+
+    // The load, the request that was waiting and one more for what was asked meanwhile.
+    expect(sessionRequests()).toBe(3);
   });
 
   test("shows only the wordmark while the first answer is on its way", async () => {
