@@ -98,6 +98,18 @@ describe("the SQL on the adding-an-admin page", () => {
     ]);
   });
 
+  it("drops spaces around a typed name and label, so no second name is made", async () => {
+    const db = openDatabase(":memory:");
+    db.prepare("INSERT INTO names (name) VALUES ('bob')").run();
+    const { session } = await askForState(db);
+
+    const printed = runPageScript(db, "  bob ", session.code, " bob phone  ");
+
+    expect(printed).toEqual(["names added or updated: 1", "devices registered: 1"]);
+    expect(db.prepare("SELECT name, is_admin FROM names").all()).toEqual([{ name: "bob", is_admin: 1 }]);
+    expect(db.prepare("SELECT label FROM devices").get()).toEqual({ label: "bob phone" });
+  });
+
   it("leaves a device waiting when its code has expired", async () => {
     const db = openDatabase(":memory:");
     const { session } = await askForState(db);

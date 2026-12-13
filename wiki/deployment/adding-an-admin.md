@@ -37,14 +37,14 @@ BEGIN IMMEDIATE;
 
 -- Adds the name as an admin. A name that exists, in any case, is made an admin and enabled.
 INSERT INTO names (name, is_admin)
-  SELECT name, 1 FROM input WHERE true
+  SELECT trim(name), 1 FROM input WHERE true
   ON CONFLICT (name) DO UPDATE SET is_admin = 1, is_disabled = 0;
 SELECT 'names added or updated: ' || changes();
 
 -- Registers the waiting device that shows the code, if the code has not expired.
 UPDATE devices
-SET name_id = (SELECT n.id FROM names n JOIN input i ON n.name = i.name),
-    label = (SELECT label FROM input),
+SET name_id = (SELECT n.id FROM names n JOIN input i ON n.name = trim(i.name)),
+    label = (SELECT trim(label) FROM input),
     code = NULL,
     code_expires_at = NULL
 WHERE code = (SELECT upper(replace(replace(code, '-', ''), ' ', '')) FROM input)
@@ -57,9 +57,9 @@ DROP TABLE temp.input;
 
 | Replace | With |
 | --- | --- |
-| `alice` | The admin's name, 1 to 60 characters, with no space at the start or end |
+| `alice` | The admin's name, 1 to 60 characters. Spaces at the start or end are dropped |
 | `ABC-234` | The code on the device's screen, in either case and with or without the hyphen |
-| `alice laptop` | A name for the device, 1 to 60 characters, with no space at the start or end |
+| `alice laptop` | A name for the device, 1 to 60 characters. Spaces at the start or end are dropped |
 
 Keep the quotes around each value. Write an apostrophe inside a value twice, so the label "alice's laptop" is typed as `'alice''s laptop'`. If the name already exists and has letters outside A to Z, type it exactly as the admin page shows it, because the database ignores case for A to Z only.
 
@@ -85,7 +85,8 @@ The command checks for the file first, because `sqlite3` creates an empty databa
 | Output | Meaning |
 | --- | --- |
 | `names added or updated: 1` and `devices registered: 1` | Done. Within a few seconds the device opens the calendar, with an "Admin" link |
-| `devices registered: 0` | The name is an admin, but no waiting device shows that code. It was mistyped or has expired, or the device is already registered. Read the code on the screen now, change it in the file and run the command again |
+| `devices registered: 0` after you typed a code | The name is an admin, but no waiting device shows that code. It was mistyped or has expired, or the device is already registered. Read the code on the screen now, change it in the file and run the command again |
+| `devices registered: 0` after you typed `''` as the code | Expected: you ran the script only to [promote or enable a name](#promotion-and-lockout), so no device was to be registered. Done |
 | An error message | The script stopped and changed nothing |
 
 Running the script again is safe: it never adds a name twice and never moves a registered device. Delete `~/calendar/admin.sql` when you are done, or keep it for next time.
@@ -126,6 +127,6 @@ sqlite3 -bail -cmd ".timeout 5000" server/data/calendar.db ".read .scratch/admin
 
 ## Checked and unchecked
 
-Checked by `server/src/addingAnAdmin.test.ts`, which reads the script from this page and runs it against the database schema: it registers a waiting device as an admin, changes no device when run again, enables and promotes an existing name, and leaves an expired code waiting.
+Checked by `server/src/addingAnAdmin.test.ts`, which reads the script from this page and runs it against the database schema: it registers a waiting device as an admin, changes no device when run again, enables and promotes an existing name, drops spaces around a typed name and label, and leaves an expired code waiting.
 
 Unchecked: none of the commands on this page have been run on a Raspberry Pi or on a development machine. The [start-up check](design.md#start-up-check) runs the script with `sudo sqlite3`, and it has not run since it began to do so.
