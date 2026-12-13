@@ -68,10 +68,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [ask]);
 
   useEffect(() => {
-    const stop = onDeviceRefused(() => void ask());
+    // A refusal is news of a change: the request on its way may have been answered before it.
+    // This cannot loop, as the state request is never refused.
+    const stop = onDeviceRefused(askAfterChange);
     void ask();
     return stop;
-  }, [ask]);
+  }, [ask, askAfterChange]);
 
   const isWaiting = gate.status === "pending" || gate.status === "blocked";
   useEffect(() => {

@@ -14,11 +14,11 @@ A registered device reads its name, admin right and the list of names through `u
 
 The provider starts no second state request while one is waiting. Two requests from a browser that has no cookie yet would make two waiting devices, and the screen could show the code of the one the browser then forgets. React's strict mode runs effects twice in development, so this happens without the guard. It also means an older answer can never overtake a newer one.
 
-A caller of `refresh` from `useSession` has changed something, so when a request is already waiting, the provider sends one more after it. The waiting one may answer with the state from before the change.
+A caller of `refresh` from `useSession` has changed something, so when a request is already waiting, the provider sends one more after it. The waiting one may answer with the state from before the change. A refused request is treated the same way, because it too is news of a change.
 
 ### When it asks
 
-A waiting or blocked device asks every 5 seconds, which is 12 requests a minute against a limit of 120. A registered device does not poll. Instead the API client in `web/src/api/client.ts` reports every answer that says the device is unregistered or blocked, or has lost the admin right, and the provider asks again. Refusals that arrive together lead to one request. So an open calendar notices a disabled or removed device on its next request, with no traffic while nothing changes.
+A waiting or blocked device asks every 5 seconds, which is 12 requests a minute against a limit of 120. A registered device does not poll. Instead the API client in `web/src/api/client.ts` reports every answer that says the device is unregistered or blocked, or has lost the admin right, and the provider asks again. Any number of refusals that arrive while a state request is waiting lead to one more request after it, so a burst costs at most two. The state request itself is never refused, so this cannot loop. So an open calendar notices a disabled or removed device on its next request, with no traffic while nothing changes.
 
 A state request that fails leaves the screen or the calendar as it is. Only before the first answer does the page say that it cannot reach the server, or that there were too many requests, and it then waits for the person to press Retry.
 

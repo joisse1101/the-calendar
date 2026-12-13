@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { listEvents } from "../api/client";
+import { getAdminOverview, listEvents } from "../api/client";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "../editing/CalendarApp";
 import { useSession } from "./SessionContext";
@@ -163,7 +163,7 @@ describe("asking for the state", () => {
     expect(server.requestCount()).toBe(4);
   });
 
-  test("combines refusals that arrive together into one request", async () => {
+  test("refusals that arrive together lead to one request and one more after it", async () => {
     await renderGate();
     server.setDisabled("alice", true);
 
@@ -172,8 +172,34 @@ describe("asking for the state", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(sessionRequests()).toBe(2);
+    // The load, one for the first refusal and one for the two that came while it was waiting.
+    expect(sessionRequests()).toBe(3);
     expect(heading(BLOCKED)).toBeInTheDocument();
+  });
+
+  test("refusals arriving while a request is waiting ask once more after it", async () => {
+    function Refresher() {
+      const { refresh } = useSession();
+      return <button onClick={refresh}>Refresh</button>;
+    }
+    render(
+      <SessionProvider>
+        <Refresher />
+      </SessionProvider>,
+    );
+    await wait();
+    const release = server.stallNext();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    server.setAdmin("alice", false);
+
+    await act(async () => {
+      await Promise.allSettled([getAdminOverview(), getAdminOverview(), getAdminOverview()]);
+    });
+    release();
+    await wait();
+
+    // The load, the request that was waiting and one more for the three refusals.
+    expect(sessionRequests()).toBe(3);
   });
 
   test("a refresh asked for while a request is waiting asks once more after it", async () => {
