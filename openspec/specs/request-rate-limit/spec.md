@@ -1,7 +1,7 @@
 # request-rate-limit Specification
 
 ## Purpose
-Limits how many requests one client address can make, so that open write access cannot be used to flood the calendar.
+Limits how many requests one client address can make, so that one client cannot flood the calendar.
 
 ## Requirements
 

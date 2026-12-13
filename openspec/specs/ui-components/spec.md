@@ -76,11 +76,11 @@ The system SHALL provide a ConfirmDialog that is a modal dialog with an accessib
 - **THEN** the confirm action runs once and the dialog closes
 
 ### Requirement: Page shell
-The system SHALL provide a page shell whose header holds the wordmark, previous, next, the period title, Today, the view selector, the "Editing as" control, the dark mode toggle and "Add event" on tablet and desktop, with a content area and a legend of event categories.
+The system SHALL provide a page shell whose header holds the wordmark, previous, next, the period title, Today, the view selector, the dark mode toggle, the Admin link for admins, the device's name and "Add event" on tablet and desktop, with a content area and a legend of event categories.
 
 #### Scenario: Placeholder present
-- **WHEN** the shell is rendered
-- **THEN** the header shows a working, focusable "Editing as" control
+- **WHEN** the shell is rendered for a device named "alice"
+- **THEN** it shows "This device" and "alice", and nothing there can be activated
 
 #### Scenario: Header on desktop
 - **WHEN** the shell is shown at 1440 px
@@ -88,7 +88,7 @@ The system SHALL provide a page shell whose header holds the wordmark, previous,
 
 #### Scenario: Header on phone
 - **WHEN** the shell is shown at 390 px
-- **THEN** the header holds the title, previous, next and Today, and "Editing as" is a strip below it
+- **THEN** the header holds the title, previous, next and Today, and a strip below it reads "This device: <name>" with the Admin link for admins
 
 ### Requirement: Legend visible on every screen size
 The legend SHALL be visible on a desktop-width screen and on a phone-width screen, and each entry SHALL show its category name as text next to its colour.

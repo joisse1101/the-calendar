@@ -59,9 +59,20 @@ The system SHALL write the event change and its change-log row in one database t
 - **WHEN** the change-log row cannot be written during an event add
 - **THEN** the event is not stored either
 
-### Requirement: Editor name is a label
-The system SHALL store the editor name only as a label on change-log rows and SHALL NOT use it to allow or refuse any change.
+### Requirement: Upgrade keeps existing data
+The system SHALL keep every stored event and change-log entry when it upgrades a database made before devices existed.
 
-#### Scenario: Any name is accepted
-- **WHEN** a change is made with any editor name, or with the name left empty
-- **THEN** the change is allowed and the log row holds the name as given, or the default name "Someone"
+#### Scenario: Upgrade
+- **WHEN** a database with events and log entries is opened by the new version
+- **THEN** all of them are unchanged, with the editor names they had
+
+### Requirement: Editor name comes from the device
+The system SHALL store on each change-log row the name of the device that made the change, as text, and SHALL keep that text when the name or the device is later disabled or removed.
+
+#### Scenario: Name of the device
+- **WHEN** a device named "alice" adds an event
+- **THEN** the log row holds "alice"
+
+#### Scenario: Device removed afterwards
+- **WHEN** that device is removed
+- **THEN** the row still holds "alice"
