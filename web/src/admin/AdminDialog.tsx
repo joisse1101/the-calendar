@@ -69,7 +69,7 @@ export function AdminDialog(props: AdminDialogProps) {
       title={props.title}
       onClose={props.onClose}
       hasCloseButton={false}
-      className={props.hasIntro ? `event-form__sheet ${INTRO_CLASS}` : "event-form__sheet"}
+      className={props.hasIntro ? `event-form__sheet admin-dialog ${INTRO_CLASS}` : "event-form__sheet admin-dialog"}
     >
       {props.children}
     </Sheet>

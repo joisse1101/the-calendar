@@ -106,6 +106,7 @@
 
   /* Size and shape */
   --tap: 2.75rem; /* minimum touch target */
+  --sheet-gap: 0.875rem; /* between the parts of an admin sheet on a phone */
   --gutter: 1rem;
   --page-gutter-x: clamp(1rem, 3vw, 2rem);
   --header-h: 3.5rem;

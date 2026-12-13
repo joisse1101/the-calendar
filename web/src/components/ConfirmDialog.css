@@ -53,6 +53,7 @@
 }
 
 .confirm-dialog__button {
+  min-height: var(--tap);
   font-family: var(--font-family-body);
   font-size: var(--font-size-md);
   color: var(--text-main);

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project goal
 
-A simple shared calendar where everybody on it can read and write. There is no sign-in, but only a browser that an admin has registered to a name can reach it (GitHub issue 4). Every registered device can view and change every event, and admins also manage names and devices.
+A simple shared calendar where everybody on it can read and write. Only a browser that an admin has registered to a name can reach it, and nobody types a password (GitHub issue 4). Every registered device can view and change every event, and admins also manage names and devices.
 
 ## Current state
 

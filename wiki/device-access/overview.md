@@ -1,6 +1,6 @@
 # Device access
 
-The calendar opens only on a browser that an admin has registered. There is no sign-in: a browser is known by a cookie the server sets, and each registered device carries one name. This page says what a new, registered or blocked device shows, and how an admin manages names and devices. The code sits in `web/src/session/`, `web/src/admin/` and in the server.
+The calendar opens only on a browser that an admin has registered. Nobody types a password: a browser is known by a cookie the server sets, and each registered device carries one name. This page says what a new, registered or blocked device shows, and how an admin manages names and devices. The code sits in `web/src/session/`, `web/src/admin/` and in the server.
 
 | I want to | Do this |
 | --- | --- |

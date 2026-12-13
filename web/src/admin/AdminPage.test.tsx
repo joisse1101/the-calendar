@@ -127,7 +127,7 @@ describe("names and devices", () => {
     expect(row("bob")).toHaveTextContent("1 device");
     expect(row("carol")).toHaveTextContent("No devices");
     expect(devicesOf("bob")).toHaveTextContent("Kitchen tabletLast seen: Never");
-    expect(devicesOf("alice")).toHaveTextContent("This browserLast seen: Now");
+    expect(devicesOf("alice")).toHaveTextContent("This browserLast seen: Just now");
     expect(screen.getByRole("button", { name: "Remove Kitchen tablet" })).toBeInTheDocument();
   });
 

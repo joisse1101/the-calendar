@@ -25,7 +25,7 @@ describe("formatChangeTime", () => {
 describe("formatLastSeen", () => {
   test.each([
     ["never", null, "Never"],
-    ["under a minute", at(12, 16, 59, 30), "Now"],
+    ["under a minute", at(12, 16, 59, 30), "Just now"],
     ["under an hour", at(12, 16, 50), "10 min ago"],
     ["earlier today", at(12, 15, 0), "2 h ago"],
     ["yesterday", at(11, 16, 42), "Yesterday"],

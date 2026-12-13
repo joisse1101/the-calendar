@@ -113,6 +113,11 @@
   margin-bottom: var(--space-1);
 }
 
+.sheet__panel.admin-dialog,
+.sheet__panel.admin-dialog .event-form__form {
+  gap: var(--sheet-gap);
+}
+
 .sheet__panel.admin-dialog--intro {
   gap: var(--space-1);
 }

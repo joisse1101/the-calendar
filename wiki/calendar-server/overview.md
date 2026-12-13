@@ -1,6 +1,6 @@
 # Calendar server
 
-The calendar server stores events in one SQLite file and offers them to the web screens as a JSON API. It can also serve the built web page itself. There is no sign-in: only a browser that an admin has registered can read or change events, and each registered device can change every event. This page says what the server does and how to run and test it.
+The calendar server stores events in one SQLite file and offers them to the web screens as a JSON API. It can also serve the built web page itself. Only a browser that an admin has registered can read or change events, and each registered device can change every event. This page says what the server does and how to run and test it.
 
 | I want to | Do this |
 | --- | --- |

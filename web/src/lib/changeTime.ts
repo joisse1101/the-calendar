@@ -15,12 +15,12 @@ function clockTime(date: Date): string {
   return [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
-/** When a device was last seen, at `now`: "Now", "5 min ago", "2 h ago", "Yesterday", "3 days ago" or "4 Dec". */
+/** When a device was last seen, at `now`: "Just now", "5 min ago", "2 h ago", "Yesterday", "3 days ago" or "4 Dec". */
 export function formatLastSeen(iso: string | null, now: Date = new Date()): string {
   if (iso === null) return "Never";
   const at = new Date(iso);
   const age = now.getTime() - at.getTime();
-  if (age < MINUTE_MS) return "Now";
+  if (age < MINUTE_MS) return "Just now";
   if (age < HOUR_MS) return `${Math.floor(age / MINUTE_MS)} min ago`;
   const daysAgo = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
   if (daysAgo === 0) return `${Math.floor(age / HOUR_MS)} h ago`;

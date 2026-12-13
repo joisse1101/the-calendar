@@ -20,7 +20,7 @@ In the commands below, replace `<owner>`, `<repo>`, `<pi-home-address>` (the Pi'
 
 ## The four names
 
-The calendar has no sign-in, but it opens only on a device that an admin has registered (see [Device access](../device-access/overview.md)). Anyone else who reaches one of its names sees only a code screen. OMV keeps its own sign-in.
+The calendar opens only on a device that an admin has registered (see [Device access](../device-access/overview.md)). Anyone else who reaches one of its names sees only a code screen. OMV keeps its own sign-in.
 
 | Address | Opens | Works on |
 | --- | --- | --- |

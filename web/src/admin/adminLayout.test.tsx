@@ -171,6 +171,7 @@ describe("stylesheet", () => {
   test("sets a dialog's intro close under its title", () => {
     expect(css).toMatch(/\.admin-dialog--intro > \.event-form__title\s*\{[^}]*margin-bottom:\s*var\(--space-1\);/);
     expect(css).toMatch(/\.sheet__panel\.admin-dialog--intro\s*\{[^}]*gap:\s*var\(--space-1\);/);
+    expect(css).toMatch(/\.sheet__panel\.admin-dialog \.event-form__form\s*\{[^}]*gap:\s*var\(--sheet-gap\);/);
   });
 
   test("centres one narrow column below 1024 px", () => {
