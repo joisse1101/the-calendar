@@ -1,4 +1,10 @@
-import { errorBodySchema } from "@calendar/shared";
+import {
+  adminDeviceSchema,
+  adminNameSchema,
+  adminOverviewSchema,
+  deviceSessionSchema,
+  errorBodySchema,
+} from "@calendar/shared";
 import { serve, type ServerType } from "@hono/node-server";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
@@ -8,13 +14,18 @@ import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
 import { openDatabase } from "./db.js";
+import { asDevice, registerTestDevice } from "./testing/testDevice.js";
 
 const clock = (): string => "2026-05-01T08:00:00.000Z";
 
+/** `app` sends every request as a registered device under "alice". */
 function setup() {
   const db = openDatabase(":memory:");
-  return { db, app: createApp(db, { clock }) };
+  const app = asDevice(createApp(db, { clock }), registerTestDevice(db));
+  return { db, app };
 }
+
+type TestApp = ReturnType<typeof setup>["app"];
 
 function eventBody(overrides: Record<string, unknown> = {}) {
   return {
@@ -22,12 +33,11 @@ function eventBody(overrides: Record<string, unknown> = {}) {
     category: "social",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
-    editor: "alice",
     ...overrides,
   };
 }
 
-function send(app: ReturnType<typeof createApp>, method: string, path: string, body?: unknown) {
+function send(app: TestApp, method: string, path: string, body?: unknown) {
   return app.request(path, {
     method,
     headers: { "content-type": "application/json" },
@@ -35,7 +45,7 @@ function send(app: ReturnType<typeof createApp>, method: string, path: string, b
   });
 }
 
-async function create(app: ReturnType<typeof createApp>, overrides: Record<string, unknown> = {}) {
+async function create(app: TestApp, overrides: Record<string, unknown> = {}) {
   const res = await send(app, "POST", "/api/events", eventBody(overrides));
   return (await res.json()) as { id: number; version: number; title: string };
 }
@@ -123,10 +133,16 @@ describe("POST /api/events", () => {
 
   it("returns 400 for malformed JSON", async () => {
     const { app } = setup();
-    const res = await app.request("/api/events", { method: "POST", body: "{not json" });
+    const res = await app.request("/api/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{not json",
+    });
+    const body = errorBodySchema.parse(await res.json());
 
     expect(res.status).toBe(400);
-    expect(errorBodySchema.parse(await res.json()).error.code).toBe("bad_request");
+    expect(body.error.code).toBe("bad_request");
+    expect(body.error.message).toContain("valid JSON");
   });
 });
 
@@ -172,7 +188,7 @@ describe("DELETE /api/events/:id", () => {
   it("returns 204, removes the event and logs a removed row", async () => {
     const { app } = setup();
     const created = await create(app);
-    const res = await send(app, "DELETE", `/api/events/${created.id}`, { version: 1, editor: "bob" });
+    const res = await send(app, "DELETE", `/api/events/${created.id}`, { version: 1 });
     const after = await app.request(`/api/events/${created.id}`);
     const log = (await (await app.request("/api/change-log")).json()) as {
       entries: { action: string }[];
@@ -186,7 +202,7 @@ describe("DELETE /api/events/:id", () => {
   it("returns 409 on a stale delete and keeps the event", async () => {
     const { app } = setup();
     const created = await create(app);
-    const res = await send(app, "DELETE", `/api/events/${created.id}`, { version: 5, editor: "bob" });
+    const res = await send(app, "DELETE", `/api/events/${created.id}`, { version: 5 });
     const after = await app.request(`/api/events/${created.id}`);
 
     expect(res.status).toBe(409);
@@ -199,7 +215,7 @@ describe("GET /api/change-log", () => {
     const { app } = setup();
     const created = await create(app, { title: "One" });
     await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Two", version: 1 }));
-    await send(app, "DELETE", `/api/events/${created.id}`, { version: 2, editor: "bob" });
+    await send(app, "DELETE", `/api/events/${created.id}`, { version: 2 });
     const body = (await (await app.request("/api/change-log")).json()) as {
       entries: { action: string }[];
     };
@@ -270,86 +286,403 @@ function logRows(db: ReturnType<typeof openDatabase>) {
 }
 
 describe("editor name in the change log", () => {
-  it("stores the name in change_log.editor on a write (1.1)", async () => {
-    const { db, app } = setup();
-    await create(app, { editor: "alice" });
-    expect(logRows(db)).toEqual([{ editor: "alice", action: "added", title: "Team lunch" }]);
+  /** One database seen by a device named "alice" and one named "bob". */
+  function setupTwoDevices() {
+    const db = openDatabase(":memory:");
+    const app = createApp(db, { clock });
+    const bobDevice = registerTestDevice(db, { name: "bob" });
+    return {
+      db,
+      alice: asDevice(app, registerTestDevice(db, { name: "alice" })),
+      bob: asDevice(app, bobDevice),
+      bobDevice,
+    };
+  }
+
+  it("takes the name from the device and ignores an editor in the body", async () => {
+    const { db, bob } = setupTwoDevices();
+
+    const res = await send(bob, "POST", "/api/events", eventBody({ editor: "alice" }));
+
+    expect(res.status).toBe(201);
+    expect(logRows(db)).toEqual([{ editor: "bob", action: "added", title: "Team lunch" }]);
   });
 
-  it("validates the name: valid, padded, missing, empty and too long (1.2)", async () => {
-    const { db, app } = setup();
-    expect((await send(app, "POST", "/api/events", eventBody({ editor: "carol" }))).status).toBe(201);
-    expect((await send(app, "POST", "/api/events", eventBody({ editor: "  bob  " }))).status).toBe(201);
-    expect((await send(app, "POST", "/api/events", eventBody({ editor: undefined }))).status).toBe(201);
-    expect(logRows(db).map((r) => r.editor)).toEqual(["carol", "bob", "Someone"]);
+  it("ignores an editor that used to be refused", async () => {
+    const { db, alice } = setupTwoDevices();
 
-    for (const editor of ["", "   ", "x".repeat(61)]) {
-      const res = await send(app, "POST", "/api/events", eventBody({ editor }));
-      expect(res.status).toBe(400);
-      const body = (await res.json()) as { error: { message: string } };
-      expect(body.error.message).toContain("editor");
+    for (const editor of ["", "x".repeat(61), 7]) {
+      expect((await send(alice, "POST", "/api/events", eventBody({ editor }))).status).toBe(201);
     }
-    const ok = await send(app, "POST", "/api/events", eventBody({ editor: "x".repeat(60) }));
-    expect(ok.status).toBe(201);
-    expect(logRows(db)).toHaveLength(4);
-    expect((await app.request("/api/events?from=2026-05-01T00:00:00.000Z&to=2026-05-31T00:00:00.000Z")).status).toBe(200);
+
+    expect(logRows(db).map((row) => row.editor)).toEqual(["alice", "alice", "alice"]);
   });
 
-  it("rejects a bad name on edit and delete and changes nothing (1.2)", async () => {
-    const { db, app } = setup();
-    const created = await create(app);
-    const bad = "x".repeat(61);
-    const put = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "New", version: 1, editor: bad }));
-    const del = await send(app, "DELETE", `/api/events/${created.id}`, { version: 1, editor: "" });
-    expect([put.status, del.status]).toEqual([400, 400]);
-    expect(logRows(db)).toHaveLength(1);
-    expect(((await (await app.request(`/api/events/${created.id}`)).json()) as { title: string }).title).toBe("Team lunch");
-  });
-
-  it("adds one entry per write with editor, action and title, and none for a failed write (1.3)", async () => {
-    const { db, app } = setup();
-    const created = await create(app, { editor: "alice" });
-    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Team dinner", version: 1, editor: "bob" }));
-    await send(app, "DELETE", `/api/events/${created.id}`, { version: 2, editor: "carol" });
+  it("adds one entry per write under the writing device, and none for a failed write", async () => {
+    const { db, alice, bob } = setupTwoDevices();
+    const created = await create(alice);
+    await send(bob, "PUT", `/api/events/${created.id}`, eventBody({ title: "Team dinner", version: 1 }));
+    await send(alice, "DELETE", `/api/events/${created.id}`, { version: 2 });
     expect(logRows(db)).toEqual([
       { editor: "alice", action: "added", title: "Team lunch" },
       { editor: "bob", action: "edited", title: "Team dinner" },
-      { editor: "carol", action: "removed", title: "Team dinner" },
+      { editor: "alice", action: "removed", title: "Team dinner" },
     ]);
 
-    const other = await create(app, { editor: "alice" });
+    const other = await create(alice);
     const before = logRows(db).length;
-    const stale = await send(app, "PUT", `/api/events/${other.id}`, eventBody({ version: 9 }));
-    const missing = await send(app, "PUT", "/api/events/999", eventBody({ version: 1 }));
-    const staleDel = await send(app, "DELETE", `/api/events/${other.id}`, { version: 9, editor: "bob" });
-    expect([stale.status, missing.status, staleDel.status]).toEqual([409, 404, 409]);
+    const stale = await send(alice, "PUT", `/api/events/${other.id}`, eventBody({ version: 9 }));
+    const missing = await send(alice, "PUT", "/api/events/999", eventBody({ version: 1 }));
+    const staleDelete = await send(bob, "DELETE", `/api/events/${other.id}`, { version: 9 });
+    expect([stale.status, missing.status, staleDelete.status]).toEqual([409, 404, 409]);
     expect(logRows(db)).toHaveLength(before);
   });
 
-  it("returns editor, action, title and time, later write first (1.4)", async () => {
-    const { app } = setup();
-    const created = await create(app, { title: "One", editor: "alice" });
-    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Two", version: 1, editor: "bob" }));
-    const body = (await (await app.request("/api/change-log")).json()) as {
-      entries: Record<string, unknown>[];
-    };
-    expect(body.entries).toHaveLength(2);
-    expect(body.entries[0]).toMatchObject({
-      editor: "bob",
-      action: "edited",
-      eventTitle: "Two",
-      at: "2026-05-01T08:00:00.000Z",
+  it("keeps the name on the row after the device is removed", async () => {
+    const { db, bob, bobDevice } = setupTwoDevices();
+    await create(bob);
+
+    db.prepare("DELETE FROM devices WHERE id = ?").run(bobDevice.deviceId);
+
+    expect(logRows(db).map((row) => row.editor)).toEqual(["bob"]);
+  });
+});
+
+const EVENT_REQUESTS: [method: string, path: string, body?: unknown][] = [
+  ["GET", "/api/events?from=2026-05-01T00:00:00.000Z&to=2026-05-31T00:00:00.000Z"],
+  ["GET", "/api/events/1"],
+  ["POST", "/api/events", eventBody()],
+  ["PUT", "/api/events/1", eventBody({ title: "Changed", version: 1 })],
+  ["DELETE", "/api/events/1", { version: 1 }],
+  ["GET", "/api/change-log"],
+];
+
+describe("device check", () => {
+  /** A database holding one event, and the app without a cookie. */
+  async function setupWithEvent() {
+    const db = openDatabase(":memory:");
+    const app = createApp(db, { clock });
+    const device = registerTestDevice(db);
+    await create(asDevice(app, device), { title: "mock secret title" });
+    const stored = () => ({
+      events: db.prepare("SELECT * FROM events").all(),
+      log: db.prepare("SELECT * FROM change_log").all(),
     });
-    expect(body.entries[1]).toMatchObject({ editor: "alice", action: "added", eventTitle: "One" });
+    return { db, app, device, stored };
+  }
+
+  async function expectRefusal(res: Response, status: number, code: string): Promise<void> {
+    const text = await res.text();
+    expect(res.status).toBe(status);
+    expect(errorBodySchema.parse(JSON.parse(text)).error.code).toBe(code);
+    expect(Object.keys(JSON.parse(text) as object)).toEqual(["error"]);
+    expect(text).not.toContain("mock secret title");
+    expect(res.headers.get("set-cookie")).toBeNull();
+  }
+
+  it.each(EVENT_REQUESTS)(
+    "answers 401 to %s %s without a registered device and changes nothing",
+    async (method, path, body) => {
+      const { db, app, stored } = await setupWithEvent();
+      const waiting = await app.request("/api/device/session", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+      });
+      const cookie = waiting.headers.get("set-cookie")?.split(";")[0] ?? "";
+      const before = stored();
+      const devices = db.prepare("SELECT count(*) AS n FROM devices").get();
+
+      const cookies: Record<string, string>[] = [
+        {},
+        { cookie },
+        { cookie: "calendar_device=mock-forged-token" },
+      ];
+      for (const headers of cookies) {
+        const res = await app.request(path, {
+          method,
+          headers: { "content-type": "application/json", ...headers },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        await expectRefusal(res, 401, "device_unregistered");
+      }
+
+      expect(stored()).toEqual(before);
+      expect(db.prepare("SELECT count(*) AS n FROM devices").get()).toEqual(devices);
+    },
+  );
+
+  it.each(EVENT_REQUESTS)(
+    "answers 403 to %s %s from a blocked device and changes nothing",
+    async (method, path, body) => {
+      const { db, app, device, stored } = await setupWithEvent();
+      db.exec("UPDATE names SET is_disabled = 1");
+      const before = stored();
+
+      const res = await send(asDevice(app, device), method, path, body);
+
+      await expectRefusal(res, 403, "device_blocked");
+      expect(stored()).toEqual(before);
+    },
+  );
+
+  it.each([
+    ["GET", "/api/device/session"],
+    ["POST", "/api/device/session/"],
+    ["POST", "/api/device/session/x"],
+    ["GET", "/api/foo"],
+    ["GET", "/api"],
+  ])("exempts only the session request, not %s %s", async (method, path) => {
+    const app = createApp(openDatabase(":memory:"), { clock });
+
+    const res = await app.request(path, { method, headers: { "content-type": "application/json" } });
+
+    await expectRefusal(res, 401, "device_unregistered");
   });
 
-  it("lets one name edit an event added by another name (1.4)", async () => {
+  it("runs the rate limit before the device check", async () => {
+    const app = createApp(openDatabase(":memory:"), {
+      middleware: async (c) => c.json({ error: { code: "rate_limited", message: "slow down" } }, 429),
+    });
+
+    expect((await app.request("/api/device/session", { method: "POST" })).status).toBe(429);
+  });
+});
+
+describe("JSON content type check", () => {
+  it.each([
+    ["POST", "/api/events"],
+    ["PUT", "/api/events/1"],
+    ["PATCH", "/api/events/1"],
+    ["DELETE", "/api/events/1"],
+    ["POST", "/api/device/session"],
+  ])("answers 400 to %s %s with another content type or none", async (method, path) => {
+    const { db, app } = setup();
+
+    const contentTypes: Record<string, string>[] = [
+      {},
+      { "content-type": "application/x-www-form-urlencoded" },
+      { "content-type": "text/plain; application/json" },
+    ];
+    for (const headers of contentTypes) {
+      const res = await app.request(path, { method, headers });
+
+      expect(res.status).toBe(400);
+      expect(errorBodySchema.parse(await res.json()).error.code).toBe("bad_request");
+    }
+    expect(db.prepare("SELECT count(*) AS n FROM devices").get()).toEqual({ n: 1 });
+  });
+
+  it("accepts JSON with parameters and capitals", async () => {
     const { app } = setup();
-    const created = await create(app, { editor: "alice" });
-    const res = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ title: "Changed", version: 1, editor: "carol" }));
+
+    const res = await app.request("/api/events", {
+      method: "POST",
+      headers: { "content-type": "Application/JSON ; charset=utf-8" },
+      body: JSON.stringify(eventBody()),
+    });
+
+    expect(res.status).toBe(201);
+  });
+});
+
+describe("POST /api/device/session", () => {
+  function setupSession() {
+    const db = openDatabase(":memory:");
+    const app = createApp(db, { clock });
+    const ask = (cookie?: string) =>
+      app.request("/api/device/session", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      });
+    return { db, ask };
+  }
+
+  const cookieOf = (res: Response): string => res.headers.get("set-cookie")?.split(";")[0] ?? "";
+
+  it("gives a new device a pending state and a cookie scripts cannot read", async () => {
+    const { ask } = setupSession();
+
+    const res = await ask();
+
     expect(res.status).toBe(200);
-    const del = await send(app, "DELETE", `/api/events/${created.id}`, { version: 2, editor: "bob" });
-    expect(del.status).toBe(204);
+    expect(deviceSessionSchema.parse(await res.json()).status).toBe("pending");
+    const [pair, ...attributes] = (res.headers.get("set-cookie") ?? "").split("; ");
+    expect(pair).toMatch(/^calendar_device=[A-Za-z0-9_-]{43}$/);
+    expect(attributes.sort()).toEqual(["HttpOnly", "Max-Age=34560000", "Path=/", "SameSite=Strict"]);
+  });
+
+  it("renews the same cookie on every state request", async () => {
+    const { ask } = setupSession();
+    const first = await ask();
+
+    const second = await ask(cookieOf(first));
+
+    expect(second.headers.get("set-cookie")).toBe(first.headers.get("set-cookie"));
+  });
+
+  it("replaces a token it does not recognise", async () => {
+    const { ask } = setupSession();
+
+    const res = await ask("calendar_device=mock-forged-token");
+
+    expect(cookieOf(res)).not.toContain("mock-forged-token");
+    expect(cookieOf(res)).toMatch(/^calendar_device=.{43}$/);
+  });
+
+  it("answers registered and blocked for a registered device", async () => {
+    const { db, ask } = setupSession();
+    const device = registerTestDevice(db, { name: "bob", isAdmin: true });
+
+    expect(await (await ask(device.cookie)).json()).toEqual({
+      status: "registered",
+      name: "bob",
+      isAdmin: true,
+      names: ["bob"],
+    });
+    db.exec("UPDATE names SET is_disabled = 1");
+    expect(await (await ask(device.cookie)).json()).toEqual({ status: "blocked" });
+  });
+});
+
+const ADMIN_REQUESTS: [method: string, path: string, body?: unknown][] = [
+  ["GET", "/api/admin"],
+  ["GET", "/api/admin/overview"],
+  ["POST", "/api/admin/names", { name: "carol", isAdmin: true }],
+  ["PATCH", "/api/admin/names/1", { isDisabled: true }],
+  ["POST", "/api/admin/devices", { code: "ABC234", label: "Phone", nameId: 1 }],
+  ["DELETE", "/api/admin/devices/1"],
+];
+
+describe("admin routes", () => {
+  /** An admin "alice" and a member "bob" on one app. */
+  function setupAdmin() {
+    const db = openDatabase(":memory:");
+    const app = createApp(db, { clock });
+    const alice = registerTestDevice(db, { name: "alice", isAdmin: true });
+    const bob = registerTestDevice(db, { name: "bob" });
+    const stored = () => ({
+      names: db.prepare("SELECT * FROM names").all(),
+      devices: db.prepare("SELECT id, name_id, label FROM devices").all(),
+      log: db.prepare("SELECT * FROM admin_log").all(),
+    });
+    async function waitingCode(): Promise<string> {
+      const res = await app.request("/api/device/session", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+      });
+      return ((await res.json()) as { code: string }).code;
+    }
+    return { stored, waitingCode, bob, admin: asDevice(app, alice), member: asDevice(app, bob) };
+  }
+
+  async function errorCodeOf(res: Response): Promise<string> {
+    return errorBodySchema.parse(await res.json()).error.code;
+  }
+
+  it.each(ADMIN_REQUESTS)("answers 403 to a member for %s %s", async (method, path, body) => {
+    const { member, stored } = setupAdmin();
+    const before = stored();
+
+    const res = await send(member, method, path, body);
+
+    expect(res.status).toBe(403);
+    expect(await errorCodeOf(res)).toBe("admin_required");
+    expect(stored()).toEqual(before);
+  });
+
+  it.each(ADMIN_REQUESTS)("answers 401 without a device to %s %s", async (method, path, body) => {
+    const app = createApp(openDatabase(":memory:"), { clock });
+
+    const res = await app.request(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+    expect(res.status).toBe(401);
+    expect(await errorCodeOf(res)).toBe("device_unregistered");
+  });
+
+  it("adds a name, registers a device to it, disables it and removes the device", async () => {
+    const { admin, waitingCode } = setupAdmin();
+    const code = await waitingCode();
+
+    const added = await send(admin, "POST", "/api/admin/names", { name: " carol " });
+    const carol = adminNameSchema.parse(await added.json());
+    const registered = await send(admin, "POST", "/api/admin/devices", {
+      code: `${code.slice(0, 3)}-${code.slice(3)}`.toLowerCase(),
+      label: "Kitchen tablet",
+      nameId: carol.id,
+    });
+    const device = adminDeviceSchema.parse(await registered.json());
+    const changed = await send(admin, "PATCH", `/api/admin/names/${carol.id}`, { isDisabled: true });
+    const overview = adminOverviewSchema.parse(
+      await (await admin.request("/api/admin/overview")).json(),
+    );
+    const removed = await send(admin, "DELETE", `/api/admin/devices/${device.id}`);
+
+    expect([added.status, registered.status, changed.status, removed.status]).toEqual([
+      201, 201, 200, 204,
+    ]);
+    expect(overview.names.map((entry) => entry.name)).toEqual(["alice", "bob", "carol"]);
+    expect(overview.names[2]).toMatchObject({
+      isDisabled: true,
+      devices: [{ label: "Kitchen tablet" }],
+    });
+    expect(overview.log.map((entry) => entry.action)).toEqual([
+      "name_disabled",
+      "device_registered",
+      "name_added",
+    ]);
+  });
+
+  it("answers an empty overview log before any admin action", async () => {
+    const { admin } = setupAdmin();
+
+    const overview = await (await admin.request("/api/admin/overview")).json();
+
+    expect(adminOverviewSchema.parse(overview).log).toEqual([]);
+  });
+
+  const device = { code: "000000", label: "Phone", nameId: 2 };
+
+  it.each<[string, string, string, unknown, number, string]>([
+    ["an empty name", "POST", "/api/admin/names", { name: "  " }, 400, "bad_request"],
+    ["a taken name", "POST", "/api/admin/names", { name: "Alice" }, 409, "name_taken"],
+    ["disabling the own name", "PATCH", "/api/admin/names/1", { isDisabled: true }, 403, "own_name"],
+    ["removing the own right", "PATCH", "/api/admin/names/1", { isAdmin: false }, 403, "own_name"],
+    ["both changes at once", "PATCH", "/api/admin/names/2", { isAdmin: true, isDisabled: true }, 400, "bad_request"],
+    ["neither change", "PATCH", "/api/admin/names/2", {}, 400, "bad_request"],
+    ["a missing name", "PATCH", "/api/admin/names/99", { isAdmin: true }, 404, "not_found"],
+    ["a wrong code", "POST", "/api/admin/devices", device, 400, "code_invalid"],
+    ["an empty label", "POST", "/api/admin/devices", { ...device, label: " " }, 400, "bad_request"],
+    ["no picked name", "POST", "/api/admin/devices", { code: "000000", label: "Phone" }, 400, "bad_request"],
+    ["a missing owner", "POST", "/api/admin/devices", { ...device, nameId: 99 }, 400, "bad_request"],
+    ["a missing device", "DELETE", "/api/admin/devices/99", undefined, 404, "not_found"],
+  ])("refuses %s and logs nothing", async (_case, method, path, body, status, code) => {
+    const { admin, stored } = setupAdmin();
+    const before = stored();
+
+    const res = await send(admin, method, path, body);
+
+    expect(res.status).toBe(status);
+    expect(await errorCodeOf(res)).toBe(code);
+    expect(stored()).toEqual(before);
+  });
+
+  it("answers 429 with Retry-After after 10 wrong codes", async () => {
+    const { admin, waitingCode, bob } = setupAdmin();
+    const register = (code: string) =>
+      send(admin, "POST", "/api/admin/devices", { code, label: "Phone", nameId: bob.nameId });
+    for (let i = 0; i < 10; i += 1) {
+      expect((await register("000000")).status).toBe(400);
+    }
+
+    const res = await register(await waitingCode());
+
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("600");
+    expect(await errorCodeOf(res)).toBe("code_attempts");
   });
 });
 
@@ -381,8 +714,13 @@ describe("serving the web page", () => {
     return createApp(openDatabase(":memory:"), { clock, webDir });
   }
 
+  function setupWithPageAsDevice() {
+    const db = openDatabase(":memory:");
+    return asDevice(createApp(db, { clock, webDir }), registerTestDevice(db));
+  }
+
   it("serves the page at / and answers the api from the same app", async () => {
-    const app = setupWithPage();
+    const app = setupWithPageAsDevice();
     const page = await app.request("/");
     const added = await send(app, "POST", "/api/events", eventBody({ title: "mock event" }));
 
@@ -427,7 +765,7 @@ describe("serving the web page", () => {
   });
 
   it.each(["/api", "/api/", "/api/nothing"])("answers %s with the JSON not_found error", async (path) => {
-    const res = await setupWithPage().request(path);
+    const res = await setupWithPageAsDevice().request(path);
 
     expect(res.status).toBe(404);
     expect(errorBodySchema.parse(await res.json()).error.code).toBe("not_found");

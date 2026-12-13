@@ -61,6 +61,22 @@
   transform: translateX(calc(var(--track-width) - var(--thumb-size) - var(--switch-inset)));
 }
 
+.switch:disabled {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.switch:disabled .switch__track {
+  background: var(--disabled-bg);
+  border-color: var(--input-border);
+  opacity: 0.6;
+}
+
+.switch:disabled .switch__thumb {
+  background: var(--disabled-text);
+  box-shadow: none;
+}
+
 .switch:focus-visible {
   outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: var(--space-1);

@@ -1,15 +1,28 @@
 import {
+  deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
   eventUpdateSchema,
+  nameInputSchema,
+  nameUpdateSchema,
   type ErrorBody,
   type ErrorCode,
 } from "@calendar/shared";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { getCookie, setCookie } from "hono/cookie";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 import type { Db } from "./db.js";
+import {
+  AdminRequiredError,
+  DeviceBlockedError,
+  DeviceUnregisteredError,
+  authenticateDevice,
+  readDeviceSession,
+  requireAdmin,
+  type RegisteredDevice,
+} from "./devices.js";
 import {
   NotFoundError,
   VersionConflictError,
@@ -21,6 +34,29 @@ import {
   updateEvent,
   type EventOptions,
 } from "./events.js";
+import {
+  CodeAttemptsError,
+  CodeInvalidError,
+  NameTakenError,
+  NameUnavailableError,
+  OwnNameError,
+  RecordNotFoundError,
+  addName,
+  createCodeAttempts,
+  readOverview,
+  registerDevice,
+  removeDevice,
+  updateName,
+} from "./names.js";
+
+export const DEVICE_COOKIE = "calendar_device";
+/** 400 days, the longest browsers keep a cookie. */
+const DEVICE_COOKIE_MAX_AGE_SECONDS = 34_560_000;
+/** The one request an unregistered or blocked device is served. */
+const SESSION_PATH = "/api/device/session";
+const WRITE_METHODS: readonly string[] = ["POST", "PUT", "PATCH", "DELETE"];
+
+type AppEnv = { Variables: { device: RegisteredDevice } };
 
 export interface AppOptions extends EventOptions {
   /** Runs before every /api route; the rate limiter mounts here. */
@@ -85,15 +121,69 @@ async function readJsonBody(c: Context): Promise<unknown> {
   }
 }
 
-function readEventId(c: Context): number {
+/** A cross-site form post cannot declare JSON, so this blocks it. */
+const requireJsonWrites: MiddlewareHandler = async (c, next) => {
+  const mediaType = c.req.header("content-type")?.split(";")[0].trim().toLowerCase();
+  if (WRITE_METHODS.includes(c.req.method) && mediaType !== "application/json") {
+    throw new BadRequestError("content-type: must be application/json");
+  }
+  await next();
+};
+
+/** Refuses every request from a device that is not registered, except asking for its state. */
+function requireDevice(db: Db, options: EventOptions): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const isSessionRequest = c.req.method === "POST" && c.req.path === SESSION_PATH;
+    if (!isSessionRequest) {
+      c.set("device", authenticateDevice(db, getCookie(c, DEVICE_COOKIE), options));
+    }
+    await next();
+  };
+}
+
+const requireAdminDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
+  requireAdmin(c.get("device"));
+  await next();
+};
+
+function readPathId(c: Context): number {
   return parseOrThrow(digitsSchema.pipe(z.number().int().min(1)), c.req.param("id")) as number;
+}
+
+function mountAdminRoutes(app: Hono<AppEnv>, db: Db, options: EventOptions): void {
+  const codeAttempts = createCodeAttempts();
+
+  app.use("/api/admin/*", requireAdminDevice);
+
+  app.get("/api/admin/overview", (c) => c.json(readOverview(db)));
+
+  app.post("/api/admin/names", async (c) => {
+    const input = parseOrThrow(nameInputSchema, await readJsonBody(c));
+    return c.json(addName(db, c.get("device").id, input, options), 201);
+  });
+
+  app.patch("/api/admin/names/:id", async (c) => {
+    const id = readPathId(c);
+    const update = parseOrThrow(nameUpdateSchema, await readJsonBody(c));
+    return c.json(updateName(db, c.get("device").id, id, update, options));
+  });
+
+  app.post("/api/admin/devices", async (c) => {
+    const input = parseOrThrow(deviceInputSchema, await readJsonBody(c));
+    return c.json(registerDevice(db, c.get("device").id, input, codeAttempts, options), 201);
+  });
+
+  app.delete("/api/admin/devices/:id", (c) => {
+    removeDevice(db, c.get("device").id, readPathId(c), options);
+    return c.body(null, 204);
+  });
 }
 
 /**
  * Serves the files of `webDir` to reads outside /api, and its index.html to any other such read
  * that is not under /assets, so the browser's own routes survive a reload.
  */
-function mountWebPage(app: Hono, webDir: string): void {
+function mountWebPage(app: Hono<AppEnv>, webDir: string): void {
   const serveFile = serveStatic({ root: webDir });
   const servePage = serveStatic({ root: webDir, path: "index.html" });
 
@@ -104,13 +194,27 @@ function mountWebPage(app: Hono, webDir: string): void {
   });
 }
 
-export function createApp(db: Db, options: AppOptions = {}): Hono {
-  const app = new Hono();
+export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
   const eventOptions: EventOptions = { clock: options.clock };
 
   if (options.middleware) {
     app.use("/api/*", options.middleware);
   }
+  app.use("/api/*", requireJsonWrites);
+  app.use("/api/*", requireDevice(db, eventOptions));
+
+  app.post(SESSION_PATH, (c) => {
+    const { token, session } = readDeviceSession(db, getCookie(c, DEVICE_COOKIE), eventOptions);
+    // No Secure flag: the Pi serves plain http.
+    setCookie(c, DEVICE_COOKIE, token, {
+      httpOnly: true,
+      sameSite: "Strict",
+      path: "/",
+      maxAge: DEVICE_COOKIE_MAX_AGE_SECONDS,
+    });
+    return c.json(session);
+  });
 
   app.get("/api/events", (c) => {
     const { from, to } = parseOrThrow(rangeQuerySchema, c.req.query());
@@ -118,7 +222,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
   });
 
   app.get("/api/events/:id", (c) => {
-    const id = readEventId(c);
+    const id = readPathId(c);
     const event = getEvent(db, id);
     if (!event) {
       throw new NotFoundError(id);
@@ -128,19 +232,19 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
 
   app.post("/api/events", async (c) => {
     const input = parseOrThrow(eventInputSchema, await readJsonBody(c));
-    return c.json(createEvent(db, input, eventOptions), 201);
+    return c.json(createEvent(db, input, c.get("device").name, eventOptions), 201);
   });
 
   app.put("/api/events/:id", async (c) => {
-    const id = readEventId(c);
+    const id = readPathId(c);
     const input = parseOrThrow(eventUpdateSchema, await readJsonBody(c));
-    return c.json(updateEvent(db, id, input, eventOptions));
+    return c.json(updateEvent(db, id, input, c.get("device").name, eventOptions));
   });
 
   app.delete("/api/events/:id", async (c) => {
-    const id = readEventId(c);
+    const id = readPathId(c);
     const input = parseOrThrow(eventDeleteSchema, await readJsonBody(c));
-    deleteEvent(db, id, input, eventOptions);
+    deleteEvent(db, id, input, c.get("device").name, eventOptions);
     return c.body(null, 204);
   });
 
@@ -148,6 +252,8 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     const query = parseOrThrow(changeLogQuerySchema, c.req.query());
     return c.json({ entries: listChangeLog(db, query) });
   });
+
+  mountAdminRoutes(app, db, eventOptions);
 
   // After the API routes, so they are matched first.
   if (options.webDir) {
@@ -159,6 +265,34 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
   app.onError((error, c) => {
     if (error instanceof BadRequestError) {
       return errorResponse(c, 400, "bad_request", error.message);
+    }
+    if (error instanceof DeviceUnregisteredError) {
+      return errorResponse(c, 401, "device_unregistered", error.message);
+    }
+    if (error instanceof DeviceBlockedError) {
+      return errorResponse(c, 403, "device_blocked", error.message);
+    }
+    if (error instanceof AdminRequiredError) {
+      return errorResponse(c, 403, "admin_required", error.message);
+    }
+    if (error instanceof OwnNameError) {
+      return errorResponse(c, 403, "own_name", error.message);
+    }
+    if (error instanceof NameTakenError) {
+      return errorResponse(c, 409, "name_taken", error.message);
+    }
+    if (error instanceof NameUnavailableError) {
+      return errorResponse(c, 400, "bad_request", error.message);
+    }
+    if (error instanceof CodeInvalidError) {
+      return errorResponse(c, 400, "code_invalid", error.message);
+    }
+    if (error instanceof CodeAttemptsError) {
+      c.header("Retry-After", String(error.retryAfterSeconds));
+      return errorResponse(c, 429, "code_attempts", error.message);
+    }
+    if (error instanceof RecordNotFoundError) {
+      return errorResponse(c, 404, "not_found", error.message);
     }
     if (error instanceof NotFoundError) {
       return errorResponse(c, 404, "not_found", error.message);

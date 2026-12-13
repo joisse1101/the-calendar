@@ -1,7 +1,7 @@
 # recent-changes Specification
 
 ## Purpose
-Shows visitors what changed in the calendar and who changed it, as a newest-first list built from the change log, so everyone can see recent activity without sign-in.
+Shows visitors what changed in the calendar and who changed it, as a newest-first list built from the change log, so everyone on a registered device can see recent activity.
 
 ## Requirements
 

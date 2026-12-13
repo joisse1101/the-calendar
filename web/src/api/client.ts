@@ -1,20 +1,52 @@
 import {
+  adminDeviceSchema,
+  adminNameSchema,
+  adminOverviewSchema,
   changeLogEntrySchema,
+  deviceSessionSchema,
   errorBodySchema,
   eventListBodySchema,
   eventSchema,
+  type AdminDevice,
+  type AdminName,
+  type AdminOverview,
   type CalendarEvent,
   type ChangeLogEntry,
+  type DeviceInput,
+  type DeviceSession,
+  type ErrorCode,
   type EventDelete,
   type EventInput,
   type EventUpdate,
+  type NameInput,
+  type NameUpdate,
 } from "@calendar/shared";
-import { getEditorName } from "../lib/editor";
-import { ApiError, NETWORK_FAILURE_STATUS } from "./errors";
+import { ApiError, NETWORK_FAILURE_STATUS, type ApiErrorCode } from "./errors";
 
 const EVENTS_PATH = "/api/events";
 const CHANGE_LOG_PATH = "/api/change-log";
+const SESSION_PATH = "/api/device/session";
+const ADMIN_PATH = "/api/admin";
 
+/** Errors that mean the server no longer sees this device as the page does. */
+const DEVICE_REFUSAL_CODES: readonly ApiErrorCode[] = [
+  "device_unregistered",
+  "device_blocked",
+  "admin_required",
+] satisfies ErrorCode[];
+
+const refusalListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` whenever a request is refused because this device is unregistered or blocked,
+ * or has lost the admin right. Returns a function that stops the calls.
+ */
+export function onDeviceRefused(listener: () => void): () => void {
+  refusalListeners.add(listener);
+  return () => {
+    refusalListeners.delete(listener);
+  };
+}
 
 export interface DateRange {
   /** ISO date-time, start of the range. */
@@ -23,9 +55,9 @@ export interface DateRange {
   to: string;
 }
 
-/** Fields a caller supplies; the client adds `editor`. */
-export type EventFields = Omit<EventInput, "editor">;
-export type EventUpdateFields = Omit<EventUpdate, "editor">;
+/** Fields a caller supplies; the server takes the editor name from the device. */
+export type EventFields = EventInput;
+export type EventUpdateFields = EventUpdate;
 
 async function readJson(response: Response): Promise<unknown> {
   try {
@@ -44,6 +76,12 @@ function readCurrent(body: unknown): CalendarEvent | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
+function readRetryAfter(response: Response): number | undefined {
+  const header = response.headers.get("Retry-After");
+  const seconds = header === null ? Number.NaN : Number(header);
+  return Number.isFinite(seconds) ? seconds : undefined;
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   const body = await readJson(response);
   const parsed = errorBodySchema.safeParse(body);
@@ -51,7 +89,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status, "unknown", `Request failed with status ${response.status}`);
   }
   const { code, message } = parsed.data.error;
-  return new ApiError(response.status, code, message, readCurrent(body));
+  return new ApiError(response.status, code, message, readCurrent(body), readRetryAfter(response));
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
@@ -63,16 +101,21 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
     throw new ApiError(NETWORK_FAILURE_STATUS, "network", message);
   }
   if (!response.ok) {
-    throw await toApiError(response);
+    const error = await toApiError(response);
+    if (DEVICE_REFUSAL_CODES.includes(error.code)) {
+      refusalListeners.forEach((listener) => listener());
+    }
+    throw error;
   }
   return response;
 }
 
-function jsonInit(method: string, body: unknown): RequestInit {
+/** Every write declares JSON, with or without a body; the server refuses it otherwise. */
+function jsonInit(method: string, body?: unknown): RequestInit {
   return {
     method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   };
 }
 
@@ -93,21 +136,21 @@ export async function getEvent(id: number): Promise<CalendarEvent> {
   return eventSchema.parse(await response.json());
 }
 
-/** POST /api/events. Sends the editor name from getEditorName(). */
+/** POST /api/events. */
 export async function createEvent(input: EventFields): Promise<CalendarEvent> {
-  const response = await request(EVENTS_PATH, jsonInit("POST", { ...input, editor: getEditorName() }));
+  const response = await request(EVENTS_PATH, jsonInit("POST", input));
   return eventSchema.parse(await response.json());
 }
 
 /** PUT /api/events/:id. `input.version` is the version the form was opened with. */
 export async function updateEvent(id: number, input: EventUpdateFields): Promise<CalendarEvent> {
-  const response = await request(eventPath(id), jsonInit("PUT", { ...input, editor: getEditorName() }));
+  const response = await request(eventPath(id), jsonInit("PUT", input));
   return eventSchema.parse(await response.json());
 }
 
 /** DELETE /api/events/:id with the version the caller last saw. */
 export async function deleteEvent(id: number, version: number): Promise<void> {
-  const body: EventDelete = { version, editor: getEditorName() };
+  const body: EventDelete = { version };
   await request(eventPath(id), jsonInit("DELETE", body));
 }
 
@@ -126,4 +169,42 @@ export async function listChangeLog(limit?: number, before?: number): Promise<Ch
     throw new ApiError(response.status, "unknown", "Unexpected change log response");
   }
   return changeLogEntrySchema.array().parse(body.entries);
+}
+
+/** POST /api/device/session: this device's state. The answer sets or renews its identity cookie. */
+export async function requestDeviceSession(): Promise<DeviceSession> {
+  const response = await request(SESSION_PATH, jsonInit("POST"));
+  return deviceSessionSchema.parse(await response.json());
+}
+
+/** GET /api/admin/overview: names with their devices, and the newest admin log entries. */
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const response = await request(`${ADMIN_PATH}/overview`);
+  return adminOverviewSchema.parse(await response.json());
+}
+
+/** POST /api/admin/names. Throws an ApiError with code `name_taken` for a name in use. */
+export async function addName(input: NameInput): Promise<AdminName> {
+  const response = await request(`${ADMIN_PATH}/names`, jsonInit("POST", input));
+  return adminNameSchema.parse(await response.json());
+}
+
+/** PATCH /api/admin/names/:id with exactly one of `isAdmin` and `isDisabled`. */
+export async function updateName(id: number, update: NameUpdate): Promise<AdminName> {
+  const response = await request(`${ADMIN_PATH}/names/${id}`, jsonInit("PATCH", update));
+  return adminNameSchema.parse(await response.json());
+}
+
+/**
+ * POST /api/admin/devices. Throws an ApiError with code `code_invalid`, or `code_attempts`
+ * with `retryAfter` once too many wrong codes were sent.
+ */
+export async function registerDevice(input: DeviceInput): Promise<AdminDevice> {
+  const response = await request(`${ADMIN_PATH}/devices`, jsonInit("POST", input));
+  return adminDeviceSchema.parse(await response.json());
+}
+
+/** DELETE /api/admin/devices/:id. */
+export async function removeDevice(id: number): Promise<void> {
+  await request(`${ADMIN_PATH}/devices/${id}`, jsonInit("DELETE"));
 }

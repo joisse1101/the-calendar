@@ -6,7 +6,7 @@ Defines how anyone creates and edits a calendar event through a form, including 
 ## Requirements
 
 ### Requirement: Create an event
-The system SHALL provide a form for a new event with the fields of the event schema, and SHALL send the editor name with the save.
+The system SHALL provide a form for a new event with the fields of the event schema, SHALL show the device's name as the name the change is saved under, and SHALL NOT send a name with the save.
 
 #### Scenario: Valid new event
 - **WHEN** the user fills the required fields and saves

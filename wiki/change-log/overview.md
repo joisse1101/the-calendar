@@ -1,20 +1,18 @@
 # Change log
 
-The calendar keeps a log of who added, edited or removed an event, and shows the newest entries beside the calendar. This page says how to set the name you edit under and how to see what changed. The code sits in `web/src/editing/` and `web/src/lib/editor.ts`.
+The calendar keeps a log of who added, edited or removed an event, and shows the newest entries beside the calendar. This page says which name a change is saved under and how to see what changed. The code sits in `web/src/editing/` and the server.
 
 | I want to | Do this |
 | --- | --- |
-| Set the name my changes appear under | Open "Editing as" in the page header and pick or type a name, see [Editing as](#editing-as) |
+| Know which name my changes appear under | Look for "This device" in the header, see [The name on your changes](#the-name-on-your-changes) |
 | See the latest changes | Look at the Recent changes panel, or the Changes tab on a phone, see [Recent changes](#recent-changes) |
 | See who last edited an event | Look at the badge on the event, see [Last edited by](#last-edited-by) |
-| Know whether the name protects anything | It does not, see [The name is only a label](#the-name-is-only-a-label) |
+| Know what the name controls | See [What the name controls](#what-the-name-controls) |
 | Understand how it is built | Read the [design](design.md) |
 
-## Editing as
+## The name on your changes
 
-The page header has an "Editing as" button that shows your name. Pressing it opens a menu (a bottom sheet on a phone) that lists four sample people, marks the current one and has an "Another name" field with a "Use this name" button. Picking or entering a name closes the menu, and the name is used for every add, edit and delete you make from then on. Escape or a click outside closes it without changing anything.
-
-A name must have between 1 and 60 characters once spaces at both ends are removed. The browser remembers the name on this device, so it is still there after a reload. If you never choose a name, changes appear under "Alice Doe", which the button already shows.
+Each device is registered to one name by an admin, and every add, edit and delete from it is saved under that name. The header shows it as "This device", and it cannot be changed there. See [device access](../device-access/overview.md).
 
 ## Recent changes
 
@@ -28,9 +26,11 @@ With no changes the list says "No changes yet. Add, edit or delete an event and 
 
 The month and week views mark each event with the badge of whoever last changed it, taken from the newest log entry for that event, and the Day view also says "Last changed by" with the first name. The event form does not show it; it shows "Saving as" with your own name.
 
-## The name is only a label
+## What the name controls
 
-Nobody signs in, so the name proves nothing. Anyone can type any name, including one that belongs to someone else, so an entry can be misleading. The name never decides who may change an event: a person named carol can edit an event that alice added, and the server allows it. Names are shown as plain text.
+The name comes from the registered device, so a visitor cannot type someone else's. Nobody signs in, so it says which device made a change and not who held it.
+
+The name decides whether the device reaches the calendar, because an admin can disable a name, and whether it has the admin page. It never decides which events may be changed: a device named carol can edit an event that alice added. Names are shown as plain text.
 
 ## Checked and unchecked
 

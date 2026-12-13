@@ -1,0 +1,244 @@
+.admin-page__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+/* Desktop: names on the left, the actions and the log beside them. */
+.admin-page__wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  align-items: start;
+  gap: var(--page-gap);
+  padding: var(--page-gap) var(--page-gutter-x) var(--space-6);
+}
+
+.admin-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.admin-page__rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+  min-width: 0;
+}
+
+/* Tablet and phone: the tabs over one centred column. */
+.admin-page__tabs {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.admin-page__column {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--admin-column-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.button.admin-actions__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-tight);
+}
+
+.admin-actions__button .icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.admin-page__done {
+  margin: 0;
+  font-weight: 600;
+  color: var(--change-added);
+  overflow-wrap: anywhere;
+}
+
+.admin-page__failure {
+  margin: 0;
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+}
+
+.admin-page__status {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.admin-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--panel-pad);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-panel__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+}
+
+.admin-panel__lede {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.event-form__form > .admin-panel__lede {
+  margin: 0;
+}
+
+/* A dialog's title and intro read as one group, under the title of the modal or of the phone's sheet. */
+.event-form.admin-dialog--intro > .event-form__title {
+  margin-bottom: var(--space-1);
+}
+
+.sheet__panel.admin-dialog,
+.sheet__panel.admin-dialog .event-form__form {
+  gap: var(--sheet-gap);
+}
+
+.sheet__panel.admin-dialog--intro {
+  gap: var(--space-1);
+}
+
+.admin-names,
+.admin-devices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-person {
+  padding: var(--space-3) 0;
+  border-top: thin solid var(--border-subtle);
+}
+
+.admin-person__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.admin-person__fill {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-person__meta {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.admin-person__controls {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-person__action {
+  display: flex;
+  justify-content: flex-end;
+  min-width: var(--row-action-width);
+}
+
+.admin-devices {
+  margin-left: var(--admin-indent);
+}
+
+.admin-devices__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--gap-tight) 0;
+}
+
+.button.admin-devices__remove {
+  color: var(--brand-text);
+  background: transparent;
+  border-color: transparent;
+}
+
+.admin-tag {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--gap-tight);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.admin-tag--off {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* The panel's intro already sets the log apart. */
+.admin-log .change-list__item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.admin-code-field {
+  font-family: var(--font-family-mono);
+  letter-spacing: var(--code-tracking);
+  text-transform: uppercase;
+}
+
+/* Names can be many, so the picker wraps at every width. */
+.admin-name-pick .view-selector__options {
+  flex-wrap: wrap;
+  gap: var(--gap-tight);
+}
+
+.admin-name-pick .view-selector__options .view-selector__option {
+  flex: 1 0 auto;
+  border-radius: var(--radius-md);
+}
+
+/* Phone: a name's switch and button take their own line, under the name. */
+@media (max-width: 639px) {
+  /* There is no tab bar here to keep the foot of the page clear of. */
+  .page-shell.admin-page {
+    padding-bottom: 0;
+  }
+
+  /* The tabs share the whole width. */
+  .admin-page__tabs > .view-selector {
+    flex: 1;
+  }
+
+  .admin-person__row > .admin-person__fill {
+    flex-basis: calc(100% - var(--admin-indent));
+  }
+
+  .admin-person__controls {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    padding-left: var(--admin-indent);
+  }
+}

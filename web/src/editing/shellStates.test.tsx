@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vi
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { setViewportWidth } from "../test/mockViewport";
 import { CalendarApp } from "./CalendarApp";
+import { TestSession } from "../test/session";
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -35,7 +36,7 @@ afterEach(() => {
 });
 
 function renderApp() {
-  render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />);
+  render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
 }
 
 const STANDUP = { title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) };
@@ -44,6 +45,21 @@ const WIDTHS = [1280, 768, 390];
 const EMPTY_DAY = "Nothing planned for this day.";
 const DAY = "Monday, March 4, 2030";
 const OFFLINE = "Can't reach the server. What you see may be out of date.";
+
+/**
+ * Runs the effects still pending after a findBy*. The page passes a successful read on to the
+ * connection in one, which would otherwise run after an event fired here and undo it.
+ */
+async function flushEffects() {
+  await act(async () => {});
+}
+
+async function goOffline() {
+  await flushEffects();
+  act(() => {
+    window.dispatchEvent(new Event("offline"));
+  });
+}
 
 /** The add control in the header; phones have it in the day list's footer instead. */
 function headerAdd() {
@@ -114,6 +130,7 @@ describe("offline reads", () => {
     renderApp();
     expect(await screen.findByText("Standup")).toBeInTheDocument();
 
+    await flushEffects();
     server.failNext("network");
     act(() => {
       window.dispatchEvent(new Event("online")); // the browser says it is back; the read then fails
@@ -134,9 +151,7 @@ describe("offline reads", () => {
     useServer([STANDUP]);
     renderApp();
     expect(await screen.findByText("Standup")).toBeInTheDocument();
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
+    await goOffline();
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
     const before = server.requestCount();
     act(() => {
@@ -172,7 +187,7 @@ describe("offline with nothing read", () => {
   test.each(WIDTHS)("at %i px a failed first read keeps the grid and the add control and calls nothing empty", async (width) => {
     setViewportWidth(width);
     vi.stubGlobal("fetch", NO_ANSWER);
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
     expect(screen.getByRole("grid", { name: "March 2030" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: width < 640 ? /^Add event on/ : "Add event" })).toBeEnabled();
@@ -182,12 +197,10 @@ describe("offline with nothing read", () => {
   test.each(WIDTHS)("at %i px moving to another month offline keeps the grid and the add control", async (width) => {
     setViewportWidth(width);
     useServer([STANDUP]);
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
     await screen.findByRole("grid", { name: "March 2030" });
     vi.stubGlobal("fetch", NO_ANSWER);
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
+    await goOffline();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
     expect(screen.getByRole("grid", { name: "April 2030" })).toBeInTheDocument();
@@ -197,7 +210,7 @@ describe("offline with nothing read", () => {
 
   test.each(["week", "day"] as const)("the %s view calls a range never read neither empty nor counted", async (view) => {
     vi.stubGlobal("fetch", NO_ANSWER);
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />, { wrapper: TestSession });
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
     expect(headerAdd()).toBeEnabled();
     expect(screen.queryByText(/Nothing planned|\d+ events?$/)).toBeNull();
@@ -205,18 +218,12 @@ describe("offline with nothing read", () => {
 });
 
 describe("writes stay usable offline", () => {
-  function goOffline() {
-    act(() => {
-      window.dispatchEvent(new Event("offline"));
-    });
-  }
-
   test.each(WIDTHS)("at %i px going offline leaves the add controls usable", async (width) => {
     setViewportWidth(width);
     useServer([STANDUP]);
     renderApp();
     expect(await screen.findByText("Standup")).toBeInTheDocument();
-    goOffline();
+    await goOffline();
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
     for (const add of screen.getAllByRole("button", { name: /^Add event/ })) expect(add).toBeEnabled();
   });
@@ -226,7 +233,7 @@ describe("writes stay usable offline", () => {
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
     const form = screen.getByRole("dialog", { name: "Edit event" });
-    goOffline();
+    await goOffline();
     const title = within(form).getByRole("textbox", { name: "Title" });
     await userEvent.clear(title);
     await userEvent.type(title, "My draft");
@@ -242,7 +249,7 @@ describe("writes stay usable offline", () => {
     useServer([STANDUP]);
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
-    goOffline();
+    await goOffline();
     await userEvent.click(within(screen.getByRole("dialog", { name: "Edit event" })).getByRole("button", { name: "Delete event" }));
     const confirm = screen.getByRole("dialog", { name: "Delete this event?" });
     server.failNext("network");
@@ -320,10 +327,10 @@ describe.each([
   }
 
   async function otherPersonSaves(title: string, version: number) {
-    await server.fetch("/api/events/1", {
+    await server.fetchAs("bob")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, category: "task", start: STANDUP.start, end: STANDUP.end, allDay: false, version, editor: "bob" }),
+      body: JSON.stringify({ title, category: "task", start: STANDUP.start, end: STANDUP.end, allDay: false, version }),
     });
   }
 
@@ -375,10 +382,10 @@ describe.each([
 
   test("a deleted event says so, offers no reload, keeps the text and can be closed", async () => {
     const form = await openStandup();
-    await server.fetch("/api/events/1", {
+    await server.fetchAs("bob")("/api/events/1", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version: 1, editor: "bob" }),
+      body: JSON.stringify({ version: 1 }),
     });
     await typeTitleAndSave(form, "My draft");
 
@@ -399,10 +406,10 @@ describe.each([
     await otherPersonSaves("Changed by bob", 1);
     await typeTitleAndSave(form, "My draft");
     const reload = await within(form).findByRole("button", { name: "Reload their version" });
-    await server.fetch("/api/events/1", {
+    await server.fetchAs("bob")("/api/events/1", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version: 2, editor: "bob" }),
+      body: JSON.stringify({ version: 2 }),
     });
     await userEvent.click(reload);
     expect(await within(form).findByRole("alert")).toHaveTextContent("deleted");

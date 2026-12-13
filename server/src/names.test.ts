@@ -1,0 +1,347 @@
+import { describe, expect, it } from "vitest";
+import { openDatabase, type Db } from "./db.js";
+import {
+  AdminRequiredError,
+  DeviceBlockedError,
+  DeviceUnregisteredError,
+  authenticateDevice,
+  readDeviceSession,
+} from "./devices.js";
+import {
+  CodeAttemptsError,
+  CodeInvalidError,
+  NameTakenError,
+  NameUnavailableError,
+  OwnNameError,
+  RecordNotFoundError,
+  addName,
+  createCodeAttempts,
+  readOverview,
+  registerDevice,
+  removeDevice,
+  updateName,
+} from "./names.js";
+import { registerTestDevice } from "./testing/testDevice.js";
+
+const START = "2026-05-01T08:00:00.000Z";
+/** A code no waiting device can show, as 0 is not in the alphabet. */
+const WRONG_CODE = "000000";
+
+/** An admin "alice" and a member "bob", each with one device. */
+function setup() {
+  const db = openDatabase(":memory:");
+  let now = START;
+  const options = { clock: (): string => now };
+  const attempts = createCodeAttempts();
+  const alice = registerTestDevice(db, { name: "alice", isAdmin: true, label: "Alice's laptop" });
+  const bob = registerTestDevice(db, { name: "bob", label: "Bob's phone" });
+
+  function waitingDevice() {
+    const { token, session } = readDeviceSession(db, undefined, options);
+    if (session.status !== "pending") {
+      throw new Error("expected a pending device");
+    }
+    return { token, code: session.code };
+  }
+
+  return {
+    db,
+    alice,
+    bob,
+    options,
+    waitingDevice,
+    setTime: (time: string) => {
+      now = time;
+    },
+    add: (name: string) => addName(db, alice.deviceId, { name, isAdmin: false }, options),
+    update: (id: number, update: { isAdmin?: boolean; isDisabled?: boolean }, actor = alice) =>
+      updateName(db, actor.deviceId, id, update, options),
+    register: (code: string, nameId: number, label = "Kitchen tablet", actor = alice) =>
+      registerDevice(db, actor.deviceId, { code, nameId, label }, attempts, options),
+    authenticate: (token: string) => authenticateDevice(db, token, options),
+    state: (token: string) => readDeviceSession(db, token, options).session,
+  };
+}
+
+const logOf = (db: Db) =>
+  readOverview(db).log.map(({ actor, action, target }) => [actor, action, target]);
+
+describe("add a name", () => {
+  it("lists a new name with no devices and lets a device be registered to it", () => {
+    const { add, register, waitingDevice, db } = setup();
+
+    const carol = add("carol");
+
+    expect(carol).toEqual({ id: 3, name: "carol", isAdmin: false, isDisabled: false, devices: [] });
+    expect(register(waitingDevice().code, carol.id).label).toBe("Kitchen tablet");
+    expect(readOverview(db).names[2].devices).toHaveLength(1);
+  });
+
+  it.each(["alice", "Alice", "ALICE"])("refuses %s while alice exists", (name) => {
+    const { add, db } = setup();
+
+    expect(() => add(name)).toThrow(NameTakenError);
+    expect(readOverview(db).names).toHaveLength(2);
+    expect(logOf(db)).toEqual([]);
+  });
+
+  it("compares case beyond ASCII", () => {
+    const { add } = setup();
+    add("Zoë");
+
+    expect(() => add("ZOË")).toThrow(NameTakenError);
+  });
+});
+
+describe("disable and enable a name", () => {
+  it("blocks every device under the name and restores them without a new code", () => {
+    const { update, bob, authenticate, state } = setup();
+
+    update(bob.nameId, { isDisabled: true });
+
+    expect(() => authenticate(bob.token)).toThrow(DeviceBlockedError);
+    expect(state(bob.token)).toEqual({ status: "blocked" });
+
+    update(bob.nameId, { isDisabled: false });
+
+    expect(authenticate(bob.token).name).toBe("bob");
+    expect(state(bob.token).status).toBe("registered");
+  });
+
+  it("registers no device to a disabled or missing name", () => {
+    const { update, register, waitingDevice, bob, db } = setup();
+    update(bob.nameId, { isDisabled: true });
+    const { code } = waitingDevice();
+
+    expect(() => register(code, bob.nameId)).toThrow(NameUnavailableError);
+    expect(() => register(code, 99)).toThrow(NameUnavailableError);
+    expect(logOf(db)).toHaveLength(1);
+  });
+
+  it("refuses a change to a name that does not exist", () => {
+    const { update } = setup();
+
+    expect(() => update(99, { isDisabled: true })).toThrow(RecordNotFoundError);
+  });
+});
+
+describe("admin right", () => {
+  it("takes effect from the name's next request, both ways", () => {
+    const { update, bob, authenticate, db, options } = setup();
+    const addAsBob = (name: string) => addName(db, bob.deviceId, { name, isAdmin: false }, options);
+
+    update(bob.nameId, { isAdmin: true });
+    expect(authenticate(bob.token).isAdmin).toBe(true);
+    addAsBob("carol");
+
+    update(bob.nameId, { isAdmin: false });
+    expect(authenticate(bob.token).isAdmin).toBe(false);
+    expect(() => addAsBob("jdoe")).toThrow(AdminRequiredError);
+  });
+});
+
+describe("an admin's own name", () => {
+  it.each([{ isDisabled: true }, { isAdmin: false }])("refuses %j and changes nothing", (change) => {
+    const { update, alice, authenticate, db } = setup();
+
+    expect(() => update(alice.nameId, change)).toThrow(OwnNameError);
+    expect(authenticate(alice.token).isAdmin).toBe(true);
+    expect(logOf(db)).toEqual([]);
+  });
+
+  it("stops the second of two admins who disable each other", () => {
+    const { update, alice, bob } = setup();
+    update(bob.nameId, { isAdmin: true });
+    update(alice.nameId, { isDisabled: true }, bob);
+
+    expect(() => update(bob.nameId, { isDisabled: true }, alice)).toThrow(DeviceBlockedError);
+  });
+});
+
+describe("register a device", () => {
+  it("registers the waiting device under the name", () => {
+    const { register, waitingDevice, bob, authenticate, db } = setup();
+    const { token, code } = waitingDevice();
+
+    register(code, bob.nameId);
+
+    expect(authenticate(token).name).toBe("bob");
+    expect(readOverview(db).names[1].devices.map((device) => device.label)).toEqual([
+      "Bob's phone",
+      "Kitchen tablet",
+    ]);
+  });
+
+  it("refuses a wrong, used or expired code and registers nothing", () => {
+    const { register, waitingDevice, setTime, bob, db } = setup();
+    const used = waitingDevice().code;
+    register(used, bob.nameId);
+    const expired = waitingDevice().code;
+    setTime("2026-05-01T08:10:00.000Z");
+
+    for (const code of [WRONG_CODE, used, expired]) {
+      expect(() => register(code, bob.nameId, "Old laptop")).toThrow(CodeInvalidError);
+    }
+    expect(readOverview(db).names[1].devices).toHaveLength(2);
+  });
+});
+
+describe("remove a device", () => {
+  it("returns the device to a new code", () => {
+    const { db, alice, bob, options, authenticate, state } = setup();
+
+    removeDevice(db, alice.deviceId, bob.deviceId, options);
+
+    expect(() => authenticate(bob.token)).toThrow(DeviceUnregisteredError);
+    expect(state(bob.token).status).toBe("pending");
+  });
+
+  it("lets an admin remove their own device", () => {
+    const { db, alice, options } = setup();
+
+    removeDevice(db, alice.deviceId, alice.deviceId, options);
+
+    expect(logOf(db)).toEqual([["alice", "device_removed", "Alice's laptop"]]);
+  });
+
+  it("refuses a missing device and a waiting one", () => {
+    const { db, alice, options, waitingDevice } = setup();
+    waitingDevice();
+    const { id: waitingId } = db
+      .prepare("SELECT id FROM devices WHERE name_id IS NULL")
+      .get() as { id: number };
+
+    for (const id of [99, waitingId]) {
+      expect(() => removeDevice(db, alice.deviceId, id, options)).toThrow(RecordNotFoundError);
+    }
+    expect(logOf(db)).toEqual([]);
+  });
+});
+
+describe("wrong codes", () => {
+  function guess(fixture: ReturnType<typeof setup>, times: number) {
+    for (let i = 0; i < times; i += 1) {
+      expect(() => fixture.register(WRONG_CODE, fixture.bob.nameId)).toThrow(CodeInvalidError);
+    }
+  }
+
+  function retryAfterOf(attempt: () => unknown): number {
+    try {
+      attempt();
+    } catch (error: unknown) {
+      if (error instanceof CodeAttemptsError) {
+        return error.retryAfterSeconds;
+      }
+      throw error;
+    }
+    throw new Error("expected the attempt to be refused");
+  }
+
+  it("refuses the eleventh attempt within 10 minutes, even with a right code", () => {
+    const fixture = setup();
+    guess(fixture, 10);
+    fixture.setTime("2026-05-01T08:03:00.000Z");
+    const { code, token } = fixture.waitingDevice();
+
+    expect(retryAfterOf(() => fixture.register(code, fixture.bob.nameId))).toBe(420);
+    expect(() => fixture.authenticate(token)).toThrow(DeviceUnregisteredError);
+  });
+
+  it("lifts the block 10 minutes after the first wrong code", () => {
+    const fixture = setup();
+    guess(fixture, 1);
+    fixture.setTime("2026-05-01T08:09:00.000Z");
+    guess(fixture, 9);
+    fixture.setTime("2026-05-01T08:09:59.500Z");
+    expect(retryAfterOf(() => fixture.register(WRONG_CODE, fixture.bob.nameId))).toBe(1);
+
+    fixture.setTime("2026-05-01T08:10:00.000Z");
+
+    const { code } = fixture.waitingDevice();
+    expect(fixture.register(code, fixture.bob.nameId).label).toBe("Kitchen tablet");
+  });
+
+  it("counts each admin device on its own", () => {
+    const fixture = setup();
+    const other = registerTestDevice(fixture.db, { name: "alice", label: "Alice's phone" });
+    guess(fixture, 10);
+
+    const { code } = fixture.waitingDevice();
+
+    expect(fixture.register(code, fixture.bob.nameId, "Phone", other).label).toBe("Phone");
+  });
+
+  it("does not count a missing or disabled name", () => {
+    const fixture = setup();
+    for (let i = 0; i < 20; i += 1) {
+      expect(() => fixture.register(WRONG_CODE, 99)).toThrow(NameUnavailableError);
+    }
+
+    guess(fixture, 10);
+  });
+});
+
+describe("admin log", () => {
+  it("records each action with who, what and when, newest first", () => {
+    const { add, update, register, waitingDevice, db, alice, options, setTime } = setup();
+    const carol = add("carol");
+    update(carol.id, { isDisabled: true });
+    update(carol.id, { isDisabled: false });
+    update(carol.id, { isAdmin: true });
+    update(carol.id, { isAdmin: false });
+    const device = register(waitingDevice().code, carol.id);
+    setTime("2026-05-01T09:00:00.000Z");
+    removeDevice(db, alice.deviceId, device.id, options);
+
+    expect(logOf(db)).toEqual([
+      ["alice", "device_removed", "Kitchen tablet"],
+      ["alice", "device_registered", "Kitchen tablet to carol"],
+      ["alice", "admin_removed", "carol"],
+      ["alice", "admin_given", "carol"],
+      ["alice", "name_enabled", "carol"],
+      ["alice", "name_disabled", "carol"],
+      ["alice", "name_added", "carol"],
+    ]);
+    expect(readOverview(db).log[0].at).toBe("2026-05-01T09:00:00.000Z");
+  });
+
+  it("stores nothing for a change to the state a name already has", () => {
+    const { update, alice, bob, db } = setup();
+
+    update(bob.nameId, { isDisabled: false });
+    update(bob.nameId, { isAdmin: false });
+    update(alice.nameId, { isAdmin: true });
+
+    expect(logOf(db)).toEqual([]);
+  });
+
+  it("returns the newest 50 entries", () => {
+    const { add, db } = setup();
+    for (let n = 0; n < 51; n += 1) {
+      add(`mock-${n}`);
+    }
+
+    const { log } = readOverview(db);
+
+    expect(log).toHaveLength(50);
+    expect(log[0].target).toBe("mock-50");
+  });
+
+  it("undoes the change when its log row cannot be written", () => {
+    const { add, update, register, waitingDevice, bob, alice, db, options } = setup();
+    const { code, token } = waitingDevice();
+    db.exec(
+      `CREATE TRIGGER fail_log BEFORE INSERT ON admin_log
+       BEGIN SELECT RAISE(ABORT, 'log failed'); END;`,
+    );
+    const before = readOverview(db);
+
+    expect(() => add("carol")).toThrow(/log failed/);
+    expect(() => update(bob.nameId, { isDisabled: true })).toThrow(/log failed/);
+    expect(() => register(code, bob.nameId)).toThrow(/log failed/);
+    expect(() => removeDevice(db, alice.deviceId, bob.deviceId, options)).toThrow(/log failed/);
+
+    expect(readOverview(db)).toEqual(before);
+    expect(readDeviceSession(db, token, options).session.status).toBe("pending");
+  });
+});

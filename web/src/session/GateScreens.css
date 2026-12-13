@@ -1,0 +1,119 @@
+.gate {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--gate-min-height);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-main);
+}
+
+.gate__body {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+}
+
+.gate__card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(var(--gate-width), 100%);
+  padding: var(--space-6) var(--space-5);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.gate__card p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.gate__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-gap);
+  margin-bottom: var(--space-3);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  letter-spacing: var(--heading-tracking);
+}
+
+.gate__brand .icon {
+  width: var(--brand-icon-size);
+  height: var(--brand-icon-size);
+  color: var(--brand-accent);
+}
+
+.gate__title {
+  margin: 0;
+  font-size: var(--form-title-size);
+}
+
+.gate__card .gate__code {
+  align-self: stretch;
+  /* The last character's tracking would push the code off centre. */
+  padding: var(--space-4) 0 var(--space-4) var(--code-tracking);
+  font-family: var(--font-family-mono);
+  font-size: var(--code-size);
+  font-weight: 500;
+  letter-spacing: var(--code-tracking);
+  color: var(--brand-text-dark);
+  background: var(--brand-surface-subtle);
+  border-radius: var(--radius-md);
+}
+
+/* Read out, never seen. */
+.gate__spoken {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gate__card .gate__muted {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.gate__card .gate__waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.gate__pulse {
+  width: var(--chip-dot);
+  height: var(--chip-dot);
+  background: var(--brand-accent);
+  border-radius: 50%;
+}
+
+.gate__welcome {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--brand-text-dark);
+  background: var(--brand-surface-subtle);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+/* The dark brand tint is near white, so these use the raised surface there. */
+:root[data-theme="dark"] .gate__card .gate__code,
+:root[data-theme="dark"] .gate__welcome {
+  color: var(--text-main);
+  background: var(--bg-surface-hover);
+}

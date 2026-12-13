@@ -1,0 +1,81 @@
+.device-account {
+  display: flex;
+  align-items: center;
+  gap: var(--brand-gap);
+  min-height: var(--tap);
+  min-width: 0;
+}
+
+.device-account__badge {
+  display: inline-flex;
+}
+
+.device-account__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.device-account__who strong {
+  font-weight: 600;
+}
+
+.device-account__caption {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.device-account__admin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+.device-strip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--brand-gap);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  color: var(--brand-text-dark);
+  background: var(--brand-surface-subtle);
+  border-bottom: thin solid var(--brand-border-strong);
+}
+
+.device-strip__who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.device-strip__admin {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-1);
+  font-weight: 600;
+  color: inherit;
+}
+
+.device-strip__admin:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+}
+
+/* The dark brand tint is near white, so the strip uses the raised surface there. */
+:root[data-theme="dark"] .device-strip {
+  color: var(--text-main);
+  background: var(--bg-surface-hover);
+}
+
+@media (pointer: coarse) {
+  .device-strip__admin {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

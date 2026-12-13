@@ -7,6 +7,7 @@ This page says how to install the calendar on a 64-bit Raspberry Pi that already
 | Publish a new version | [Publish a release](#publish-a-release) |
 | Install on the Pi for the first time | [First install](#first-install) |
 | Know which address to type | [The four names](#the-four-names) |
+| Let in the first admin, or get back in when no admin can | [Adding an admin](adding-an-admin.md) |
 | Move to a newer release | [Update](#update) |
 | Return to an earlier release | [Go back to an earlier release](#go-back-to-an-earlier-release) |
 | Save or restore the events | [Back up and restore](#back-up-and-restore) |
@@ -19,7 +20,7 @@ In the commands below, replace `<owner>`, `<repo>`, `<pi-home-address>` (the Pi'
 
 ## The four names
 
-The calendar has no sign-in, so anyone who can reach one of these names can read and change every event. OMV keeps its own sign-in.
+The calendar opens only on a device that an admin has registered (see [Device access](../device-access/overview.md)). Anyone else who reaches one of its names sees only a code screen. OMV keeps its own sign-in.
 
 | Address | Opens | Works on |
 | --- | --- | --- |
@@ -28,7 +29,9 @@ The calendar has no sign-in, so anyone who can reach one of these names can read
 | `http://calendar.home.arpa` | The calendar | Devices with Tailscale on, at home or away |
 | `http://omv.home.arpa` | The OMV admin page | Devices with Tailscale on, at home or away |
 
-All four are plain `http`, so type the `http://` part if the browser searches instead. Assumed: a few devices do not look up `.local` names, because support depends on the device; such a device needs Tailscale and the `.home.arpa` names.
+A browser keeps a separate identity for each address, so a device that uses both calendar names is registered once for each.
+
+All four are plain `http`, so type the `http://` part if the browser searches instead. Plain `http` also means that what identifies a registered device crosses the home network unencrypted, so someone who can read that network's traffic could copy it. Tailscale encrypts its own traffic, and HTTPS is not set up. Assumed: a few devices do not look up `.local` names, because support depends on the device; such a device needs Tailscale and the `.home.arpa` names.
 
 Port 80 answers these four names only. A request under the Pi's own name, its Tailscale name or its bare address is closed with no page. OMV's own port, 8080, still answers any name or address, which is also the way into OMV if the proxy on port 80 is down.
 
@@ -54,11 +57,11 @@ The calendar runs under its own service account, an account that exists only to 
 ### Install the tools
 
 1. Install Docker Engine with its Compose plugin. Assumed: Docker's guide for Debian (`https://docs.docker.com/engine/install/debian/`) fits the system OMV runs on.
-2. Install the tool that announces `.local` names, and make sure Docker starts when the Pi boots:
+2. Install the tool that announces `.local` names and `sqlite3`, which [adds the first admin](#add-the-first-admin), and make sure Docker starts when the Pi boots:
 
 ```sh
 sudo apt update
-sudo apt install -y avahi-utils
+sudo apt install -y avahi-utils sqlite3
 sudo systemctl enable --now docker
 sudo docker compose version
 ```
@@ -156,7 +159,13 @@ This setting, called split DNS, makes Tailscale devices ask the Pi about names e
 
 Assumed: each device must also have Tailscale's DNS settings turned on, and if the tailnet (your Tailscale network) limits which devices may talk to which, they must be allowed to reach the Pi on ports 53 and 80.
 
+### Add the first admin
+
+A new installation has no registered device, so every device shows a code screen. Register your own as the first admin with [Adding an admin](adding-an-admin.md#add-the-first-admin). Every other device is then registered from the admin page.
+
 ### Check the result
+
+Each `calendar` name shows the calendar on a registered device and the code screen on any other, and both show that the name works.
 
 1. On a device on the home network without Tailscale, open `http://calendar.local` and `http://omv.local`.
 2. On a device with Tailscale on and off the home network, open `http://calendar.home.arpa` and `http://omv.home.arpa`.
@@ -195,10 +204,12 @@ sudo systemctl daemon-reload
 sudo systemctl restart avahi-alias@calendar avahi-alias@omv
 ```
 
+6. When the update is the one that brings device registration, every device starts unregistered and nobody can use the calendar until you [add the first admin](adding-an-admin.md#add-the-first-admin). The events and the change log are unchanged.
+
 ## Go back to an earlier release
 
 1. Set `CALENDAR_VERSION` in `.env` to the earlier tag, such as `v1.0.0`.
-2. If the newer release changed the database, [restore](#back-up-and-restore) the backup made before you updated to it. Events changed since that backup are lost.
+2. If the newer release changed the database in a way the earlier one cannot read, [restore](#back-up-and-restore) the backup made before you updated to it. Events changed since that backup are lost. Going back to a release from before device registration needs no restore, because registration only added tables, which the earlier release ignores. **That release opens the calendar to everyone who can reach it**, to read and change every event. The registrations stay in the database and apply again when you update.
 3. Run the earlier release:
 
 ```sh
@@ -222,7 +233,7 @@ sudo docker compose start calendar
 
 The file name holds the date, so a second backup on the same day replaces the first. Copy the file off the Pi, so that a failed memory card does not take both.
 
-To restore, replace `<date>` with the date in the backup's name. The current data is kept aside under a new name:
+A backup holds the names and registered devices as well as the events, so restoring also undoes what admins changed since it was made. To restore, replace `<date>` with the date in the backup's name. The current data is kept aside under a new name:
 
 ```sh
 cd ~/calendar
@@ -278,6 +289,6 @@ The data folder stays until you delete it. The service account can be removed wi
 
 ## Checked and unchecked
 
-Checked by running the start-up check on a development machine with Docker, with a stand-in for OMV: the proxy serves the calendar and passes on to port 8080 under the four names, closes other names without a response, replaces a forged client address, keeps the request limit per device, and the name server answers the two `.home.arpa` names. Checked against the files in `deploy/pi/`: the settings and file names.
+Checked by running the start-up check, as it was before device registration, on a development machine with Docker, with a stand-in for OMV: the proxy serves the calendar and passes on to port 8080 under the four names, closes other names without a response, replaces a forged client address, keeps the request limit per device, and the name server answers the two `.home.arpa` names. Checked against the files in `deploy/pi/`: the settings and file names.
 
-Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Checked: the workflow built, tested and ran the start-up check on a pull request on GitHub. Unchecked: publishing a release has not been run.
+Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Checked: the workflow built, tested and ran the start-up check on a pull request on GitHub, before device registration. Unchecked: the start-up check that registers a device has not run. Unchecked: publishing a release has not been run.

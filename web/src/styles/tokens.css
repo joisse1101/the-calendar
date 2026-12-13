@@ -106,6 +106,7 @@
 
   /* Size and shape */
   --tap: 2.75rem; /* minimum touch target */
+  --sheet-gap: 0.875rem; /* between the parts of an admin sheet on a phone */
   --gutter: 1rem;
   --page-gutter-x: clamp(1rem, 3vw, 2rem);
   --header-h: 3.5rem;
@@ -160,7 +161,7 @@
   /* Desktop and tablet page, from the boards */
   --page-gap: 1.5rem;
   --icon-size: 1.375rem;
-  --menu-width: 19rem;
+  --icon-size-sm: 1.125rem; /* an icon beside a button's text */
   --day-number-size: 2rem;
   --brand-icon-size: 1.75rem;
   --brand-gap: 0.625rem;
@@ -192,6 +193,15 @@
   --dialog-width: min(28rem, calc(100vw - 2rem));
   /* The phone's period title, smaller only on the narrowest screens so it stays on one line */
   --title-size-phone: clamp(1.0968rem, 6vw, 1.4rem);
+  /* The code screen: its card, and the code itself */
+  --gate-width: 26rem;
+  --gate-min-height: 100vh;
+  --code-size: 2.25rem;
+  --code-tracking: 0.12em;
+  /* The admin page: its one column on tablet, the space a badge takes and the Disable or Enable column */
+  --admin-column-width: 40rem;
+  --admin-indent: 2.75rem;
+  --row-action-width: 6rem;
   /* Stacking order of the bottom sheet and the tab bar */
   --z-sheet: 20;
   --z-tab-bar: 10;

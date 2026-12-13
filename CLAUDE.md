@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project goal
 
-A simple shared calendar where everybody can read and write. The brief mentions no sign-in or per-user permissions, so every visitor can view and change every event.
+A simple shared calendar where everybody on it can read and write. Only a browser that an admin has registered to a name can reach it, and nobody types a password (GitHub issue 4). Every registered device can view and change every event, and admins also manage names and devices.
 
 ## Current state
 
-An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete, the "Editing as" name and change log, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest. For a Raspberry Pi, the server can serve the built page itself (`WEB_DIR`), a `Dockerfile` packs both into one image, `deploy/pi/` holds the setup files and `.github/workflows/release.yml` checks each pull request and publishes on a release; the pull-request check has run on GitHub, while publishing and the Pi steps have not been run yet.
+An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete, the code screen, the blocked screen, the fixed name of the device, the change log and the admin page, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest. For a Raspberry Pi, the server can serve the built page itself (`WEB_DIR`), a `Dockerfile` packs both into one image, `deploy/pi/` holds the setup files and `.github/workflows/release.yml` checks each pull request and publishes on a release; the pull-request check has run on GitHub, while publishing and the Pi steps have not been run yet.
 
 Commands, all from the repo root:
 
@@ -37,6 +37,7 @@ Two people editing the same event at once is handled without last write wins: ea
 | --- | --- |
 | Anything (start here) | [Home](wiki/Home.md) |
 | Phone, tablet or desktop layout, routes, tab bar, sheets, tap size | [Responsive layout](wiki/responsive-layout/overview.md) |
+| Device registration, the code or blocked screen, the session, the name on a device or the admin page | [Device access overview](wiki/device-access/overview.md), [design](wiki/device-access/design.md) |
 | The editor name, the change log or the Recent changes panel | [Change log overview](wiki/change-log/overview.md), [Change log design](wiki/change-log/design.md) |
 | The month, week and day views, the event form or delete | [Calendar views overview](wiki/calendar-views/overview.md), [design](wiki/calendar-views/design.md) |
 | Design tokens, themes or the web components | [UI design overview](wiki/ui-design/overview.md) |

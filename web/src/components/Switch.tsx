@@ -5,14 +5,17 @@ export interface SwitchProps {
   onChange: (checked: boolean) => void;
   label: string;
   size?: "sm" | "md";
+  /** Shows the setting without letting it be changed. */
+  disabled?: boolean;
 }
 
-export function Switch({ checked, onChange, label, size = "md" }: SwitchProps) {
+export function Switch({ checked, onChange, label, size = "md", disabled = false }: SwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       className={`switch switch--${size}`}
       onClick={() => onChange(!checked)}
     >

@@ -43,13 +43,6 @@ export function ChevronRightIcon() {
   );
 }
 
-export function ChevronDownIcon() {
-  return (
-    <Icon>
-      <path d="M6 9l6 6 6-6" />
-    </Icon>
-  );
-}
 
 export function MoonIcon() {
   return (
@@ -59,19 +52,19 @@ export function MoonIcon() {
   );
 }
 
+export function PlusIcon() {
+  return (
+    <Icon>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}
+
 export function ClockIcon() {
   return (
     <Icon>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
-    </Icon>
-  );
-}
-
-export function CheckIcon() {
-  return (
-    <Icon>
-      <path d="M5 12l5 5 9-10" />
     </Icon>
   );
 }

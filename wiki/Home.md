@@ -7,11 +7,13 @@ Welcome. This wiki holds the docs for this project, one page per topic.
 <!-- Pages for people who use the project: overview and guide pages. -->
 
 - [Calendar server overview](calendar-server/overview.md): what the server does and how to run and test it
+- [Device access overview](device-access/overview.md): the code screen, registered and blocked devices and the name on a device
 - [UI design overview](ui-design/overview.md): the components, the theme toggle, the design system tokens and how to change one
 - [Calendar views overview](calendar-views/overview.md): the month, week and day views, and adding, editing and deleting events
-- [Change log overview](change-log/overview.md): setting the name you edit under, the Recent changes panel and seeing what changed
+- [Change log overview](change-log/overview.md): the name changes are saved under, the Recent changes panel and seeing what changed
 - [Responsive layout overview](responsive-layout/overview.md): the phone, tablet and desktop widths, the two routes and what shows where
 - [Deployment on a Raspberry Pi](deployment/overview.md): installing, updating, backing up and reaching the calendar on the Pi
+- [Adding an admin](deployment/adding-an-admin.md): the first admin, promoting a name and getting back in after a lockout
 
 ## Contributing
 
@@ -19,7 +21,8 @@ Welcome. This wiki holds the docs for this project, one page per topic.
 - [Calendar server design](calendar-server/design.md): libraries, layout, schema, stale-version rule and rate limit, with the reasons
 - [UI design](ui-design/design.md): token naming, theme approach, contrast rule and tap size, with the reasons
 - [Calendar views design](calendar-views/design.md): the shared events hook, grid and list choices, status handling and the editor name source, with the reasons
-- [Change log design](change-log/design.md): the editor body field, validation, stored log parts, refresh and list, with the reasons
+- [Change log design](change-log/design.md): where the editor name comes from, stored log parts, refresh and list, with the reasons
+- [Device access design](device-access/design.md): the session provider, when the page asks for the device's state and badge colours, with the reasons
 - [Responsive layout design](responsive-layout/design.md): breakpoints, the visibility table, the sheet, tap size and contrast, with the reasons
 - [Deployment design](deployment/design.md): the image, the release workflow, the start-up check, the services and names on the Pi, with the reasons
 - [Writing the docs](Writing-The-Docs.md): page kinds, audience, readability rules, glossary and certainty labels

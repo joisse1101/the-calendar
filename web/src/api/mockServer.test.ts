@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createMockServer } from "./mockServer";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createMockServer, type MockServer } from "./mockServer";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const RANGE = "from=2030-01-01T00:00:00.000Z&to=2030-12-31T23:59:59.000Z";
@@ -15,7 +15,7 @@ function put(version: number): RequestInit {
   return {
     method: "PUT",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ ...standup, title: "Renamed", allDay: false, editor: "alice", version }),
+    body: JSON.stringify({ ...standup, title: "Renamed", allDay: false, version }),
   };
 }
 
@@ -51,14 +51,14 @@ describe("mock server", () => {
     const created = await server.fetch("/api/events", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ...standup, allDay: false, editor: "bob" }),
+      body: JSON.stringify({ ...standup, allDay: false, editor: "bob" }), // ignored
     });
 
     expect(created.status).toBe(201);
     const listed = await (await server.fetch(`/api/events?${RANGE}`)).json();
     expect(listed.events).toHaveLength(1);
     expect(listed.events[0].version).toBe(1);
-    expect(server.writes()).toEqual([{ action: "added", eventId: 1, editor: "bob" }]);
+    expect(server.writes()).toEqual([{ action: "added", eventId: 1, editor: "alice" }]);
   });
 
   it("deletes with the current version and rejects a stale one with 409", async () => {
@@ -66,7 +66,7 @@ describe("mock server", () => {
     const del = (version: number): RequestInit => ({
       method: "DELETE",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ version, editor: "alice" }),
+      body: JSON.stringify({ version }),
     });
 
     expect((await server.fetch("/api/events/1", del(5))).status).toBe(409);
@@ -118,14 +118,14 @@ describe("mock server", () => {
     const created = await server.fetch("/api/events", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ...standup, allDay: false, editor: "alice" }),
+      body: JSON.stringify({ ...standup, allDay: false }),
     });
     const event = (await created.json()) as { id: number };
     await server.fetch(`/api/events/${event.id}`, put(1));
-    await server.fetch(`/api/events/${event.id}`, {
+    await server.fetchAs("bob")(`/api/events/${event.id}`, {
       method: "DELETE",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ version: 2, editor: "bob" }),
+      body: JSON.stringify({ version: 2 }),
     });
 
     const all = (await (await server.fetch("/api/change-log")).json()) as {
@@ -140,5 +140,143 @@ describe("mock server", () => {
     expect(limited.entries).toHaveLength(1);
     expect((await server.fetch("/api/change-log?limit=0")).status).toBe(400);
     expect(server.changeLog()).toHaveLength(3);
+  });
+});
+
+function send(method: string, body?: unknown): RequestInit {
+  return { method, headers: JSON_HEADERS, body: body === undefined ? undefined : JSON.stringify(body) };
+}
+
+async function codeOf(response: Response): Promise<[number, string]> {
+  const body = (await response.json()) as { error: { code: string } };
+  return [response.status, body.error.code];
+}
+
+async function sessionOf(server: MockServer): Promise<unknown> {
+  return (await server.fetch("/api/device/session", send("POST"))).json();
+}
+
+describe("mock server devices", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("starts registered to alice, an admin, with every name", async () => {
+    expect(await sessionOf(createMockServer())).toEqual({
+      status: "registered",
+      name: "alice",
+      isAdmin: true,
+      names: ["alice", "bob", "carol"],
+    });
+  });
+
+  it("gives a forgotten browser a code until it expires, and refuses it with 401", async () => {
+    vi.useFakeTimers();
+    const server = createMockServer();
+    server.forgetThisDevice();
+
+    const first = await sessionOf(server);
+    expect(first).toMatchObject({ status: "pending", code: "K7M4QX" });
+    expect(await sessionOf(server)).toEqual(first);
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(await sessionOf(server)).toMatchObject({ status: "pending", code: "R2D9WF" });
+    expect(await codeOf(await server.fetch(`/api/events?${RANGE}`))).toEqual([401, "device_unregistered"]);
+    expect(await codeOf(await server.fetch("/api/admin/overview"))).toEqual([401, "device_unregistered"]);
+  });
+
+  it("answers blocked and 403 for a disabled name, and registered again once enabled", async () => {
+    const server = createMockServer();
+    server.setDisabled("alice", true);
+
+    expect(await sessionOf(server)).toEqual({ status: "blocked" });
+    expect(await codeOf(await server.fetch("/api/change-log"))).toEqual([403, "device_blocked"]);
+    server.setDisabled("alice", false);
+    expect(await sessionOf(server)).toMatchObject({ status: "registered" });
+  });
+
+  it("refuses a write that does not declare JSON with 400", async () => {
+    const server = createMockServer();
+
+    expect(await codeOf(await server.fetch("/api/device/session", { method: "POST" }))).toEqual([400, "bad_request"]);
+    expect(await codeOf(await server.fetch("/api/admin/devices/1", { method: "DELETE" }))).toEqual([400, "bad_request"]);
+  });
+
+  it("refuses every admin route to a member", async () => {
+    const server = createMockServer();
+    server.registerThisDevice("bob");
+    const routes: Array<[string, RequestInit | undefined]> = [
+      ["/api/admin/overview", undefined],
+      ["/api/admin/names", send("POST", { name: "jdoe" })],
+      ["/api/admin/names/1", send("PATCH", { isDisabled: true })],
+      ["/api/admin/devices", send("POST", { code: "K7M4QX", label: "x", nameId: 1 })],
+      ["/api/admin/devices/1", send("DELETE")],
+    ];
+
+    for (const [path, init] of routes) {
+      expect(await codeOf(await server.fetch(path, init)), path).toEqual([403, "admin_required"]);
+    }
+  });
+
+  it("adds a name, refusing one that differs only by case", async () => {
+    const server = createMockServer();
+
+    expect((await server.fetch("/api/admin/names", send("POST", { name: " jdoe " }))).status).toBe(201);
+    const taken = await server.fetch("/api/admin/names", send("POST", { name: "Alice" }));
+
+    expect(await codeOf(taken)).toEqual([409, "name_taken"]);
+    expect(server.overview().names.map((n) => n.name)).toEqual(["alice", "bob", "carol", "jdoe"]);
+    expect(server.overview().log[0]).toMatchObject({ actor: "alice", action: "name_added", target: "jdoe" });
+  });
+
+  it("refuses an admin's own lockout with own_name and applies another name's change", async () => {
+    const server = createMockServer();
+    const patch = (id: number, body: object) => server.fetch(`/api/admin/names/${id}`, send("PATCH", body));
+
+    expect(await codeOf(await patch(1, { isAdmin: false }))).toEqual([403, "own_name"]);
+    expect(await codeOf(await patch(1, { isDisabled: true }))).toEqual([403, "own_name"]);
+    expect(await codeOf(await patch(9, { isAdmin: true }))).toEqual([404, "not_found"]);
+    expect((await patch(2, { isAdmin: true })).status).toBe(200);
+    expect(server.overview().log[0]).toMatchObject({ action: "admin_given", target: "bob" });
+  });
+
+  it("registers a waiting code once, typed loosely, and removes the device again", async () => {
+    const server = createMockServer();
+    const code = server.addWaitingDevice();
+    const typed = `${code.slice(0, 3)}-${code.slice(3)}`.toLowerCase();
+    const input = { code: typed, label: "Kitchen tablet", nameId: 2 };
+
+    const registered = await server.fetch("/api/admin/devices", send("POST", input));
+    expect(registered.status).toBe(201);
+    const { id } = (await registered.json()) as { id: number };
+
+    expect(await codeOf(await server.fetch("/api/admin/devices", send("POST", input)))).toEqual([400, "code_invalid"]);
+    expect((await server.fetch(`/api/admin/devices/${id}`, send("DELETE"))).status).toBe(204);
+    expect(await codeOf(await server.fetch(`/api/admin/devices/${id}`, send("DELETE")))).toEqual([404, "not_found"]);
+  });
+
+  it("answers 400 bad_request when registering to a disabled or missing name", async () => {
+    const server = createMockServer();
+    server.setDisabled("bob", true);
+    const code = server.addWaitingDevice();
+
+    for (const nameId of [2, 9]) {
+      const response = await server.fetch("/api/admin/devices", send("POST", { code, label: "x", nameId }));
+      expect(await codeOf(response)).toEqual([400, "bad_request"]);
+    }
+  });
+
+  it("blocks after ten wrong codes with Retry-After, until ten minutes from the first", async () => {
+    vi.useFakeTimers();
+    const server = createMockServer();
+    const wrong = () => server.fetch("/api/admin/devices", send("POST", { code: "AAAAAA", label: "x", nameId: 2 }));
+    for (let i = 0; i < 10; i += 1) expect((await wrong()).status).toBe(400);
+    vi.advanceTimersByTime(3 * 60_000);
+
+    const blocked = await wrong();
+
+    expect(blocked.headers.get("Retry-After")).toBe("420");
+    expect(await codeOf(blocked)).toEqual([429, "code_attempts"]);
+    vi.advanceTimersByTime(7 * 60_000);
+    expect((await wrong()).status).toBe(400);
   });
 });

@@ -1,6 +1,6 @@
 # Responsive layout
 
-The calendar page changes its layout with the width of the screen, so the same events and the same controls work on a desktop, a tablet and a phone. This page says which widths there are, which routes the page has and what shows where. The code sits in `web/src/views/`, `web/src/components/` and `web/src/editing/`.
+The calendar page changes its layout with the width of the screen, so the same events and the same controls work on a desktop, a tablet and a phone. This page says which widths there are, which routes the page has and what shows where. The code sits in `web/src/views/`, `web/src/components/`, `web/src/editing/` and `web/src/admin/`.
 
 | I want to | Do this |
 | --- | --- |
@@ -19,7 +19,7 @@ A screen up to 639 px wide counts as a phone, 640 to 1023 px as a tablet, and 10
 
 ## Routes
 
-The page has two routes. The address `/` is the calendar and `/changes` is the change log. Any other address opens the calendar. The date and the view stay in the address after the question mark, so a reload shows the same period. On a phone `/changes` is the Changes tab, which the tab bar opens. At tablet and desktop width `/changes` shows the calendar with its Recent changes panel.
+The page has three routes. The address `/` is the calendar, `/changes` is the change log and `/admin` is the admin page. Any other address opens the calendar. Only an admin's device gets the admin page; a member who opens `/admin` gets the calendar, and the address becomes `/`. The date and the view stay in the address after the question mark, so a reload shows the same period. On a phone `/changes` is the Changes tab, which the tab bar opens. At tablet and desktop width `/changes` shows the calendar with its Recent changes panel.
 
 ## What shows where
 
@@ -34,26 +34,37 @@ Every width shows the same events, because one page holds the same data and only
 | Recent changes panel | hidden (the Changes tab) | under the calendar | beside the calendar |
 | Colour legend | shown | shown | shown |
 | Editor badge in month cells | hidden | hidden | shown |
-| "Editing as" control | a strip under the header | in the header | in the header |
+| "This device" name | a strip under the header | in the header | in the header |
+| Admin link, on admin devices only | in the strip | in the header | in the header |
 | Dark mode control | "Dark" switch beside the view choice | icon in the header | icon in the header |
 
 Assumed: this table matches the Who sees what board, which is not supplied. It matches what the page does today.
 
 ## On a phone
 
-The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Under the header, "Editing as" is a strip that opens the "Who is editing?" sheet.
+The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Under the header, a strip says "This device: alice" with the device's own name, and nothing there changes the name. An admin's strip also has the Admin link.
 
 The Calendar tab starts with a Month or Week choice and the "Dark" switch. Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number and up to three dots in the colours of its events' categories, today's number is filled and the chosen day is outlined. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
 
 Tapping a day lists its events under the legend, in time order, each with the badge of who last changed it, under the date and the event count. A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
 
-The Changes tab shows "Recent changes", the "Editing as" strip, the "Dark" switch and the change list.
+The Changes tab shows the same header and strip, the "Dark" switch, "Recent changes" and the change list.
 
-Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. A sheet closes with its own button (Cancel in "Who is editing?" and in the event form) or Escape, and focus goes back to the control that opened it.
+Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. A sheet closes with its Cancel button or Escape, and focus goes back to the control that opened it.
+
+## The admin page
+
+Only admins see this page. It has no tab bar and no dark mode control, and uses the chosen theme. What it does is described in [Device access](../device-access/overview.md#the-admin-page).
+
+| Part | Phone | Tablet | Desktop |
+| --- | --- | --- | --- |
+| Header | "Admin" and a "Calendar" link | brand, "Admin", "Back to calendar" and the name | brand, "Admin", "Back to calendar" and the name |
+| Names, actions and log | Names, Actions and Log tabs | Names, Actions and Log tabs in one centred column | all shown, the actions and log beside the names |
+| "Register a device" and "Add new name" | bottom sheets | dialogs | dialogs |
 
 ## Dark mode
 
-Every screen has a control for the dark theme: the moon icon in the header on tablet and desktop, and the "Dark" switch on a phone. The choice is remembered in the browser.
+Every calendar screen has a control for the dark theme: the moon icon in the header on tablet and desktop, and the "Dark" switch on a phone. The choice is remembered in the browser.
 
 ## On a tablet
 
@@ -81,8 +92,8 @@ Where the main pointer is a finger, buttons, tabs, days and form fields are at l
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/`, `web/src/components/`, `web/src/styles/` and `web/src/editing/`, which run under jsdom (a simulated browser) with a mocked screen width and server.
+Checked by the tests in `web/src/views/`, `web/src/components/`, `web/src/styles/`, `web/src/editing/` and `web/src/admin/`, which run under jsdom (a simulated browser) with a mocked screen width and server.
 
 Checked once by a script in Chrome at 390 and 320 px with touch emulation: the phone layout in the month, week, sheet, Changes and dark states, compared by eye with the design canvas at 390 px, with no sideways scroll and no button, link or field under 44 px on the month screen.
 
-Unchecked: the layout on a real phone or tablet, and browsers other than Chrome.
+Unchecked: the layout on a real phone or tablet, browsers other than Chrome, and the admin page in any real browser.

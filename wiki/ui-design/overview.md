@@ -31,9 +31,10 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | Button | All standard button attributes except `type`, plus `variant` (`primary`, `default` or `danger`) | A native button, see [Button variants](#button-variants) |
 | IconButton | All standard button attributes except `type` | A borderless button that holds one icon and needs a label |
 | ViewSelector | `value`, `onChange`, and optional `options`, `label`, `showLabel` | A row of choices as a radio group; Month, Week and Day unless `options` says otherwise, and the form uses it for the category |
-| Switch | `checked`, `onChange(checked)`, `label`, optional `size` | A track and thumb with the switch role |
+| Switch | `checked`, `onChange(checked)`, `label`, optional `size`, `disabled` | A track and thumb with the switch role; a disabled one shows its setting and cannot be moved |
 | EventChip | `title`, `category`, optional `time` | One line with a category dot, the time and the title on a tint; screen readers also hear the category name |
-| EditorBadge | `name`, optional `size` | Initials in a ring of that person's colour, with the full name for screen readers |
+| EditorBadge | `name`, optional `size` | Initials in a ring of that name's colour, with the full name for screen readers |
+| DeviceAccount | `name`, `isAdmin`, optional `onOpenAdmin` | "This device" with the name, which nothing can change, and the Admin link for admins; a strip on a phone |
 | ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `destructive`, `message`, `error` | A native modal dialog; Cancel has the focus, and Escape or a press outside cancels |
 | Sheet | `title`, `onClose`, `children`, optional `hasCloseButton` | A panel that slides up from the bottom of a phone screen |
 | TabBar | `current`, `onNavigate` | The phone's Calendar and Changes tabs |
@@ -42,7 +43,7 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | PageShell | see `PageShell.tsx` | The header, the content area, the side panel and the legend |
 | Legend | none on a phone; see `PageShell.tsx` | The category colours, and on wider screens what a badge ring means |
 
-The category list in `web/src/components/categories.ts` is Work, Social, Home, Travel and Other. An event saved with any other category shows in the Other style with its own text. The people behind the badge colours are listed in `web/src/lib/people.ts`.
+The category list in `web/src/components/categories.ts` is Work, Social, Home, Travel and Other. An event saved with any other category shows in the Other style with its own text. A badge's colour follows the order in which names were added, see the [device access design](../device-access/design.md#badge-colours-follow-the-names).
 
 ## Button variants
 

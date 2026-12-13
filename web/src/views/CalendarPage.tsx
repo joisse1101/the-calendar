@@ -39,8 +39,8 @@ export interface CalendarPageProps {
   lastEditors?: ReadonlyMap<number, string>;
   /** Called with the ids of the shown range's events whenever they change. */
   onShownEventsChange?: (ids: readonly number[]) => void;
-  /** The "Editing as" control for the header. */
-  editingAs?: ReactNode;
+  /** The device's name indicator for the header. */
+  account?: ReactNode;
   /** The panel beside the calendar. */
   aside?: ReactNode;
   /** The change list; while given it takes the calendar's place (the phone's Changes tab). */
@@ -92,7 +92,7 @@ function CalendarPageBody({
   onSelectEvent = NOOP,
   lastEditors,
   onShownEventsChange,
-  editingAs,
+  account,
   aside,
   changes,
   isLogUnreachable = false,
@@ -161,7 +161,7 @@ function CalendarPageBody({
       title={isChangesShown ? "Recent changes" : periodTitle(view, date, isPhone)}
       navigation={isChangesShown ? undefined : navigation}
       views={!isChangesShown && !isPhone && <ViewSelector value={view} onChange={setView} />}
-      editingAs={editingAs}
+      account={account}
       action={
         !isChangesShown &&
         !isPhone && (

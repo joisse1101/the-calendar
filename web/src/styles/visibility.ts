@@ -25,7 +25,8 @@ export const VISIBILITY: readonly VisibilityRow[] = [
   { part: "recent-changes panel", phone: false, tablet: true, desktop: true, hiddenBy: "css" },
   { part: "legend", phone: true, tablet: true, desktop: true },
   { part: "editor badge in month cell", phone: false, tablet: false, desktop: true, hiddenBy: "css" },
-  { part: "editing-as control", phone: true, tablet: true, desktop: true },
+  { part: "name indicator", phone: true, tablet: true, desktop: true },
+  { part: "admin link (admin devices only)", phone: true, tablet: true, desktop: true },
 ];
 
 /** True when the part shows at the viewport. */

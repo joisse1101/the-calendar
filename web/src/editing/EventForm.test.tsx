@@ -3,9 +3,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
-import { resetEditorNameMemory, setEditorName } from "../lib/editor";
 import { hasCoarseTarget, readComponentCss } from "../components/cssRules";
 import { EventForm } from "./EventForm";
+import { TEST_SESSION, TestSession } from "../test/session";
 
 // jsdom does not implement the modal methods of <dialog>, so stub them.
 beforeAll(() => {
@@ -36,16 +36,14 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  window.localStorage.clear();
-  resetEditorNameMemory();
 });
 
 function renderNew() {
-  render(<EventForm mode="new" initialDate={new Date(2030, 2, 6)} onSaved={onSaved} onClose={onClose} />);
+  render(<EventForm mode="new" initialDate={new Date(2030, 2, 6)} onSaved={onSaved} onClose={onClose} />, { wrapper: TestSession });
 }
 
 function renderEdit(event: CalendarEvent = seeded) {
-  render(<EventForm mode="edit" event={event} onSaved={onSaved} onClose={onClose} />);
+  render(<EventForm mode="edit" event={event} onSaved={onSaved} onClose={onClose} />, { wrapper: TestSession });
 }
 
 const titleInput = () => screen.getByRole("textbox", { name: "Title" });
@@ -83,16 +81,19 @@ describe("EventForm layout and fields", () => {
   });
 
   test("says whose name the change is saved under", () => {
-    setEditorName("Bob Smith");
-    renderNew();
+    render(
+      <TestSession session={{ ...TEST_SESSION, name: "bob" }}>
+        <EventForm mode="new" initialDate={new Date(2030, 2, 6)} onSaved={onSaved} onClose={onClose} />
+      </TestSession>,
+    );
     const row = screen.getByText("Saving as", { exact: false });
-    expect(row).toHaveTextContent("Saving as Bob Smith");
-    expect(screen.getByRole("img", { name: "Bob Smith" })).toHaveClass("editor-badge--sm");
+    expect(row).toHaveTextContent("Saving as bob");
+    expect(screen.getByRole("img", { name: "bob" })).toHaveClass("editor-badge--sm");
     expect(screen.queryByText(/Last edited by/)).toBeNull();
   });
 
   test("edit mode fills the fields from the event and offers Delete event before Cancel and Save event", () => {
-    render(<EventForm mode="edit" event={seeded} onSaved={onSaved} onClose={onClose} onDelete={vi.fn()} />);
+    render(<EventForm mode="edit" event={seeded} onSaved={onSaved} onClose={onClose} onDelete={vi.fn()} />, { wrapper: TestSession });
     expect(screen.getByRole("dialog", { name: "Edit event" })).toBeInTheDocument();
     expect(titleInput()).toHaveValue("Standup");
     expect(dateInput()).toHaveValue("2030-03-04");
@@ -199,7 +200,7 @@ describe("EventForm save failures", () => {
   test("a stale save (409 from a real version clash) keeps the input and offers Reload their version", async () => {
     renderEdit();
     // Another editor saves first, so the form's version 1 is stale.
-    await server.fetch(`/api/events/${seeded.id}`, {
+    await server.fetchAs("bob")(`/api/events/${seeded.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -209,7 +210,6 @@ describe("EventForm save failures", () => {
         end: seeded.end,
         allDay: false,
         version: 1,
-        editor: "bob",
       }),
     });
     await editTitleAndSave();

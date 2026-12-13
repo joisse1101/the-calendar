@@ -4,8 +4,9 @@
 #
 # Usage: scripts/smoke_pi.sh <image> <tag> [work-folder]
 #
-# Needs Docker with Compose, curl and dig, on a Linux machine whose ports 53 (on 127.0.0.2),
-# 80, 3000 and 8080 are free. All test data goes under the work folder (default .scratch/smoke).
+# Needs Docker with Compose, curl, dig and sqlite3, on a Linux machine whose ports 53
+# (on 127.0.0.2), 80, 3000 and 8080 are free, as root or with sudo. All test data goes under the
+# work folder (default .scratch/smoke).
 set -euo pipefail
 
 image="${1:?usage: smoke_pi.sh <image> <tag> [work-folder]}"
@@ -23,6 +24,8 @@ limit=120
 # Stands in for the Pi's service account. Not 1000, the image's own user, so the check shows
 # that the calendar works under another account.
 service_id=990
+# The page that tells the Pi's owner how to register the first device. The check runs its SQL.
+page="$repo/wiki/deployment/adding-an-admin.md"
 
 mkdir -p "$work/data"
 work="$(cd "$work" && pwd)"
@@ -120,6 +123,38 @@ answers_dns() {
   [[ "$(resolve calendar.home.arpa)" == "$dns" ]]
 }
 
+# ask_state <name> [curl options]: asks for the device's state under that name.
+ask_state() {
+  local name=$1
+  shift
+  request "$name" /api/device/session -X POST -H "Content-Type: application/json" "$@"
+  [[ $code == 200 ]] || fail "$name /api/device/session answered $code: $body"
+}
+
+# Runs a command as root, the way the wiki page runs sqlite3 on the Pi.
+as_root() {
+  if [[ $(id -u) -eq 0 ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
+# register_device <code>: runs the wiki page's SQL with this check's own values.
+register_device() {
+  local placeholders="('alice', 'ABC-234', 'alice laptop')"
+  local values="('testuser', '$1', 'Start-up check')"
+  local script printed
+  script=$(awk '/^```sql$/ { inside = 1; next } /^```$/ { inside = 0 } inside' "$page")
+  [[ $script == *"$placeholders"* ]] || fail "the SQL in $page no longer has the line this check fills in"
+  script=${script/"$placeholders"/"$values"}
+
+  [[ -f "$work/data/calendar.db" ]] || fail "the calendar created no database"
+  printed=$(as_root sqlite3 -bail -cmd ".timeout 5000" "$work/data/calendar.db" <<<"$script") ||
+    fail "the wiki page's SQL failed"
+  [[ $printed == *"devices registered: 1"* ]] || fail "the wiki page's SQL registered no device: $printed"
+}
+
 compose up -d
 
 wait_for "the calendar behind nginx" curl -fsS --max-time 5 -H "Host: calendar.local" http://127.0.0.1/
@@ -132,15 +167,31 @@ for name in calendar.local calendar.home.arpa; do
   request "$name" /changes
   [[ $code == 200 && $body == *'<div id="root">'* ]] || fail "$name /changes answered $code, not the calendar page"
   request "$name" /api/change-log
-  [[ $code == 200 && $body == *'"entries"'* ]] || fail "$name /api/change-log answered $code"
-  pass "$name serves the calendar"
+  [[ $code == 401 && $body == *'"device_unregistered"'* ]] ||
+    fail "$name /api/change-log answered an unregistered device with $code: $body"
+  pass "$name serves the calendar page and refuses an unregistered device"
 done
 
-request calendar.home.arpa /api/events -H "Content-Type: application/json" \
-  --data '{"title":"Smoke check","category":"Other","start":"2030-01-01T10:00:00.000Z","end":"2030-01-01T11:00:00.000Z","editor":"testuser"}'
+ask_state calendar.local -D "$work/headers"
+[[ $body == *'"status":"pending"'* ]] || fail "a new device is not waiting: $body"
+shown=$(sed -n 's/.*"code":"\([A-Z0-9]*\)".*/\1/p' <<<"$body")
+[[ -n $shown ]] || fail "a new device got no code: $body"
+cookie=$(sed -n 's/^set-cookie: *\(calendar_device=[^;]*\).*/\1/Ip' "$work/headers")
+[[ -n $cookie ]] || fail "a new device got no cookie"
+register_device "$shown"
+
+# The cookie is sent by hand: curl would not send one from calendar.local to calendar.home.arpa.
+device=(-H "Cookie: $cookie")
+ask_state calendar.local "${device[@]}"
+[[ $body == *'"status":"registered"'* && $body == *'"isAdmin":true'* ]] ||
+  fail "the device is not a registered admin: $body"
+pass "the wiki page's SQL registers the waiting device as an admin"
+
+request calendar.home.arpa /api/events "${device[@]}" -H "Content-Type: application/json" \
+  --data '{"title":"Smoke check","category":"Other","start":"2030-01-01T10:00:00.000Z","end":"2030-01-01T11:00:00.000Z"}'
 [[ $code == 201 ]] || fail "adding an event answered $code: $body"
-request calendar.local /api/change-log
-[[ $body == *'Smoke check'* ]] || fail "the added event is not in the change log"
+request calendar.local /api/change-log "${device[@]}"
+[[ $code == 200 && $body == *'Smoke check'* ]] || fail "the added event is not in the change log: $code $body"
 pass "an event can be added, so the data folder is writable"
 
 owner=$(stat -c '%u:%g' "$work/data/calendar.db")
@@ -177,16 +228,16 @@ pass "a forged X-Forwarded-For is replaced with the real address"
 # One device uses up its limit while naming a different address each time. The limit still
 # holds only if the calendar counts the real address.
 for i in $(seq "$limit"); do
-  request calendar.local /api/change-log --interface "$flooder" -H "X-Forwarded-For: 203.0.113.$i"
+  request calendar.local /api/change-log "${device[@]}" --interface "$flooder" -H "X-Forwarded-For: 203.0.113.$i"
   [[ $code == 200 ]] || fail "request $i of $limit answered $code"
 done
-request calendar.local /api/change-log --interface "$flooder" -H "X-Forwarded-For: 203.0.113.200"
+request calendar.local /api/change-log "${device[@]}" --interface "$flooder" -H "X-Forwarded-For: 203.0.113.200"
 [[ $code == 429 ]] || fail "request $((limit + 1)) with forged headers answered $code, not 429"
 pass "forged headers do not escape the request limit"
 
-request calendar.local /api/change-log --interface "$neighbour"
+request calendar.local /api/change-log "${device[@]}" --interface "$neighbour"
 [[ $code == 200 ]] || fail "a second device answered $code while the first is limited"
-request calendar.local /api/change-log --interface "$neighbour" -H "X-Forwarded-For: $flooder"
+request calendar.local /api/change-log "${device[@]}" --interface "$neighbour" -H "X-Forwarded-For: $flooder"
 [[ $code == 200 ]] || fail "a device could be counted under another's address: $code"
 pass "another device is still served"
 

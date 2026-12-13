@@ -1,11 +1,11 @@
 import type { CalendarEvent, ChangeLogEntry } from "@calendar/shared";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { createEvent, getEvent, listChangeLog, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { Button, CATEGORIES, categoryLabel, EditorBadge, Sheet, Switch, ViewSelector } from "../components";
 import { useViewport } from "../hooks/useViewport";
 import { formatSelectedDay } from "../lib/calendarDates";
-import { getEditorName, subscribeEditorName } from "../lib/editor";
+import { useSession } from "../session/SessionContext";
 import { CHANGE_LIMIT } from "./ChangeList";
 import { dateToInput, inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
 import { StaleMessage } from "./StaleMessage";
@@ -123,7 +123,7 @@ export function EventForm(props: EventFormProps) {
   const titleId = useId();
   const errorIdBase = useId();
   const isPhone = useViewport() === "phone";
-  const editor = useSyncExternalStore(subscribeEditorName, getEditorName);
+  const { name: editor } = useSession();
 
   useEffect(() => {
     const dialog = dialogRef.current; // null on phone, where the Sheet handles focus

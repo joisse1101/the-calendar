@@ -2,15 +2,11 @@
 
 ## Current design
 
-This section says how the editor name travels to the log, how the log is stored and how the screens read it, with the reasons. For what a visitor sees, see the [overview](overview.md).
+This section says where the editor name in the log comes from, how the log is stored and how the screens read it, with the reasons. For what a visitor sees, see the [overview](overview.md).
 
-### The name is a body field
+### The name comes from the device
 
-The client sends the name as the `editor` field in the JSON body of POST, PUT and DELETE on `/api/events`. A header was passed over because it would add a second way to send the name beside the body the API already defines.
-
-### Validation lives on the server
-
-A shared schema, editorSchema, trims the name and accepts 1 to 60 characters. A missing field becomes "Someone", so older callers keep working. An empty name, a name of only spaces or a name of 61 characters gets a 400 response that names the editor field, and nothing is stored. The picker applies the same 60 limit in the client for fast feedback, but the server is the rule because anyone can send a request without the client.
+The server takes the editor name from the registered device that sent the write. The page sends no name, and an `editor` field in a request body is ignored, because a name the client sends cannot be trusted. Names are validated when an admin adds them, see the [calendar server design](../calendar-server/design.md#editor-name).
 
 ### The log stores parts, not sentences
 
@@ -20,9 +16,9 @@ Each log row holds the editor, the action (added, edited or removed), the event 
 
 GET `/api/change-log` returns entries with id, eventId, editor, action, eventTitle and at, newest first. It takes a limit, which is 50 by default and at most 200, and an optional before value to page back.
 
-### The name is stored in the browser
+### The page shows the name and never sets it
 
-`web/src/lib/editor.ts` keeps the name in localStorage under the key calendar-editor-name, and falls back to memory when storage is blocked. It exports getEditorName and setEditorName, and enforces the 60 character limit. The menu in `web/src/editing/EditorPicker.tsx` reads and writes through these two functions and is placed in the page header through the editingAs slot, which `web/src/editing/CalendarApp.tsx` fills.
+`web/src/components/DeviceAccount.tsx` shows "This device" and the name from the session, in the header or as a strip on a phone. It is placed through the account slot of the page shell, which `web/src/editing/CalendarApp.tsx` fills. The browser stores no name.
 
 ### Refresh after every write
 
@@ -42,9 +38,9 @@ The newest log entry for an event id names that event's last editor. The hook in
 
 The 50 entries of the list are not enough once the log is longer, because an event that has not changed for a while falls off them. For a shown event that is not among them, the hook reads older pages of 200 entries with `before`, until every shown event is found, the log ends or 10 pages have been read. It keeps what it has read, so moving between periods or saving does not read a page again, and the reads stay well under the rate limit. If more than 50 changes arrive between two reloads there is a hole in what it kept, so it starts again from the newest page. An event whose newest change is older than the 10 pages shows no badge. A server endpoint for the last editor was passed over because the existing paging is enough at this size.
 
-### The name never decides access
+### The name never limits which events
 
-No route, query or check reads the name for access. A test has carol edit an event that alice added and expects success. This is written down so later changes do not start to depend on the name.
+A device's name decides whether it reaches the calendar at all and whether it is an admin, see the [device access design](../device-access/design.md). No route or query limits which events a registered name may change. A test has one name edit an event that another added and expects success. This is written down so later changes do not start to depend on the author of an event.
 
 ## Checked and unchecked
 
