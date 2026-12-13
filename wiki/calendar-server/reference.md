@@ -57,7 +57,7 @@ A code is 6 capital letters and digits, without 0, O, 1, I and L, and it is sent
 | Device | `id`, `label`, `lastSeenAt` (date-time or null) |
 | Admin log entry | `id`, `actor`, `action`, `target`, `at` |
 
-A name is trimmed, 1 to 60 characters and unique without regard to case. A device label is trimmed and 1 to 60 characters. `lastSeenAt` is written at most once a minute. The overview lists names in the order added and the newest 50 log entries, newest first.
+A name is trimmed, 1 to 60 characters and unique without regard to case. A device label is trimmed and 1 to 60 characters. The `code` sent to register a device is trimmed and 1 to 16 characters, with room for the hyphen or spaces of a typed code. `lastSeenAt` is written at most once a minute. The overview lists names in the order added and the newest 50 log entries, newest first.
 
 | `action` | `target` |
 | --- | --- |

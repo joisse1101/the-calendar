@@ -232,6 +232,14 @@ describe("registering a device", () => {
     expect(server.requests()).not.toContain("POST /api/admin/devices");
   });
 
+  test("an overlong code is cut to what the server takes and is reported as unknown", async () => {
+    await renderPage();
+
+    const dialog = await fillRegister("A".repeat(20), "Kitchen tablet", "bob");
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(NO_SUCH_CODE);
+  });
+
   test("a code no device is showing registers nothing and says so", async () => {
     await renderPage();
 

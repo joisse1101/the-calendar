@@ -1,4 +1,4 @@
-import { LABEL_MAX_LENGTH, type AdminName } from "@calendar/shared";
+import { CODE_INPUT_MAX_LENGTH, LABEL_MAX_LENGTH, type AdminName } from "@calendar/shared";
 import { useId, useState, type FormEvent } from "react";
 import { registerDevice } from "../api/client";
 import { ApiError } from "../api/errors";
@@ -86,6 +86,7 @@ export function RegisterDeviceForm({ names, onClose, onRegistered, onStale }: Re
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
+            maxLength={CODE_INPUT_MAX_LENGTH}
             value={code}
             onChange={(e) => edit(setCode, e.target.value)}
           />

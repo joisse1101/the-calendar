@@ -48,4 +48,12 @@ describe("admin request schemas", () => {
     expect(deviceInputSchema.parse({ ...body, label: " Phone " }).label).toBe("Phone");
     expect(deviceInputSchema.safeParse({ ...body, label: "  " }).success).toBe(false);
   });
+
+  it("takes a code typed with a hyphen or spaces and refuses one over 16 characters", () => {
+    const body = { label: "Phone", nameId: 1 };
+
+    expect(deviceInputSchema.safeParse({ ...body, code: " abc - 234 " }).success).toBe(true);
+    expect(deviceInputSchema.safeParse({ ...body, code: "a".repeat(16) }).success).toBe(true);
+    expect(deviceInputSchema.safeParse({ ...body, code: "a".repeat(17) }).success).toBe(false);
+  });
 });

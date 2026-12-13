@@ -3,6 +3,8 @@ import { z } from "zod";
 export const TITLE_MAX_LENGTH = 200;
 export const NAME_MAX_LENGTH = 60;
 export const LABEL_MAX_LENGTH = 60;
+/** A security code as typed: 6 characters, with room for a hyphen and spaces. */
+export const CODE_INPUT_MAX_LENGTH = 16;
 
 const dateTimeSchema = z.iso.datetime();
 
@@ -140,7 +142,7 @@ export const nameUpdateSchema = z
 
 /** Body of POST /api/admin/devices. */
 export const deviceInputSchema = z.object({
-  code: z.string().trim().min(1),
+  code: z.string().trim().min(1).max(CODE_INPUT_MAX_LENGTH),
   label: z.string().trim().min(1).max(LABEL_MAX_LENGTH),
   nameId: z.number().int().min(1),
 });
