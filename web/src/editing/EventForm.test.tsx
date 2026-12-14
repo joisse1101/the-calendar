@@ -113,6 +113,18 @@ describe("EventForm layout and fields", () => {
     expect(saved).toMatchObject({ start: seeded.start, end: seeded.end });
   });
 
+  test("a new event is saved for Everyone", async () => {
+    renderNew();
+    await userEvent.type(titleInput(), "Planning");
+    expect(await savedEvent()).toMatchObject({ people: [] });
+  });
+
+  test("an edit sends the event's people unchanged", async () => {
+    renderEdit(server.seed({ title: "Swimming", start: at(4, 9), end: at(4, 10), people: [1, 3] }));
+    await userEvent.type(titleInput(), " lesson");
+    expect(await savedEvent()).toMatchObject({ title: "Swimming lesson", people: [1, 3] });
+  });
+
   test("a moved two-hour event is saved two hours long", async () => {
     renderEdit(server.seed({ title: "Workshop", start: at(4, 9), end: at(4, 11) }));
     change(dateInput(), "2030-03-07");
@@ -202,6 +214,7 @@ describe("EventForm save failures", () => {
         start: seeded.start,
         end: seeded.end,
         allDay: false,
+        people: [],
         version: 1,
       }),
     });

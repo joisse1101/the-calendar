@@ -22,6 +22,7 @@ const fields = {
   start: "2030-05-02T14:00:00.000Z",
   end: "2030-05-02T15:00:00.000Z",
   allDay: false,
+  people: [],
 };
 
 let server: MockServer;

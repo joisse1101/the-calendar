@@ -1,10 +1,11 @@
-import type {
-  CalendarEvent,
-  ChangeAction,
-  ChangeLogEntry,
-  EventDelete,
-  EventInput,
-  EventUpdate,
+import {
+  normalisePeople,
+  type CalendarEvent,
+  type ChangeAction,
+  type ChangeLogEntry,
+  type EventDelete,
+  type EventInput,
+  type EventUpdate,
 } from "@calendar/shared";
 import type { Db } from "./db.js";
 
@@ -27,6 +28,13 @@ export class VersionConflictError extends Error {
   constructor(readonly current: CalendarEvent) {
     super(`Event ${current.id} is at version ${current.version}`);
     this.name = "VersionConflictError";
+  }
+}
+
+export class PeopleRefusedError extends Error {
+  constructor(reason: string) {
+    super(`people: ${reason}`);
+    this.name = "PeopleRefusedError";
   }
 }
 
@@ -56,13 +64,49 @@ const CHANGE_LOG_QUERY = `
 
 const defaultClock = (): string => new Date().toISOString();
 
-function toEvent(row: EventRow): CalendarEvent {
+function readPeople(db: Db, eventId: number): number[] {
+  return db
+    .prepare("SELECT name_id FROM event_people WHERE event_id = ? ORDER BY name_id")
+    .pluck()
+    .all(eventId) as number[];
+}
+
+function deletePeople(db: Db, eventId: number): void {
+  db.prepare("DELETE FROM event_people WHERE event_id = ?").run(eventId);
+}
+
+/**
+ * Stores who the event is for in place of what it had, by the rule of `normalisePeople`. Throws
+ * PeopleRefusedError, so call it inside the write's transaction.
+ */
+function writePeople(db: Db, eventId: number, submitted: readonly number[]): void {
+  const names = db.prepare("SELECT id, is_disabled FROM names").all() as {
+    id: number;
+    is_disabled: number;
+  }[];
+  const result = normalisePeople(
+    submitted,
+    readPeople(db, eventId),
+    names.map((name) => ({ id: name.id, isDisabled: name.is_disabled === 1 })),
+  );
+  if (!result.ok) {
+    throw new PeopleRefusedError(result.reason);
+  }
+  deletePeople(db, eventId);
+  const insert = db.prepare("INSERT INTO event_people (event_id, name_id) VALUES (?, ?)");
+  for (const nameId of result.people) {
+    insert.run(eventId, nameId);
+  }
+}
+
+function toEvent(db: Db, row: EventRow): CalendarEvent {
   return {
     id: row.id,
     title: row.title,
     start: row.start,
     end: row.end,
     allDay: row.all_day === 1,
+    people: readPeople(db, row.id),
     version: row.version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -91,7 +135,7 @@ function writeLogRow(
 
 export function getEvent(db: Db, id: number): CalendarEvent | undefined {
   const row = db.prepare("SELECT * FROM events WHERE id = ?").get(id) as EventRow | undefined;
-  return row ? toEvent(row) : undefined;
+  return row ? toEvent(db, row) : undefined;
 }
 
 /** Events that overlap the range [from, to], ordered by start. */
@@ -99,12 +143,12 @@ export function listEvents(db: Db, from: string, to: string): CalendarEvent[] {
   const rows = db
     .prepare("SELECT * FROM events WHERE start <= ? AND end >= ? ORDER BY start, id")
     .all(to, from) as EventRow[];
-  return rows.map(toEvent);
+  return rows.map((row) => toEvent(db, row));
 }
 
 /**
- * Creates the event at version 1 and its "added" log row, under the name `editorId`, in one
- * transaction.
+ * Creates the event at version 1, its people and its "added" log row, under the name `editorId`,
+ * in one transaction. Throws PeopleRefusedError.
  */
 export function createEvent(
   db: Db,
@@ -121,6 +165,7 @@ export function createEvent(
       )
       .run(input.title, input.start, input.end, input.allDay ? 1 : 0, now, now);
     const id = Number(result.lastInsertRowid);
+    writePeople(db, id, input.people);
     writeLogRow(db, { eventId: id, editorId, action: "added", title: input.title, at: now });
     return getEvent(db, id) as CalendarEvent;
   })();
@@ -128,7 +173,8 @@ export function createEvent(
 
 /**
  * Edits the event when `input.version` is its current version.
- * Throws NotFoundError when absent and VersionConflictError when stale.
+ * Throws NotFoundError when absent, VersionConflictError when stale and then
+ * PeopleRefusedError.
  */
 export function updateEvent(
   db: Db,
@@ -150,6 +196,8 @@ export function updateEvent(
     if (result.changes === 0) {
       throw conflictOrNotFound(db, id);
     }
+    // After the version check, so a stale edit is a clash whatever its people.
+    writePeople(db, id, input.people);
     writeLogRow(db, { eventId: id, editorId, action: "edited", title: input.title, at: now });
     return getEvent(db, id) as CalendarEvent;
   })();
@@ -178,6 +226,7 @@ export function deleteEvent(
     if (result.changes === 0) {
       throw new VersionConflictError(existing);
     }
+    deletePeople(db, id);
     writeLogRow(db, { eventId: id, editorId, action: "removed", title: existing.title, at: now });
   })();
 }

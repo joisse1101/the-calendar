@@ -6,6 +6,7 @@ import {
   eventUpdateSchema,
   nameInputSchema,
   nameUpdateSchema,
+  normalisePeople,
 } from "./index.js";
 
 const eventBody = {
@@ -13,6 +14,7 @@ const eventBody = {
   start: "2026-05-02T10:00:00.000Z",
   end: "2026-05-02T11:00:00.000Z",
   editor: "alice",
+  people: [],
 };
 
 describe("event request schemas", () => {
@@ -29,6 +31,67 @@ describe("event request schemas", () => {
     ["edit", eventUpdateSchema, { ...eventBody, version: 1 }],
   ])("drops a sent category from a %s body", (_kind, schema, body) => {
     expect(schema.parse({ ...body, category: "social" })).not.toHaveProperty("category");
+  });
+});
+
+describe("people in a write body", () => {
+  it.each([
+    ["create", eventInputSchema, eventBody],
+    ["edit", eventUpdateSchema, { ...eventBody, version: 1 }],
+  ])("is required in a %s body", (_kind, schema, body) => {
+    const { people: _people, ...without } = body;
+
+    expect(schema.safeParse(without).success).toBe(false);
+  });
+
+  it.each([[[0]], [[-1]], [[1.5]], [["1"]], [Array.from({ length: 101 }, (_, index) => index + 1)]])(
+    "refuses %j",
+    (people) => {
+      expect(eventInputSchema.safeParse({ ...eventBody, people }).success).toBe(false);
+    },
+  );
+
+  it("takes 100 ids", () => {
+    const people = Array.from({ length: 100 }, (_, index) => index + 1);
+
+    expect(eventInputSchema.parse({ ...eventBody, people }).people).toEqual(people);
+  });
+});
+
+describe("normalisePeople", () => {
+  /** Ids 1 to 3 are enabled and id 4 is disabled. */
+  const names = [1, 2, 3, 4].map((id) => ({ id, isDisabled: id === 4 }));
+
+  it("drops duplicates and sorts the ids", () => {
+    expect(normalisePeople([3, 1, 3], [], names)).toEqual({ ok: true, people: [1, 3] });
+  });
+
+  it.each([
+    ["all names that were enabled when it was saved", [1, 2]],
+    ["a disabled name", [1, 4]],
+    ["every enabled name", [1, 2, 3]],
+  ])("keeps a list equal to the stored one, here %s", (_case, stored) => {
+    expect(normalisePeople([...stored].reverse(), stored, names)).toEqual({ ok: true, people: stored });
+  });
+
+  it("refuses an unknown id", () => {
+    expect(normalisePeople([1, 9], [], names)).toEqual({ ok: false, reason: "there is no name with id 9" });
+  });
+
+  it("refuses a disabled name the event did not have", () => {
+    expect(normalisePeople([1, 4], [1], names)).toEqual({ ok: false, reason: "the name with id 4 is disabled" });
+  });
+
+  it("accepts a disabled name the event already had", () => {
+    expect(normalisePeople([2, 4], [1, 4], names)).toEqual({ ok: true, people: [2, 4] });
+  });
+
+  it("stores exactly all enabled names as Everyone", () => {
+    expect(normalisePeople([3, 2, 1], [1], names)).toEqual({ ok: true, people: [] });
+  });
+
+  it("keeps all enabled names plus a disabled one the event had", () => {
+    expect(normalisePeople([1, 2, 3, 4], [4], names)).toEqual({ ok: true, people: [1, 2, 3, 4] });
   });
 });
 

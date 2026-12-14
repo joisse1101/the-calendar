@@ -10,6 +10,7 @@ function makeEvent(id: number, start: Date, end: Date, title = `Event ${id}`): C
     start: start.toISOString(),
     end: end.toISOString(),
     allDay: false,
+    people: [],
     version: 1,
     createdAt: "2030-01-01T00:00:00.000Z",
     updatedAt: "2030-01-01T00:00:00.000Z",

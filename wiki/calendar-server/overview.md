@@ -18,6 +18,8 @@ The calendar server stores events in one SQLite file and offers them to the web 
 
 The server lets a client list the events that overlap a date range, read one event, add one, edit one and delete one. It also keeps a change log: each add, edit and delete writes one row that says who did it, what happened and to which event. The log row is written in the same database transaction as the change, so an event never changes without its log row.
 
+Each event is for Everyone or for chosen names, and every create and edit has to say which in a `people` list. The [reference](reference.md#who-an-event-is-for) says which lists the server accepts.
+
 Two people may edit the same event at once. Each event carries a `version` number that goes up by one with every edit. An edit or delete must name the version the client last saw, and when that is not the current version the server answers 409 with the current event instead of overwriting it. The server never applies last-write-wins, which means the later save simply replacing the earlier one.
 
 ## Who can use it

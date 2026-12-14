@@ -3,9 +3,14 @@ import { SessionContext, type Session } from "../session/SessionContext";
 
 /** The session the mock server starts with: this device is alice's, an admin. */
 export const TEST_SESSION: Session = {
+  nameId: 1,
   name: "alice",
   isAdmin: true,
-  names: ["alice", "bob", "carol"],
+  names: [
+    { id: 1, name: "alice", isDisabled: false },
+    { id: 2, name: "bob", isDisabled: false },
+    { id: 3, name: "carol", isDisabled: false },
+  ],
   refresh: () => {},
 };
 

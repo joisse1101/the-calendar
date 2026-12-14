@@ -10,7 +10,7 @@ All API paths start with `/api`, API bodies are JSON, field names are camelCase,
 | --- | --- | --- | --- |
 | `GET /api/events` | query `from` and `to`, both required date-times | 200 `{ "events": [...] }`, events that overlap the range, ordered by start | 400 |
 | `GET /api/events/:id` | none | 200 and the event | 400, 404 |
-| `POST /api/events` | `title`, `start`, `end`, `allDay` (optional) | 201 and the event at version 1 | 400 |
+| `POST /api/events` | `title`, `start`, `end`, `allDay` (optional), `people` | 201 and the event at version 1 | 400 |
 | `PUT /api/events/:id` | the same fields plus `version` | 200 and the event with its version raised by 1 | 400, 404, 409 |
 | `DELETE /api/events/:id` | `version` | 204 and no body | 400, 404, 409 |
 | `GET /api/change-log` | query `limit` and `before`, both optional whole numbers | 200 `{ "entries": [...] }`, newest first | 400 |
@@ -47,7 +47,7 @@ The server keeps a removed device only for the logs. It is not listed under its 
 | --- | --- | --- |
 | `pending` | `code`, `expiresAt` | Waiting to be registered |
 | `blocked` | none | The device's name is disabled |
-| `registered` | `name`, `isAdmin`, `names` | `names` lists every name in the order added |
+| `registered` | `nameId`, `name`, `isAdmin`, `names` | `nameId` and `name` are the device's own name; `names` lists every name as `{ "id", "name", "isDisabled" }`, disabled ones included, in id order, which is the order added |
 
 A code is 6 capital letters and digits, without 0, O, 1, I and L, and it is sent without the hyphen. It works once and expires 10 minutes after it was made, and the next session request then gives a new one. A typed code may be in lower case and may hold a hyphen or spaces. At most 100 devices wait at a time, and the oldest is discarded to make room.
 
@@ -80,11 +80,29 @@ A change to the state a name already has succeeds and writes no entry, and a ref
 | `start` | date-time | Start of the event |
 | `end` | date-time | Same as or later than `start` |
 | `allDay` | true or false | Defaults to false |
+| `people` | list of name ids | Who the event is for, empty for Everyone; required on create and edit, at most 100 positive whole numbers; answers give each id once, in ascending order |
 | `version` | whole number | Starts at 1, goes up by 1 with each edit; sent back on edit and delete |
 | `createdAt` | date-time | Set by the server |
 | `updatedAt` | date-time | Set by the server on each edit |
 
 The change log takes the editor name from the device that sends a create, edit or delete. An `editor` field in the body is ignored.
+
+## Who an event is for
+
+The server first drops repeated ids from a sent `people` list and sorts it. A list equal to the one the event already has is then kept as it is, so an edit of the title never changes who the event is for. Any other list is handled by these rules:
+
+- An id that belongs to no name is refused.
+- A disabled name is refused unless the event already had it.
+- A list that is exactly all enabled names is stored as empty, which means Everyone.
+
+A refusal answers 400 with code `bad_request` and a message that starts with `people:`, and nothing is stored or logged. A stale `version` is checked first, so such an edit answers 409 whatever its list holds.
+
+The ids are stored in the `event_people` table, one row for each event and name. An event for Everyone has no rows, and deleting an event deletes its rows.
+
+| Column | Meaning |
+| --- | --- |
+| `event_id` | The event; it has no foreign key to `events` |
+| `name_id` | The name, a foreign key to `names` |
 
 ## Change-log fields
 
@@ -105,7 +123,7 @@ Every error is JSON in the shape `{ "error": { "code": "...", "message": "..." }
 
 | Code | Status | When |
 | --- | --- | --- |
-| `bad_request` | 400 | A field is missing or invalid, the end is before the start, the body is not JSON or not declared as JSON, the id is not a positive whole number, or a device is being registered to a missing or disabled name; the message says which |
+| `bad_request` | 400 | A field is missing or invalid, the end is before the start, `people` names an unknown id or adds a disabled name (the message starts with `people:`), the body is not JSON or not declared as JSON, the id is not a positive whole number, or a device is being registered to a missing or disabled name; the message says which |
 | `code_invalid` | 400 | No waiting device is showing the code: it is wrong, used or expired |
 | `device_unregistered` | 401 | The request comes from a device that is not registered |
 | `device_blocked` | 403 | The device's name is disabled |
@@ -151,4 +169,4 @@ No file outside the folder is served, whether the path climbs with `..`, encoded
 
 ## Checked and unchecked
 
-Checked against `server/src/app.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.
+Checked against `server/src/app.ts`, `server/src/db.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.

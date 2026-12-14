@@ -39,7 +39,7 @@ type SaveFailure =
 const DEFAULT_TIME = "12:00";
 
 function valuesForNewEvent(date: Date): FormValues {
-  return { title: "", date: dateToInput(date), time: DEFAULT_TIME, allDay: false };
+  return { title: "", date: dateToInput(date), time: DEFAULT_TIME, allDay: false, people: [] };
 }
 
 function valuesFromEvent(event: CalendarEvent): FormValues {
@@ -48,6 +48,7 @@ function valuesFromEvent(event: CalendarEvent): FormValues {
     date: isoToDateInput(event.start),
     time: event.allDay ? DEFAULT_TIME : isoToTimeInput(event.start),
     allDay: event.allDay,
+    people: event.people,
   };
 }
 

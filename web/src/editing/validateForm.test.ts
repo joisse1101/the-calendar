@@ -7,6 +7,7 @@ const VALID: FormValues = {
   date: "2030-03-04",
   time: "09:00",
   allDay: false,
+  people: [],
 };
 
 /** A local instant in March 2030 (month index 2); days past the month roll over. */
@@ -24,7 +25,7 @@ describe("validateForm", () => {
   test("accepts valid values and returns trimmed ISO fields, an hour long for a new event", () => {
     expect(validateForm(VALID)).toEqual({
       ok: true,
-      fields: { title: "Planning", start: at(4, 9), end: at(4, 10), allDay: false },
+      fields: { title: "Planning", start: at(4, 9), end: at(4, 10), allDay: false, people: [] },
     });
   });
 

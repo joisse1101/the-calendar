@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, applySchema, getSchemaVersion, openDatabase } from "./db.js";
+import { getEvent } from "./events.js";
 import { UpgradeBlockedError } from "./upgradeToIds.js";
 
 function insertEvent(db: ReturnType<typeof openDatabase>, start: string, end: string): void {
@@ -48,9 +49,9 @@ describe("openDatabase", () => {
 
   it("records the schema version and does not reapply it", () => {
     const db = openDatabase(":memory:");
-    expect(getSchemaVersion(db)).toBe(4);
+    expect(getSchemaVersion(db)).toBe(5);
     expect(() => applySchema(db)).not.toThrow();
-    expect(getSchemaVersion(db)).toBe(4);
+    expect(getSchemaVersion(db)).toBe(5);
   });
 
   it("keeps events and log rows when it upgrades a step 1 database", () => {
@@ -68,7 +69,7 @@ describe("openDatabase", () => {
 
     applySchema(db);
 
-    expect(getSchemaVersion(db)).toBe(4);
+    expect(getSchemaVersion(db)).toBe(5);
     expect(readEvents()).toEqual(eventsBefore);
     const logAfter = db
       .prepare(
@@ -106,6 +107,17 @@ describe("openDatabase", () => {
     expect(readKept()).toEqual(before);
     const columns = db.prepare("SELECT name FROM pragma_table_info('events')").pluck().all();
     expect(columns.join(", ")).toBe(KEPT_EVENT_COLUMNS);
+  });
+
+  it("reads existing events as Everyone when it adds the people table", () => {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, 3));
+    insertEventWithCategory(db);
+
+    applySchema(db);
+
+    expect(getEvent(db, 1)?.people).toEqual([]);
+    expect(db.prepare("SELECT count(*) AS n FROM event_people").get()).toEqual({ n: 0 });
   });
 
   it("stops at step 2 when a stored row cannot be converted", () => {

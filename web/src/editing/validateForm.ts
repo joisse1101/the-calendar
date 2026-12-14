@@ -10,6 +10,8 @@ export interface FormValues {
   /** Time input value, local; not used while `allDay` is on. */
   time: string;
   allDay: boolean;
+  /** Name ids; empty means Everyone. */
+  people: number[];
 }
 
 /** The saved event being edited, whose length the new times keep. */
@@ -83,10 +85,11 @@ export function validateForm(values: FormValues, original?: OriginalRange): Vali
     start: range.start.toISOString(),
     end: range.end.toISOString(),
     allDay: values.allDay,
+    people: values.people,
   });
   if (parsed.success) {
-    const { title, start, end, allDay } = parsed.data;
-    return { ok: true, fields: { title, start, end, allDay } };
+    const { title, start, end, allDay, people } = parsed.data;
+    return { ok: true, fields: { title, start, end, allDay, people } };
   }
 
   for (const issue of parsed.error.issues) {

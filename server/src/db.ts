@@ -70,6 +70,15 @@ export const MIGRATIONS: readonly SchemaStep[] = [
   `,
   upgradeToIds,
   "ALTER TABLE events DROP COLUMN category",
+  // Who each event is for; no rows means Everyone. No foreign key to events, so that a later step
+  // can rebuild that table without touching these rows.
+  `
+  CREATE TABLE event_people (
+    event_id INTEGER NOT NULL,
+    name_id  INTEGER NOT NULL REFERENCES names (id),
+    PRIMARY KEY (event_id, name_id)
+  );
+  `,
 ];
 
 export function getSchemaVersion(db: Db): number {

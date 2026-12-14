@@ -37,7 +37,7 @@ Without `WEB_DIR` nothing changes, so development keeps using the Vite dev serve
 
 ### Schema
 
-Five tables hold everything. `events` has the fields in the [reference](reference.md#event-fields) with columns named in snake case, such as `all_day`, and an index on `start`. The other four are below, and `change_log` also has an index on its id in descending order.
+Six tables hold everything. `events` has the fields in the [reference](reference.md#event-fields), except `people`, with columns named in snake case, such as `all_day`, and an index on `start`. The other five are below, and `change_log` also has an index on its id in descending order.
 
 | Table | Columns |
 | --- | --- |
@@ -45,6 +45,7 @@ Five tables hold everything. `events` has the fields in the [reference](referenc
 | `devices` | `id`, `token_hash` (unique), `name_id`, `label`, `code` (unique), `code_expires_at`, `last_seen_at`, `created_at`, `removed_at` |
 | `change_log` | `id`, `event_id`, `editor_id`, `action`, `event_title`, `at` |
 | `admin_log` | `id`, `actor_id`, `action`, `target_name_id`, `target_device_id`, `at` |
+| `event_people` | `event_id`, `name_id` (the two together are the key) |
 
 A `devices` row is waiting, registered or removed, and a table check enforces the shape of each.
 
@@ -60,9 +61,19 @@ The schema is a list of steps, and the database's `user_version` setting records
 
 The fourth step drops the `category` column of `events`, so the upgrade discards every stored category and keeps everything else. It is a step of its own because earlier steps are not edited. Assumed: a release from before it starts on an upgraded database and fails when it saves a change, because it writes the dropped column, so going back needs the backup made before the update.
 
+The fifth step adds `event_people`. No rows means Everyone, so events from before it need no data step and are all for Everyone.
+
+### Who an event is for
+
+An event's people are rows of `event_people` and not a JSON column on `events`, because a column of text cannot refer to `names`. The table has no foreign key to `events`, so that a later step can rebuild `events` without dropping the old table firing that key. `events.ts` therefore deletes an event's rows itself, in the transaction that deletes the event, and `events.id` is `AUTOINCREMENT`, so an id is never reused.
+
+`people` is required on every write, so that a client that forgets it, such as a page left open across the update, cannot turn an event into Everyone by accident. What a sent list is stored as is one function, `normalisePeople` in `shared/src/index.ts`, which the server and the fake server of the web tests both use. It keeps a list equal to the stored one without checking it, so that names added or disabled later do not change an old event when its title is edited. The [reference](reference.md#who-an-event-is-for) lists its rules.
+
+The server runs it inside the write's transaction, after the version check. A stale edit is therefore reported as a clash and not as a bad list, and a refused list leaves the event, its people and the log as they were.
+
 ### Names and devices are stored once
 
-Each name and each device label is stored in one row, and both logs refer to it by id. The server looks the text up when it reads a log, so the API answers hold text and `shared/` and `web/` know nothing of the ids. `listChangeLog` in `events.ts` returns the stored name as `editor`, and `readOverview` in `names.ts` returns `actor` and `target`, building the target of a registration from the device's label and name. An entry therefore shows a name with the capitals of its stored form.
+Each name and each device label is stored in one row, and both logs refer to it by id. The server looks the text up when it reads a log, so the log answers hold text and no ids. Name ids reach `shared/` and `web/` through `people` and the device state. `listChangeLog` in `events.ts` returns the stored name as `editor`, and `readOverview` in `names.ts` returns `actor` and `target`, building the target of a registration from the device's label and name. An entry therefore shows a name with the capitals of its stored form.
 
 The change log refers to a name and not to a device, because the device already determines the name and recording both would store it twice. An admin-log entry has one column for a target name and one for a target device, and a table check requires the right one for the action. One id whose meaning depends on the action was passed over, because only a real column can carry a foreign key. The event title in the change log stays as text, because it records the title at that time.
 

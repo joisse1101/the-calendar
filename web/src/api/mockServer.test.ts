@@ -14,7 +14,7 @@ function put(version: number): RequestInit {
   return {
     method: "PUT",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ ...standup, title: "Renamed", allDay: false, version }),
+    body: JSON.stringify({ ...standup, title: "Renamed", allDay: false, people: [], version }),
   };
 }
 
@@ -50,7 +50,7 @@ describe("mock server", () => {
     const created = await server.fetch("/api/events", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ...standup, allDay: false, editor: "bob" }), // ignored
+      body: JSON.stringify({ ...standup, allDay: false, people: [], editor: "bob" }), // ignored
     });
 
     expect(created.status).toBe(201);
@@ -117,7 +117,7 @@ describe("mock server", () => {
     const created = await server.fetch("/api/events", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ...standup, allDay: false }),
+      body: JSON.stringify({ ...standup, allDay: false, people: [] }),
     });
     const event = (await created.json()) as { id: number };
     await server.fetch(`/api/events/${event.id}`, put(1));
@@ -142,6 +142,56 @@ describe("mock server", () => {
   });
 });
 
+describe("mock server people", () => {
+  const post = (server: MockServer, people: number[]) =>
+    server.fetch("/api/events", send("POST", { ...standup, people }));
+  const edit = (server: MockServer, people: number[], version = 1) =>
+    server.fetch("/api/events/1", send("PUT", { ...standup, people, version }));
+
+  it("seeds an event for Everyone unless people are given", () => {
+    const server = createMockServer([standup, { ...standup, people: [2] }]);
+
+    expect(server.events().map((event) => event.people)).toEqual([[], [2]]);
+  });
+
+  it("stores ids sorted and once, and every enabled name as Everyone", async () => {
+    const server = createMockServer();
+
+    await post(server, [2, 1, 2]);
+    await post(server, [3, 2, 1]);
+
+    expect(server.events().map((event) => event.people)).toEqual([[1, 2], []]);
+  });
+
+  it.each([
+    ["an unknown id", [9]],
+    ["a disabled name", [2]],
+  ])("answers 400 naming people for %s and stores nothing", async (_case, people) => {
+    const server = createMockServer();
+    server.setDisabled("bob", true);
+
+    const response = await post(server, people);
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.message).toMatch(/^people: /);
+    expect(server.events()).toEqual([]);
+  });
+
+  it("keeps a disabled name the event already has", async () => {
+    const server = createMockServer([{ ...standup, people: [2] }]);
+    server.setDisabled("bob", true);
+
+    expect((await edit(server, [2])).status).toBe(200);
+    expect(server.events()[0].people).toEqual([2]);
+  });
+
+  it("answers 409, not 400, for a stale edit with an unknown id", async () => {
+    const server = createMockServer([standup]);
+
+    expect((await edit(server, [9], 5)).status).toBe(409);
+  });
+});
+
 function send(method: string, body?: unknown): RequestInit {
   return { method, headers: JSON_HEADERS, body: body === undefined ? undefined : JSON.stringify(body) };
 }
@@ -161,11 +211,19 @@ describe("mock server devices", () => {
   });
 
   it("starts registered to alice, an admin, with every name", async () => {
-    expect(await sessionOf(createMockServer())).toEqual({
+    const server = createMockServer();
+    server.setDisabled("carol", true);
+
+    expect(await sessionOf(server)).toEqual({
       status: "registered",
+      nameId: 1,
       name: "alice",
       isAdmin: true,
-      names: ["alice", "bob", "carol"],
+      names: [
+        { id: 1, name: "alice", isDisabled: false },
+        { id: 2, name: "bob", isDisabled: false },
+        { id: 3, name: "carol", isDisabled: true },
+      ],
     });
   });
 

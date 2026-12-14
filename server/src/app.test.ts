@@ -32,6 +32,7 @@ function eventBody(overrides: Record<string, unknown> = {}) {
     title: "Team lunch",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
+    people: [],
     ...overrides,
   };
 }
@@ -131,6 +132,30 @@ describe("POST /api/events", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM events").get()).toEqual({ n: 0 });
   });
 
+  it.each([
+    ["is missing", undefined],
+    ["holds an unknown id", [99]],
+  ])("returns 400 naming people when people %s and stores nothing", async (_case, people) => {
+    const { app, db } = setup();
+    const res = await send(app, "POST", "/api/events", eventBody({ people }));
+    const body = errorBodySchema.parse(await res.json());
+
+    expect(res.status).toBe(400);
+    expect(body.error.code).toBe("bad_request");
+    expect(body.error.message).toMatch(/^people: /);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM events").get()).toEqual({ n: 0 });
+  });
+
+  it("answers the stored ids in ascending order", async () => {
+    const { app, db } = setup();
+    db.exec("INSERT INTO names (name) VALUES ('bob'), ('carol')");
+
+    const res = await send(app, "POST", "/api/events", eventBody({ people: [2, 1, 2] }));
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ people: [1, 2] });
+  });
+
   it("returns 400 naming end when end is before start", async () => {
     const { app } = setup();
     const res = await send(app, "POST", "/api/events", eventBody({ end: "2026-05-02T09:00:00.000Z" }));
@@ -155,6 +180,27 @@ describe("POST /api/events", () => {
 });
 
 describe("PUT /api/events/:id", () => {
+  it("returns 400 naming people for an unknown id and keeps the event", async () => {
+    const { app } = setup();
+    const created = await create(app);
+
+    const res = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ version: 1, people: [99] }));
+
+    expect(res.status).toBe(400);
+    expect(errorBodySchema.parse(await res.json()).error.message).toMatch(/^people: /);
+    expect(await (await app.request(`/api/events/${created.id}`)).json()).toMatchObject({ version: 1 });
+  });
+
+  it("returns 409, not 400, for a stale edit with an unknown id", async () => {
+    const { app } = setup();
+    const created = await create(app);
+    await send(app, "PUT", `/api/events/${created.id}`, eventBody({ version: 1 }));
+
+    const res = await send(app, "PUT", `/api/events/${created.id}`, eventBody({ version: 1, people: [99] }));
+
+    expect(res.status).toBe(409);
+  });
+
   it("returns 200 with version raised by 1 and logs an edited row", async () => {
     const { app } = setup();
     const created = await create(app);
@@ -552,9 +598,10 @@ describe("POST /api/device/session", () => {
 
     expect(await (await ask(device.cookie)).json()).toEqual({
       status: "registered",
+      nameId: 1,
       name: "bob",
       isAdmin: true,
-      names: ["bob"],
+      names: [{ id: 1, name: "bob", isDisabled: false }],
     });
     db.exec("UPDATE names SET is_disabled = 1");
     expect(await (await ask(device.cookie)).json()).toEqual({ status: "blocked" });

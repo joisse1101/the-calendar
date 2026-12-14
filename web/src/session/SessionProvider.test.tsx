@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { getAdminOverview, listEvents } from "../api/client";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "../editing/CalendarApp";
-import { useSession } from "./SessionContext";
+import { useNames, useSession } from "./SessionContext";
 import { POLL_MS, SessionProvider, WELCOME_MS } from "./SessionProvider";
 
 const RANGE = { from: "2030-03-01T00:00:00.000Z", to: "2030-03-31T00:00:00.000Z" };
@@ -222,6 +222,32 @@ describe("asking for the state", () => {
 
     // The load, the request that was waiting and one more for what was asked meanwhile.
     expect(sessionRequests()).toBe(3);
+  });
+
+  test("offers this name's id, every name with its disabled flag and the names as text", async () => {
+    function Shown() {
+      const { nameId, names } = useSession();
+      return <p>{JSON.stringify({ nameId, names, badgeNames: useNames() })}</p>;
+    }
+    server.registerThisDevice("bob");
+    server.setDisabled("carol", true);
+
+    render(
+      <SessionProvider>
+        <Shown />
+      </SessionProvider>,
+    );
+    await wait();
+
+    expect(JSON.parse(screen.getByText(/nameId/).textContent ?? "")).toEqual({
+      nameId: 2,
+      names: [
+        { id: 1, name: "alice", isDisabled: false },
+        { id: 2, name: "bob", isDisabled: false },
+        { id: 3, name: "carol", isDisabled: true },
+      ],
+      badgeNames: ["alice", "bob", "carol"],
+    });
   });
 
   test("shows only the wordmark while the first answer is on its way", async () => {

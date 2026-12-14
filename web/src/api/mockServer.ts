@@ -5,6 +5,7 @@ import {
   eventUpdateSchema,
   nameInputSchema,
   nameUpdateSchema,
+  normalisePeople,
   type AdminLogEntry,
   type AdminName,
   type AdminOverview,
@@ -23,7 +24,7 @@ export interface MockWrite {
 
 /** Event fields a test supplies when seeding the store. */
 export type SeedEvent = Pick<CalendarEvent, "title" | "start" | "end"> &
-  Partial<Pick<CalendarEvent, "allDay">>;
+  Partial<Pick<CalendarEvent, "allDay" | "people">>;
 
 export interface MockServer {
   /** Drop-in replacement for fetch: `vi.stubGlobal("fetch", server.fetch)`. */
@@ -163,6 +164,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   function seed(event: SeedEvent): CalendarEvent {
     const created: CalendarEvent = {
       allDay: false,
+      people: [],
       ...event,
       id: nextId,
       version: 1,
@@ -244,7 +246,13 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
       return { status: "pending", code: device.code!, expiresAt: device.codeExpiresAt! };
     }
     if (owner.isDisabled) return { status: "blocked" };
-    return { status: "registered", name: owner.name, isAdmin: owner.isAdmin, names: names.map((entry) => entry.name) };
+    return {
+      status: "registered",
+      nameId: owner.id,
+      name: owner.name,
+      isAdmin: owner.isAdmin,
+      names: names.map(({ id, name, isDisabled }) => ({ id, name, isDisabled })),
+    };
   }
 
   function session(): Response {
@@ -308,7 +316,11 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
-    const created = seed(parsed.data);
+    const people = normalisePeople(parsed.data.people, [], names);
+    if (!people.ok) {
+      return errorResponse(400, `people: ${people.reason}`);
+    }
+    const created = seed({ ...parsed.data, people: people.people });
     record("added", created, editor);
     return jsonResponse(201, created);
   }
@@ -326,7 +338,11 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     if (version !== existing.version) {
       return errorResponse(409, `Event ${id} is at version ${existing.version}`, { current: existing });
     }
-    const updated: CalendarEvent = { ...existing, ...fields, version: existing.version + 1 };
+    const people = normalisePeople(fields.people, existing.people, names);
+    if (!people.ok) {
+      return errorResponse(400, `people: ${people.reason}`);
+    }
+    const updated: CalendarEvent = { ...existing, ...fields, people: people.people, version: existing.version + 1 };
     store.set(id, updated);
     record("edited", updated, editor);
     return jsonResponse(200, updated);

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { openDatabase, type Db } from "./db.js";
 import {
   NotFoundError,
+  PeopleRefusedError,
   VersionConflictError,
   createEvent,
   deleteEvent,
@@ -19,6 +20,7 @@ function newEvent(overrides: Record<string, unknown> = {}) {
     title: "Team lunch",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
+    people: [],
     ...overrides,
   });
 }
@@ -29,6 +31,7 @@ function editOf(version: number, overrides: Record<string, unknown> = {}) {
     start: "2026-05-02T18:00:00.000Z",
     end: "2026-05-02T19:00:00.000Z",
     version,
+    people: [],
     ...overrides,
   });
 }
@@ -183,6 +186,119 @@ describe("deleteEvent", () => {
   it("throws NotFoundError for a missing event", () => {
     const db = setup();
     expect(() => remove(db, 5, 1)).toThrow(NotFoundError);
+  });
+});
+
+describe("event people", () => {
+  /** A database holding alice, bob and carol, so that alice and bob are not everyone. */
+  function setupThree(): { db: Db; carol: number } {
+    const db = setup();
+    return { db, carol: addName(db, "carol") };
+  }
+
+  const peopleRows = (db: Db) =>
+    db.prepare("SELECT event_id, name_id FROM event_people ORDER BY event_id, name_id").all();
+
+  const disable = (db: Db, id: number) => db.prepare("UPDATE names SET is_disabled = 1 WHERE id = ?").run(id);
+
+  it("stores two people and reads them in ascending order, by id and in a range", () => {
+    const { db } = setupThree();
+
+    const created = create(db, newEvent({ people: [BOB, ALICE] }));
+
+    expect(created.people).toEqual([ALICE, BOB]);
+    expect(getEvent(db, 1)?.people).toEqual([ALICE, BOB]);
+    expect(listEvents(db, "2026-05-01T00:00:00.000Z", "2026-05-31T00:00:00.000Z")[0].people).toEqual([ALICE, BOB]);
+  });
+
+  it("stores every enabled name as no rows", () => {
+    const { db, carol } = setupThree();
+
+    const created = create(db, newEvent({ people: [ALICE, BOB, carol] }));
+
+    expect(created.people).toEqual([]);
+    expect(peopleRows(db)).toEqual([]);
+  });
+
+  it("replaces the people on an edit", () => {
+    const { db, carol } = setupThree();
+    create(db, newEvent({ people: [ALICE, BOB] }));
+
+    expect(update(db, 1, editOf(1, { people: [carol] })).people).toEqual([carol]);
+  });
+
+  it("keeps the two names on a rename after a third was added", () => {
+    const db = setup();
+    create(db, newEvent({ people: [ALICE] }));
+    disable(db, ALICE);
+    addName(db, "carol");
+
+    expect(update(db, 1, editOf(1, { people: [ALICE] })).people).toEqual([ALICE]);
+  });
+
+  it.each([
+    ["an unknown id", [99]],
+    ["a disabled name", [BOB]],
+  ])("refuses %s on create and stores nothing", (_case, people) => {
+    const { db } = setupThree();
+    disable(db, BOB);
+
+    expect(() => create(db, newEvent({ people }))).toThrow(PeopleRefusedError);
+
+    expect(db.prepare("SELECT count(*) AS n FROM events").get()).toEqual({ n: 0 });
+    expect(peopleRows(db)).toEqual([]);
+    expect(listChangeLog(db)).toEqual([]);
+  });
+
+  it("changes nothing when an edit adds a disabled name", () => {
+    const { db } = setupThree();
+    create(db, newEvent({ people: [ALICE] }));
+    disable(db, BOB);
+
+    expect(() => update(db, 1, editOf(1, { people: [ALICE, BOB] }))).toThrow(PeopleRefusedError);
+
+    expect(getEvent(db, 1)).toMatchObject({ title: "Team lunch", version: 1, people: [ALICE] });
+    expect(listChangeLog(db)).toHaveLength(1);
+  });
+
+  it("reports a clash, not the people, for a stale edit with an unknown id", () => {
+    const { db } = setupThree();
+    create(db);
+    update(db, 1, editOf(1));
+
+    expect(() => update(db, 1, editOf(1, { people: [99] }))).toThrow(VersionConflictError);
+  });
+
+  it("stores no people when the log row of a create cannot be written", () => {
+    const { db } = setupThree();
+    db.exec(
+      `CREATE TRIGGER fail_log BEFORE INSERT ON change_log
+       BEGIN SELECT RAISE(ABORT, 'log failed'); END;`,
+    );
+
+    expect(() => create(db, newEvent({ people: [ALICE] }))).toThrow(/log failed/);
+
+    expect(peopleRows(db)).toEqual([]);
+  });
+
+  it("removes a deleted event's people and keeps the names", () => {
+    const { db } = setupThree();
+    create(db, newEvent({ people: [ALICE, BOB] }));
+    create(db, newEvent({ people: [BOB] }));
+
+    remove(db, 1, 1);
+
+    expect(peopleRows(db)).toEqual([{ event_id: 2, name_id: BOB }]);
+    expect(db.prepare("SELECT count(*) AS n FROM names").get()).toEqual({ n: 3 });
+  });
+
+  it("keeps the people when a delete is stale", () => {
+    const { db } = setupThree();
+    create(db, newEvent({ people: [ALICE] }));
+
+    expect(() => remove(db, 1, 2)).toThrow(VersionConflictError);
+
+    expect(peopleRows(db)).toEqual([{ event_id: 1, name_id: ALICE }]);
   });
 });
 

@@ -16,7 +16,7 @@ beforeEach(async () => {
   const server = createMockServer([]);
   vi.stubGlobal("fetch", server.fetch);
   // A write puts the event in the change log, which is where its last editor comes from.
-  await createEvent({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false });
+  await createEvent({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, people: [] });
 });
 
 afterEach(() => {

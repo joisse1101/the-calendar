@@ -1,12 +1,15 @@
+import type { SessionName } from "@calendar/shared";
 import { createContext, useContext } from "react";
 
 /** What a registered device knows about itself. */
 export interface Session {
   /** The name this device is registered to. */
+  /** The id of that name, as `people` lists use it. */
+  nameId: number;
   name: string;
   isAdmin: boolean;
-  /** Every name, in the order added; a name's place in it gives its badge colour. */
-  names: readonly string[];
+  /** Every name, disabled ones included, in id order, which is the order added. */
+  names: readonly SessionName[];
   /**
    * Asks the server for the device's state again, after the current request if one is waiting.
    * The function stays the same between renders.
@@ -25,7 +28,10 @@ export function useSession(): Session {
   return session;
 }
 
-/** The names in the order added, or none outside a provider. */
+/**
+ * The names as text in the order added, or none outside a provider. A name's place in this list
+ * gives its badge colour.
+ */
 export function useNames(): readonly string[] {
-  return useContext(SessionContext)?.names ?? [];
+  return useContext(SessionContext)?.names.map((entry) => entry.name) ?? [];
 }

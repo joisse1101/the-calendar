@@ -186,12 +186,17 @@ function toSession(db: Db, row: DeviceRow, now: string): DeviceSession {
   if (row.is_disabled === 1) {
     return { status: "blocked" };
   }
-  const names = db.prepare("SELECT name FROM names ORDER BY id").all() as { name: string }[];
+  const names = db.prepare("SELECT id, name, is_disabled FROM names ORDER BY id").all() as {
+    id: number;
+    name: string;
+    is_disabled: number;
+  }[];
   return {
     status: "registered",
+    nameId: row.name_id,
     name: row.name,
     isAdmin: row.is_admin === 1,
-    names: names.map((entry) => entry.name),
+    names: names.map((entry) => ({ id: entry.id, name: entry.name, isDisabled: entry.is_disabled === 1 })),
   };
 }
 

@@ -13,6 +13,7 @@ export function mockEvent(title: string, day: Date, h: number): CalendarEvent {
     start: start.toISOString(),
     end: end.toISOString(),
     allDay: false,
+    people: [],
     version: 1,
     createdAt: "2030-01-01T00:00:00.000Z",
     updatedAt: "2030-01-01T00:00:00.000Z",

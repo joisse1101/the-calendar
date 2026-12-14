@@ -5,14 +5,20 @@ export const NAME_MAX_LENGTH = 60;
 export const LABEL_MAX_LENGTH = 60;
 /** A security code as typed: 6 characters, with room for a hyphen and spaces. */
 export const CODE_INPUT_MAX_LENGTH = 16;
+/** The most name ids one write may send in `people`. */
+export const PEOPLE_MAX_COUNT = 100;
 
 const dateTimeSchema = z.iso.datetime();
+
+const nameIdSchema = z.number().int().positive();
 
 const eventFieldsShape = {
   title: z.string().min(1).max(TITLE_MAX_LENGTH),
   start: dateTimeSchema,
   end: dateTimeSchema,
   allDay: z.boolean().default(false),
+  /** Name ids; empty means Everyone. Required, so that leaving it out cannot mean Everyone. */
+  people: z.array(nameIdSchema).max(PEOPLE_MAX_COUNT),
 };
 
 const endNotBeforeStart = {
@@ -48,6 +54,8 @@ export const eventSchema = z.object({
   start: z.string(),
   end: z.string(),
   allDay: z.boolean(),
+  /** Name ids in ascending order; empty means Everyone. */
+  people: z.array(nameIdSchema),
   version: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -67,6 +75,13 @@ export const changeLogEntrySchema = z.object({
   at: z.string(),
 });
 
+/** A name as a registered device is told about it. */
+export const sessionNameSchema = z.object({
+  id: nameIdSchema,
+  name: z.string(),
+  isDisabled: z.boolean(),
+});
+
 /** Body of the answer to POST /api/device/session. */
 export const deviceSessionSchema = z.discriminatedUnion("status", [
   z.object({
@@ -78,10 +93,11 @@ export const deviceSessionSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("blocked") }),
   z.object({
     status: z.literal("registered"),
+    nameId: nameIdSchema,
     name: z.string(),
     isAdmin: z.boolean(),
-    /** Every name, in the order added. */
-    names: z.array(z.string()),
+    /** Every name, disabled ones included, in id order. */
+    names: z.array(sessionNameSchema),
   }),
 ]);
 
@@ -173,6 +189,7 @@ export type EventDelete = z.output<typeof eventDeleteSchema>;
 export type CalendarEvent = z.infer<typeof eventSchema>;
 export type ChangeAction = z.infer<typeof changeActionSchema>;
 export type ChangeLogEntry = z.infer<typeof changeLogEntrySchema>;
+export type SessionName = z.infer<typeof sessionNameSchema>;
 export type DeviceSession = z.infer<typeof deviceSessionSchema>;
 export type AdminDevice = z.infer<typeof adminDeviceSchema>;
 export type AdminName = z.infer<typeof adminNameSchema>;
@@ -184,3 +201,37 @@ export type NameUpdate = z.output<typeof nameUpdateSchema>;
 export type DeviceInput = z.output<typeof deviceInputSchema>;
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export type ErrorBody = z.infer<typeof errorBodySchema>;
+
+export type NormalisedPeople = { ok: true; people: number[] } | { ok: false; reason: string };
+
+function isSameList(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+/**
+ * The list of name ids to store for a submitted one, where an empty list means Everyone.
+ * `stored` is what the event already has, in ascending order; none for a new event. A list equal
+ * to it is kept, so an edit of other fields never changes who the event is for. Otherwise an
+ * unknown id and a newly added disabled name are refused, and exactly all enabled names become
+ * Everyone.
+ */
+export function normalisePeople(
+  submitted: readonly number[],
+  stored: readonly number[],
+  names: readonly Pick<SessionName, "id" | "isDisabled">[],
+): NormalisedPeople {
+  const people = [...new Set(submitted)].sort((a, b) => a - b);
+  if (isSameList(people, stored)) return { ok: true, people };
+
+  for (const id of people) {
+    const name = names.find((entry) => entry.id === id);
+    if (!name) return { ok: false, reason: `there is no name with id ${id}` };
+    if (name.isDisabled && !stored.includes(id)) {
+      return { ok: false, reason: `the name with id ${id} is disabled` };
+    }
+  }
+
+  const enabled = names.filter((entry) => !entry.isDisabled).map((entry) => entry.id);
+  const isEveryone = isSameList(people, enabled.sort((a, b) => a - b));
+  return { ok: true, people: isEveryone ? [] : people };
+}

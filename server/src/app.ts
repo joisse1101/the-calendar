@@ -25,6 +25,7 @@ import {
 } from "./devices.js";
 import {
   NotFoundError,
+  PeopleRefusedError,
   VersionConflictError,
   createEvent,
   deleteEvent,
@@ -263,7 +264,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.notFound((c) => errorResponse(c, 404, "not_found", "Route not found"));
 
   app.onError((error, c) => {
-    if (error instanceof BadRequestError) {
+    if (error instanceof BadRequestError || error instanceof PeopleRefusedError) {
       return errorResponse(c, 400, "bad_request", error.message);
     }
     if (error instanceof DeviceUnregisteredError) {
