@@ -1,7 +1,9 @@
 import { Button, EditorBadge } from "../components";
 import { formatDate, formatEventTime } from "../lib/calendarDates";
+import { peopleText } from "../lib/eventPeople";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { firstName } from "../lib/people";
+import { useSessionNames } from "../session/SessionContext";
 import { EventButton } from "./EventButton";
 import type { ViewProps } from "./types";
 import "./DayView.css";
@@ -16,6 +18,7 @@ export type DayViewProps = Omit<ViewProps, "onSelectDate"> & {
 export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors, isUnread = false }: DayViewProps) {
   const dayEvents = groupByDay(events).get(toDayKey(date)) ?? [];
   const label = formatDate(date);
+  const names = useSessionNames();
   return (
     <section aria-label={label} className="day-view">
       {dayEvents.length === 0 ? (
@@ -33,8 +36,9 @@ export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors, 
               <li key={event.id} className="day-view__row">
                 <span className="day-view__time">{formatEventTime(event)}</span>
                 <div className="day-view__chip">
-                  <EventButton event={event} onSelect={onSelectEvent} />
+                  <EventButton event={event} place="day" onSelect={onSelectEvent} />
                 </div>
+                <span className="day-view__who">{peopleText(event.people, names)}</span>
                 {editor && (
                   <div className="day-view__by">
                     <EditorBadge name={editor} size="sm" />

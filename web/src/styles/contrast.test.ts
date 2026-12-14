@@ -71,7 +71,17 @@ const lightOnlyPairs: Pair[] = [["--brand-text-dark", "--brand-surface-subtle"]]
 /** The 18% of the chip's tint, as the alpha of an 8-digit hex colour. */
 const CHIP_TINT_ALPHA = "2e";
 
-/** What the chip's tint of the accent colour lies over: a card or an outside-month cell. */
+/** The colour behind each of the chip's colour classes. */
+const chipColours: Record<string, string> = {
+  p0: "--editor-0",
+  p1: "--editor-1",
+  p2: "--editor-2",
+  p3: "--editor-3",
+  "p-all": "--brand-accent",
+  "p-many": "--muted-ink",
+};
+
+/** What a chip's tint lies over: a card or an outside-month cell. */
 const chipBases = ["--bg-surface", "--bg-main"];
 
 /** Large text and non-text parts (control borders, selected outlines) need 3:1. */
@@ -136,12 +146,18 @@ describe("contrast", () => {
       const header = blend(resolve(tokens[theme], "--bg-glass"), resolve(tokens[theme], "--bg-main"));
       expect(ratio(resolve(tokens[theme], "--color-danger"), header)).toBeGreaterThanOrEqual(4.5);
     });
-    for (const base of chipBases) {
-      test(`chip text on the accent tint over ${base} >= 4.5:1 (${theme})`, () => {
-        const tint = `${resolve(tokens[theme], "--brand-accent")}${CHIP_TINT_ALPHA}`;
-        const background = blend(tint, resolve(tokens[theme], base));
-        expect(ratio(resolve(tokens[theme], "--text-main"), background)).toBeGreaterThanOrEqual(4.5);
-      });
+    for (const [colourClass, colour] of Object.entries(chipColours)) {
+      for (const base of chipBases) {
+        // EventChip.css writes the time on Everyone's tint in the main colour.
+        const time = colourClass === "p-all" ? "--text-main" : "--text-muted";
+        for (const text of ["--text-main", time]) {
+          test(`chip text ${text} on the ${colourClass} tint over ${base} >= 4.5:1 (${theme})`, () => {
+            const tint = `${resolve(tokens[theme], colour)}${CHIP_TINT_ALPHA}`;
+            const background = blend(tint, resolve(tokens[theme], base));
+            expect(ratio(resolve(tokens[theme], text), background)).toBeGreaterThanOrEqual(4.5);
+          });
+        }
+      }
     }
     for (const pair of largePairs) {
       test(`large text and icons ${pair[0]} on ${pair[1]} >= 3:1 (${theme})`, () => check(theme, pair, 3));

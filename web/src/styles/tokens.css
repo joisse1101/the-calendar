@@ -112,6 +112,9 @@
   --chip-min-h: 1.5rem;
   --chip-pad-y: 0.125rem;
   --chip-dot: 0.5rem;
+  /* A person's mark on a chip, and the group icon inside Everyone's */
+  --mark-size: 1.125rem;
+  --mark-icon-size: 0.6875rem;
   --badge-sm: 1.5rem;
   --badge-md: 2rem;
   --badge-lg: 2.75rem;
@@ -168,12 +171,13 @@
   /* Phone day grid and the footer above the tab bar */
   --day-row-h: 3.25rem;
   --day-circle: 1.75rem;
-  --day-dot: 0.375rem;
   --footer-h: 4.25rem;
   --caps-tracking: 0.04em;
   --week-column-min-h: 26rem;
   --day-box-min-h: 24rem;
   --day-time-width: 5rem;
+  /* The day view's column that names who an event is for */
+  --day-who-width: 8rem;
   --day-chip-basis: 14rem;
   --day-editor-basis: 12rem;
   /* Width of the event dialog, so it does not resize as messages come and go */

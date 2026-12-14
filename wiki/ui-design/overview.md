@@ -32,7 +32,8 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | IconButton | All standard button attributes except `type` | A borderless button that holds one icon and needs a label |
 | ViewSelector | `value`, `onChange`, and optional `options`, `label`, `showLabel` | A row of choices as a radio group; Month, Week and Day unless `options` says otherwise, and the admin page uses it for its own choices |
 | Switch | `checked`, `onChange(checked)`, `label`, optional `size`, `disabled` | A track and thumb with the switch role; a disabled one shows its setting and cannot be moved |
-| EventChip | `title`, optional `time` | One line with a dot, the time and the title on a tint of the accent colour, the same for every event |
+| EventChip | `title`, `people`, optional `time` and `stacked` | The marks, the time and the title on a tint of the colour of who it is for, on one line or with the marks and time above the title |
+| PeopleMarks | `people` | A group icon for Everyone, or up to three circles with letters and "+N", announced with the full names |
 | EditorBadge | `name`, optional `size` | Initials in a ring of that name's colour, with the full name for screen readers |
 | DeviceAccount | `name`, `isAdmin`, optional `onOpenAdmin` | "This device" with the name, which nothing can change, and the Admin link for admins; a strip on a phone |
 | ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `destructive`, `message`, `error` | A native modal dialog; Cancel has the focus, and Escape or a press outside cancels |
@@ -59,7 +60,7 @@ Token names are the design system's names and say what a value is for. They are 
 | Brand | `--brand-accent`, `--brand-hover`, `--brand-active`, `--brand-text` and related `--brand-*` names |
 | Status | `--color-danger`, `--color-success`, `--color-info`, `--color-warning` |
 | Borders and inputs | `--border-subtle`, `--border-color`, `--border-focus`, `--input-bg`, `--input-border` |
-| People and changes | `--editor-0` to `--editor-3`, `--change-added`, `--change-edited`, `--change-removed` |
+| People and changes | `--editor-0` to `--editor-3` (one person's badge, mark, tint and dot), `--brand-accent` for Everyone, `--muted-ink` for several people, `--change-added`, `--change-edited`, `--change-removed` |
 | Shape and size | `--tap` (the 2.75rem touch target), `--radius-md`, `--radius`, `--header-h`, `--tabbar-h`, `--shadow-sm` to `--shadow-lg` |
 | Type | `--font-family-display` (Newsreader), `--font-family-body` (Inter), `--font-family-mono` (JetBrains Mono), `--font-xs`, `--font-sm` |
 
@@ -83,6 +84,6 @@ A design value changes only when a listed text pair would fall below 4.5:1, by t
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/`: the contrast of every listed token pair and of event text on the chip tint, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
+Checked by the tests in `web/src/`: the contrast of every listed token pair and of the title and time text on each of the six chip tints, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
 
 Unchecked: tap size measured on a real device, because jsdom does no layout. The responsive-layout change covers that. Unchecked: the dialog's focus behaviour in every real browser, because the tests run it under jsdom with stubbed methods. Assumed: no content security policy blocks the inline theme script, because the foundations change sets none.

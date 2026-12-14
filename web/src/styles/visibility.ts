@@ -23,7 +23,6 @@ export const VISIBILITY: readonly VisibilityRow[] = [
   { part: "phone day grid and day list", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
   { part: "tab bar", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
   { part: "recent-changes panel", phone: false, tablet: true, desktop: true, hiddenBy: "css" },
-  { part: "editor badge in month cell", phone: false, tablet: false, desktop: true, hiddenBy: "css" },
   { part: "name indicator", phone: true, tablet: true, desktop: true },
   { part: "admin link (admin devices only)", phone: true, tablet: true, desktop: true },
 ];

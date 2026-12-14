@@ -6,6 +6,7 @@ The web app shows events in a month, a week and a day view, and lets every regis
 | --- | --- |
 | See a whole month | Choose Month in the view selector, see [The three views](#the-three-views) |
 | See one week or one day | Choose Week or Day, see [The three views](#the-three-views) |
+| Tell who an event is for | Look at its colour and marks, see [Who an event is for](#who-an-event-is-for) |
 | Move to another period | Use Previous, Next or Today, see [Header](#header) |
 | Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
 | Change an event | Select the event, edit the form and press "Save event", see [Add or edit an event](#add-or-edit-an-event) |
@@ -19,17 +20,27 @@ The header at the top holds the name The Calendar, the Previous and Next arrows,
 
 ## The three views
 
-All three views show the same events for the period on screen, so a change made in one is visible in the others. A line above the view names the selected day and counts its events, such as "Saturday 12 December" and "2 events". A badge on an event marks who last changed it.
+All three views show the same events for the period on screen, so a change made in one is visible in the others. A line above the view names the selected day and counts its events, such as "Saturday 12 December" and "2 events". Each event shows who it is for, see [Who an event is for](#who-an-event-is-for).
 
-Month shows a grid of days. A cell holds at most three events, and a "+N more" button opens the Day view for the rest. On a desktop each event carries its last editor's badge, which a tablet leaves out to save room. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
+Month shows a grid of days. A cell holds at most three events, and a "+N more" button opens the Day view for the rest. A timed event shows its marks and start time on a row above the title, and an all-day event is one line without a time. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
 
-Week shows one column per day with a date button that selects the day, and each event carries its last editor's badge and first name. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
+Week shows one column per day with a date button that selects the day. Each event shows its marks and its start time, or "All day", above the title, and a long title wraps. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
 
-Day shows the events of one date as rows with the time, the event and "Last changed by" with the editor's first name. A day with no events says "Nothing planned for this day." and offers Add event.
+Day shows the events of one date as rows with the time, the event, who it is for in words and "Last changed by" with the editor's first name beside the editor's badge. Month and Week show no editor badge. A day with no events says "Nothing planned for this day." and offers Add event.
 
 The first time events load, the page shows "Loading events…" in place of the view. From then on the view stays on screen when you move to another period or view. Until the events arrive it shows no events and no count, and does not call the period empty. A thin bar along its top edge marks a load that takes more than a moment (about 300 ms), so a fast answer does not flash one. The bar takes no room, and it carries the text "Loading events…" for screen readers.
 
 A period you have already seen shows its events straight away, with no bar, while they are read again in the background. A change another person made appears when that read answers. After a save or delete the page forgets the periods it is not showing, so they load like new ones. When the server answers with an error the page shows an alert with the reason and a Retry button; events already on screen for that period stay.
+
+## Who an event is for
+
+An event is for Everyone or for some of the names an admin manages. Its chip is tinted with one of four colours when it is for one person, taken from the order in which names were added, with the accent colour for Everyone and grey for several people.
+
+The marks on the chip repeat this without colour. Everyone has a group icon, and other events have one circle per name, up to three, then "+N" for the rest. A circle holds the first letter of the name. When another name starts with the same letter it holds as many letters as it takes to tell them apart, so "Jane" and "John" show "Ja" and "Jo". Pointing at the marks shows the full names.
+
+Where there is room the names are written out: in the Day view's own column and in the phone's day list. They are first names, or full names where two people share a first name. A screen reader hears each event as its title, its start time or "All day", and the names. A name added while the page was open reads "Someone" until the page has asked for the names again, which it does by itself.
+
+The event form does not ask who an event is for yet. A new event is for Everyone, and an edit keeps the event's people.
 
 ## When the server cannot be reached
 

@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { TestSession } from "../test/session";
 import { DayView } from "./DayView";
 import { mockEvent } from "./fixtures";
 
@@ -27,8 +28,23 @@ describe("DayView", () => {
       />,
     );
     const row = screen.getByRole("listitem");
-    for (const text of ["10:00", "Market day", "Last changed by Bob"]) expect(row).toHaveTextContent(text);
+    for (const text of ["10:00", "Market day", "Everyone", "Last changed by Bob"]) expect(row).toHaveTextContent(text);
     expect(screen.queryByRole("button", { name: "Add event" })).toBeNull();
+  });
+
+  test("names who each event is for in a column of its own, with a one-line chip without the time", () => {
+    const events = [mockEvent("Market day", MARCH_4, 10), { ...mockEvent("Pottery", MARCH_4, 15), people: [1, 2] }];
+    render(
+      <TestSession>
+        <DayView events={events} date={MARCH_4} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />
+      </TestSession>,
+    );
+    const [market, pottery] = screen.getAllByRole("listitem");
+    expect(market.querySelector(".day-view__who")).toHaveTextContent("Everyone");
+    expect(pottery.querySelector(".day-view__who")).toHaveTextContent("alice, bob");
+    const button = within(pottery).getByRole("button", { name: "Pottery, 15:00, alice, bob" });
+    expect(button.querySelector(".event-chip--stacked")).toBeNull();
+    expect(button.querySelector(".event-chip__time")).toBeNull();
   });
 
   test("selects an event", async () => {

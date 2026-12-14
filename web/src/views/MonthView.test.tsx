@@ -31,11 +31,21 @@ describe("MonthView", () => {
     setup();
     const cell = screen.getByRole("gridcell", { name: "Monday, March 4, 2030" });
     expect(within(cell).getByText("Standup with alice")).toBeInTheDocument();
-    expect(within(cell).getByRole("button", { name: "09:00 Standup with alice" })).toBeInTheDocument();
+    expect(within(cell).getByRole("button", { name: "Standup with alice, 09:00, Everyone" })).toBeInTheDocument();
     const other = screen.getByRole("gridcell", { name: "Wednesday, March 6, 2030" });
     expect(within(other).getByText("Review with bob")).toBeInTheDocument();
-    expect(within(other).getByRole("button", { name: "14:00 Review with bob" })).toBeInTheDocument();
+    expect(within(other).getByRole("button", { name: "Review with bob, 14:00, Everyone" })).toBeInTheDocument();
     expect(within(cell).queryByText("Review with bob")).toBeNull();
+  });
+
+  test("stacks a timed event's chip and keeps an all-day one on one line without a time", () => {
+    const events = [mockEvent("Timed", MARCH_4, 9), { ...mockEvent("Whole day", MARCH_4, 10), allDay: true }];
+    render(<MonthView events={events} date={MARCH_4} onSelectDate={vi.fn()} onSelectEvent={vi.fn()} onOpenDay={vi.fn()} />);
+    const timed = screen.getByRole("button", { name: "Timed, 09:00, Everyone" });
+    expect(timed.querySelector(".event-chip--stacked .event-chip__time")).toHaveTextContent("09:00");
+    const allDay = screen.getByRole("button", { name: "Whole day, All day, Everyone" });
+    expect(allDay.querySelector(".event-chip--stacked")).toBeNull();
+    expect(allDay.querySelector(".event-chip__time")).toBeNull();
   });
 
   test("only the selected day is in the tab order", () => {

@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { TestSession } from "../test/session";
 import { mockEvent } from "./fixtures";
 import { WeekView } from "./WeekView";
 
@@ -49,20 +50,16 @@ describe("WeekView", () => {
     expect(onAddEvent).toHaveBeenCalledWith(MARCH_4);
   });
 
-  test("marks each event with its last editor's badge and first name", () => {
-    const event = mockEvent("Sync", MARCH_4, 9);
+  test("stacks every chip, says All day, and shows who it is for but no editor badge", () => {
+    const event = { ...mockEvent("Sync", MARCH_4, 9), allDay: true, people: [2] };
     render(
-      <WeekView
-        events={[event]}
-        date={MARCH_4}
-        onSelectDate={vi.fn()}
-        onSelectEvent={vi.fn()}
-        onAddEvent={vi.fn()}
-        lastEditors={new Map([[event.id, "Bob Smith"]])}
-      />,
+      <TestSession>
+        <WeekView events={[event]} date={MARCH_4} onSelectDate={vi.fn()} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />
+      </TestSession>,
     );
-    const monday = screen.getByRole("list", { name: "Events on Monday, March 4, 2030" });
-    expect(within(monday).getByRole("img", { name: "Bob Smith" })).toHaveTextContent("BS");
-    expect(within(monday).getByText("Bob")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Sync, All day, bob" });
+    expect(button.querySelector(".event-chip--stacked .event-chip__time")).toHaveTextContent("All day");
+    expect(within(button).getByRole("img")).toHaveAccessibleName("bob");
+    expect(document.querySelector(".editor-badge")).toBeNull();
   });
 });

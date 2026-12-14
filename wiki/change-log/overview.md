@@ -6,7 +6,7 @@ The calendar keeps a log of who added, edited or removed an event, and shows the
 | --- | --- |
 | Know which name my changes appear under | Look for "This device" in the header, see [The name on your changes](#the-name-on-your-changes) |
 | See the latest changes | Look at the Recent changes panel, or the Changes tab on a phone, see [Recent changes](#recent-changes) |
-| See who last edited an event | Look at the badge on the event, see [Last edited by](#last-edited-by) |
+| See who last edited an event | Look at the event in the Day view, see [Last edited by](#last-edited-by) |
 | Know what the name controls | See [What the name controls](#what-the-name-controls) |
 | Understand how it is built | Read the [design](design.md) |
 
@@ -24,7 +24,7 @@ With no changes the list says "No changes yet. Add, edit or delete an event and 
 
 ## Last edited by
 
-The month and week views mark each event with the badge of whoever last changed it, taken from the newest log entry for that event, and the Day view also says "Last changed by" with the first name. The event form does not show it; it shows "Saving as" with your own name.
+The Day view marks each event with the badge of whoever last changed it, taken from the newest log entry for that event, and says "Last changed by" with the first name. The Month and Week views and the phone's day list show no editor badge, because a second coloured letter would be mistaken for who the event is for. A phone has no Day view, so it shows the last editor only in the change list. The event form does not show it; it shows "Saving as" with your own name.
 
 ## What the name controls
 

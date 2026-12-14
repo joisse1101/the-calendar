@@ -53,26 +53,17 @@ function present(container: HTMLElement): Record<string, boolean> {
     "tab bar": screen.queryByRole("navigation", { name: "Main" }) !== null,
     // Kept in the markup at every width; CSS hides it at phone width.
     "recent-changes panel": container.querySelector(".recent-changes") !== null,
-    // Seeded events have no log entry, so no badge renders here; tabletLayout.test.tsx covers it.
-    "editor badge in month cell": expectedBadge(container),
     "name indicator": container.querySelector(".device-account, .device-strip") !== null,
     "admin link (admin devices only)": screen.queryByRole("link", { name: "Admin" }) !== null,
   };
-}
-
-function expectedBadge(container: HTMLElement): boolean {
-  // The badge lives inside a month cell, so the check is that the grid exists.
-  return container.querySelector(".month-view") !== null;
 }
 
 /** What the visibility table says is in the markup: shown parts, plus parts that CSS hides. */
 function expectedInMarkup(viewport: Viewport): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   for (const row of VISIBILITY) {
-    out[row.part] = isShown(row, viewport) || (row.hiddenBy === "css" && row.part !== "editor badge in month cell");
+    out[row.part] = isShown(row, viewport) || row.hiddenBy === "css";
   }
-  // The badge lives inside the month grid, so it is in the markup wherever the grid is.
-  out["editor badge in month cell"] = out["month grid"];
   return out;
 }
 
@@ -98,8 +89,6 @@ describe("who sees what", () => {
     expect(phone).toMatch(/\.recent-changes\s*\{\s*display:\s*none;/);
     const narrow = shell.slice(shell.indexOf("@media (max-width: 1023px)"));
     expect(narrow).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    const month = readComponentCss("../views/MonthView");
-    expect(month.slice(month.indexOf("@media (max-width: 1023px)"))).toMatch(/\.month-view__badge\s*\{\s*display:\s*none;/);
   });
 
   test("every row of the table is shown at some width, and parts hidden somewhere name how", () => {

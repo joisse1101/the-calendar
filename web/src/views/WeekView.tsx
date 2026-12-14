@@ -1,7 +1,6 @@
-import { Button, EditorBadge } from "../components";
+import { Button } from "../components";
 import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
-import { firstName } from "../lib/people";
 import { EventButton } from "./EventButton";
 import type { ViewProps } from "./types";
 import "./WeekView.css";
@@ -9,13 +8,11 @@ import "./WeekView.css";
 const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 
 export type WeekViewProps = ViewProps & {
-  /** Event id -> name of its last editor, shown under each event. */
-  lastEditors?: ReadonlyMap<number, string>;
   /** True while the week was never read, so it is not called empty. */
   isUnread?: boolean;
 };
 
-export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, lastEditors, isUnread = false }: WeekViewProps) {
+export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, isUnread = false }: WeekViewProps) {
   const byDay = groupByDay(events);
   const days = weekDays(date);
   const today = new Date();
@@ -53,21 +50,11 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
                 </button>
               </h3>
               <ul aria-label={`Events on ${label}`} className="week-view__events">
-                {(byDay.get(toDayKey(day)) ?? []).map((event) => {
-                  const editor = lastEditors?.get(event.id);
-                  return (
-                    <li key={event.id} className="week-view__event">
-                      <EventButton event={event} showTime onSelect={onSelectEvent} />
-                      {editor && (
-                        <div className="week-view__by">
-                          <EditorBadge name={editor} size="sm" />
-                          {/* The badge already announces the full name. */}
-                          <span aria-hidden="true">{firstName(editor)}</span>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
+                {(byDay.get(toDayKey(day)) ?? []).map((event) => (
+                  <li key={event.id} className="week-view__event">
+                    <EventButton event={event} place="week" onSelect={onSelectEvent} />
+                  </li>
+                ))}
               </ul>
             </section>
           );

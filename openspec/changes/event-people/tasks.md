@@ -17,16 +17,16 @@
 
 ## 3. Who an event is for, in the views
 
-- [ ] 3.1 Add the pure module of design.md "Marks, colours and words" in `web/src/lib/`, with tests for colour class, three marks and "+N", matching first letters, a name that starts another ("Jane" and "Jane Doe"), disabled names still counted, shared first names and an unknown id.
-- [ ] 3.2 Make `EventChip` and `EventButton` show people as in design.md "The chip" and the design files (stacked and one-line forms, the month, week, day and phone list variants, accessible name), name the people in the day view row, and remove the editor badges from the month, week and phone list, with the `MonthView.css` rule that hid them and the `editor badge in month cell` row of `visibility.ts`. In `CalendarPage`, over all events read, ask the session again once for each unknown id. Verify with tests in `EventChip.test.tsx`, the view tests, `tabletLayout.test.tsx`, `visibility.test.tsx` and contrast checks in `contrast.test.ts` as in design.md "The chip".
-- [ ] 3.3 Phone grid dots as in design.md "Phone": person colours, split, long for Everyone, "+N" when full, and the day label naming who. Verify with tests in `phoneLayout.test.tsx`.
-- [ ] 3.4 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/ui-design/overview.md` modified, `wiki/ui-design/design.md` modified, `wiki/responsive-layout/overview.md` modified, `wiki/responsive-layout/design.md` modified, `wiki/change-log/overview.md` modified and `wiki/change-log/design.md` modified (where the last editor shows). Verify: `python scripts/check_docs.py`.
+- [x] 3.1 Add the pure module of design.md "Marks, colours and words" in `web/src/lib/`, with tests for colour class, three marks and "+N", matching first letters, a name that starts another ("Jane" and "Jane Doe"), disabled names still counted, shared first names and an unknown id.
+- [x] 3.2 Make `EventChip` and `EventButton` show people as in design.md "The chip" and the design files (stacked and one-line forms, the month, week, day and phone list variants, accessible name), name the people in the day view row, and remove the editor badges from the month, week and phone list, with the `MonthView.css` rule that hid them and the `editor badge in month cell` row of `visibility.ts`. In `CalendarPage`, over all events read, ask the session again once for each unknown id. Verify with tests in `EventChip.test.tsx`, the view tests, `tabletLayout.test.tsx`, `visibility.test.tsx` and contrast checks in `contrast.test.ts` as in design.md "The chip".
+- [x] 3.3 Phone grid dots as in design.md "Phone": person colours, split, long for Everyone, "+N" when full, and the day label naming who. Verify with tests in `phoneLayout.test.tsx`.
+- [x] 3.4 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/ui-design/overview.md` modified, `wiki/ui-design/design.md` modified, `wiki/responsive-layout/overview.md` modified, `wiki/responsive-layout/design.md` modified, `wiki/change-log/overview.md` modified and `wiki/change-log/design.md` modified (where the last editor shows). Verify: `python scripts/check_docs.py`.
 
 ## 4. Choosing people in the form
 
 - [ ] 4.1 Add `PeoplePicker` in `web/src/components/` as in design.md "Picker and filter", with tests for every scenario of the spec requirement "Choosing people".
 - [ ] 4.2 Use it in `EventForm.tsx` as "Who is it for", order the fields Title, All day, Date, Time, people as the design does, add "For:" to the earlier text and "Last changed by <first name>" to the edit form, and handle a 400 `people:` answer as in design.md "Session and names in the web page". Verify with tests in `EventForm.test.tsx`, `sheets.test.tsx` and `CalendarApp.test.tsx`.
-- [ ] 4.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified and `wiki/ui-design/overview.md` modified (the picker). Verify: `python scripts/check_docs.py`.
+- [ ] 4.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified and `wiki/ui-design/overview.md` modified (the picker), and `wiki/change-log/overview.md` modified (the form names the last editor). Verify: `python scripts/check_docs.py`.
 
 ## 5. Filtering by people
 

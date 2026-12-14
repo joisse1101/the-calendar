@@ -127,9 +127,17 @@
   }
 }
 
-/* Tablet and phone: month cells leave out the per-event editor badge. */
+/* Tablet: narrow cells keep the marks and the time on one row. */
 @media (max-width: 1023px) {
-  .month-view__badge {
-    display: none;
+  .month-view__event .event-chip--stacked {
+    padding-inline: var(--space-1);
+  }
+
+  .month-view__event .event-chip__top {
+    column-gap: var(--switch-track-pad);
+  }
+
+  .month-view__event .pmarks .pmark + .pmark {
+    margin-left: calc(var(--gap-tight) * -1);
   }
 }

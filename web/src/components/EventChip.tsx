@@ -1,19 +1,37 @@
+import { peopleColourClass } from "../lib/eventPeople";
+import { useSessionNames } from "../session/SessionContext";
+import { PeopleMarks } from "./PeopleMarks";
 import "./EventChip.css";
 
 export interface EventChipProps {
   title: string;
-  /** Shown before the title when given. */
+  /** Name ids; empty means Everyone. */
+  people: readonly number[];
+  /** Shown after the marks when given. */
   time?: string;
+  /** Marks and time on a row above the title, in place of one line. */
+  stacked?: boolean;
 }
 
-/** One line: dot, time and title on a tint of the accent colour. */
-export function EventChip({ title, time }: EventChipProps) {
+/** An event's marks, time and title on a tint of the colour of who it is for. */
+export function EventChip({ title, people, time, stacked = false }: EventChipProps) {
+  const colourClass = peopleColourClass(people, useSessionNames());
+  const classes = ["event-chip", colourClass];
+  if (stacked) classes.push("event-chip--stacked");
+
+  const marks = <PeopleMarks people={people} />;
+  const timeText = time && <span className="event-chip__time">{time}</span>;
   return (
-    <span className="event-chip">
-      <span className="event-chip__dot" aria-hidden="true" />
-      {time && (
+    <span className={classes.join(" ")}>
+      {stacked ? (
+        <span className="event-chip__top">
+          {marks}
+          {timeText}
+        </span>
+      ) : (
         <>
-          <span className="event-chip__time">{time}</span>{" "}
+          {marks}
+          {timeText}
         </>
       )}
       <span className="event-chip__title">{title}</span>

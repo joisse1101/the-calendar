@@ -15,7 +15,7 @@
 
 .event-button:hover .event-chip {
   box-shadow: var(--shadow-glow-md);
-  outline: thin solid var(--dot);
+  outline: thin solid var(--pc);
 }
 
 .event-button:focus-visible {
@@ -27,5 +27,9 @@
   .event-button {
     min-height: var(--tap);
     min-width: var(--tap);
+  }
+
+  .event-button .event-chip {
+    min-height: var(--tap);
   }
 }

@@ -84,15 +84,32 @@
 
 .phone-calendar__dots {
   display: flex;
-  gap: var(--switch-track-pad);
+  align-items: center;
+  gap: var(--space-1);
   height: var(--chip-dot);
 }
 
+.phone-calendar__cell--outside .phone-calendar__dots {
+  opacity: 0.6;
+}
+
+/* --pc comes from the person's colour class; a split dot sets its own background. */
 .phone-calendar__dot {
-  width: var(--day-dot);
-  height: var(--day-dot);
-  border-radius: 50%;
-  background: var(--brand-accent);
+  flex: none;
+  width: var(--chip-dot);
+  height: var(--chip-dot);
+  border-radius: var(--chip-dot);
+  background: var(--pc);
+}
+
+.phone-calendar__dot--everyone {
+  width: calc(var(--chip-dot) * 2);
+}
+
+.phone-calendar__more {
+  font-size: var(--font-xs);
+  line-height: var(--chip-dot);
+  color: var(--text-muted);
 }
 
 .phone-calendar__day:focus-visible {
@@ -118,8 +135,6 @@
 
 .phone-calendar__event {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 

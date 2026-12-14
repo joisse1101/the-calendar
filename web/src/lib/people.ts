@@ -1,5 +1,5 @@
 /** How many editor colours the tokens define (--editor-0 and up). */
-const SLOT_COUNT = 4;
+export const SLOT_COUNT = 4;
 
 /**
  * The colour slot of a name: it follows its place in `names`, the order in which names were added.

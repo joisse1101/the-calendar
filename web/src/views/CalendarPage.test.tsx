@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
+import { TEST_SESSION, TestSession } from "../test/session";
 import { CalendarPage } from "./CalendarPage";
 
 function at(month: number, day: number, hour: number): string {
@@ -200,3 +201,39 @@ describe("CalendarPage", () => {
     expect(onAddEvent).toHaveBeenCalledWith(new Date(2030, 2, 4));
   });
 });
+
+describe("CalendarPage unknown people", () => {
+  test("asks for the session again once for each id it does not know, across reads", async () => {
+    const stranger = createMockServer([
+      { title: "First", start: at(3, 4, 9), end: at(3, 4, 10), people: [9] },
+      { title: "Second", start: at(3, 5, 9), end: at(3, 5, 10), people: [1, 9] },
+    ]);
+    vi.stubGlobal("fetch", stranger.fetch);
+    const refresh = vi.fn();
+    render(
+      <TestSession session={{ ...TEST_SESSION, refresh }}>
+        <CalendarPage initialDate={new Date(2030, 2, 4)} />
+      </TestSession>,
+    );
+    expect(await screen.findByRole("button", { name: "First, 09:00, Someone" })).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("grid", { name: "April 2030" });
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByRole("button", { name: "Second, 09:00, alice, Someone" })).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not ask when every id is known", async () => {
+    const refresh = vi.fn();
+    render(
+      <TestSession session={{ ...TEST_SESSION, refresh }}>
+        <CalendarPage initialDate={new Date(2030, 2, 4)} />
+      </TestSession>,
+    );
+    await screen.findByRole("button", { name: /^Standup with alice/ });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+

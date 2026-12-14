@@ -20,6 +20,14 @@ The functions listEvents, createEvent, updateEvent and deleteEvent in `web/src/a
 
 `web/src/lib/groupByDay.ts` groups events by the local date of their start, and the three views all call it. A single function means a day boundary bug has one place to live, and local dates keep an event near midnight on the day the visitor expects. The tests cover events near midnight.
 
+### Who an event is for
+
+`web/src/lib/eventPeople.ts` turns a list of name ids into the colour class, the marks, the words and the full names, and counts how many dots fit a phone day. It is pure, so every rule is tested without a page, and the chip, the day view and the phone grid cannot disagree. The colour follows a name's place among all names in id order, disabled ones included, which is also how a badge gets its colour. The marks are told apart against every name, disabled ones included, so disabling a name does not change another person's mark.
+
+`web/src/views/EventButton.tsx` is the one place that knows which form of chip each view uses, and it gives the button its accessible name. It takes a `place` (month, week, day or list) instead of separate switches for time and stacking, so a view cannot pick a mix the design does not have.
+
+The session is read once, so an event can name someone added since. `web/src/hooks/useUnknownNames.ts` asks for the session again once for each such id, over all the events the page has read. Asking once stops a loop when the answer still lacks the id.
+
 ### Grid for the month, lists for week and day
 
 Month is an ARIA grid (rows, gridcells and arrow-key movement) because it is a two-dimensional table of days. Only one cell is in the tab order at a time (roving tabindex), so Tab leaves the grid in one step and arrows move inside it. Arrow keys, Home, End and Enter are handled only when the cell itself has focus, so events inside a cell keep their own keys. Week uses one list per day and Day uses one list, because a list gives a screen reader the item count with no extra work. The Day view shows a text for an empty day, and the Week view shows one text for an empty week, instead of a blank space.

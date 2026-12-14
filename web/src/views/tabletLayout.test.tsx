@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createEvent } from "../api/client";
 import { createMockServer } from "../api/mockServer";
@@ -24,35 +24,21 @@ afterEach(() => {
   setViewportWidth(1280);
 });
 
-async function badgeCount(width: number): Promise<number> {
-  setViewportWidth(width);
-  const { container, unmount } = render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
-  await screen.findByRole("button", { name: /Standup/ });
-  await waitFor(() => expect(container.querySelectorAll(".month-view__badge").length).toBeGreaterThan(0));
-  const count = container.querySelectorAll(".month-view__badge").length;
-  unmount();
-  return count;
-}
-
 describe("tablet month cells", () => {
-  test("the badge element is in the markup at 1280 and at 768 (CSS decides what shows)", async () => {
-    expect(await badgeCount(1280)).toBe(1);
-    expect(await badgeCount(768)).toBe(1);
-  });
-
-  test.each([1280, 768])("at %i px a month cell event shows its time and title", async (width) => {
+  test.each([1280, 768])("at %i px a month cell event shows its time, title and people, and no editor badge", async (width) => {
     setViewportWidth(width);
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
-    const event = await screen.findByRole("button", { name: /Standup/ });
-    expect(event).toHaveTextContent(/9.*Standup/);
+    const event = await screen.findByRole("button", { name: "Standup, 09:00, Everyone" });
+    expect(event).toHaveTextContent(/09:00.*Standup/);
+    expect(within(event).getByRole("img", { name: "Everyone" })).toBeInTheDocument();
+    // The change panel has loaded its badge, so the log that would feed a cell badge is in.
+    await within(screen.getByRole("complementary")).findByRole("img", { name: "alice" });
+    expect(screen.getByRole("grid").querySelector(".editor-badge")).toBeNull();
   });
 
-  test("the stylesheet hides the badge in the media block that ends at the tablet edge", () => {
+  test("the stylesheet packs the marks closer in the media block that ends at the tablet edge", () => {
     const css = readComponentCss("../views/MonthView");
     const block = css.slice(css.indexOf("@media (max-width: 1023px)"));
-    expect(block).toContain(".month-view__badge");
-    expect(block).toMatch(/\.month-view__badge\s*\{\s*display:\s*none;/);
-    // Outside that block (desktop) nothing hides the badge.
-    expect(css.slice(0, css.indexOf("@media (max-width: 1023px)"))).not.toContain("month-view__badge");
+    expect(block).toContain(".month-view__event .pmarks .pmark + .pmark");
   });
 });

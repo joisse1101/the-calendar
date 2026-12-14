@@ -1,5 +1,4 @@
 import type { KeyboardEvent } from "react";
-import { EditorBadge } from "../components";
 import { formatDate, formatMonth, isSameDay, monthGridDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
@@ -12,13 +11,11 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CELL_EVENT_LIMIT = 3;
 
 export type MonthViewProps = Omit<ViewProps, "onAddEvent"> & {
-  /** Event id -> name of its last editor; each event shows it as a badge that CSS hides below desktop width. */
-  lastEditors?: ReadonlyMap<number, string>;
   /** Called by "+N more" to open a day in full. */
   onOpenDay: (date: Date) => void;
 };
 
-export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay, lastEditors }: MonthViewProps) {
+export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay }: MonthViewProps) {
   const days = monthGridDays(date);
   const byDay = groupByDay(events);
   const today = new Date();
@@ -76,19 +73,11 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
                   {day.getDate()}
                 </span>
                 <ul className="month-view__events">
-                  {dayEvents.slice(0, CELL_EVENT_LIMIT).map((event) => {
-                    const editor = lastEditors?.get(event.id);
-                    return (
-                      <li key={event.id} className="month-view__event">
-                        <EventButton event={event} showTime tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
-                        {editor && (
-                          <span className="month-view__badge">
-                            <EditorBadge name={editor} size="sm" />
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
+                  {dayEvents.slice(0, CELL_EVENT_LIMIT).map((event) => (
+                    <li key={event.id} className="month-view__event">
+                      <EventButton event={event} place="month" tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
+                    </li>
+                  ))}
                 </ul>
                 {hiddenCount > 0 && (
                   <button

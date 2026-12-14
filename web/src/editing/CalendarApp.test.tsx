@@ -333,23 +333,21 @@ describe("CalendarApp last editor in a long log", () => {
     });
   });
 
-  function renderView(view: "week" | "day") {
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />, { wrapper: TestSession });
+  function renderDay() {
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
   }
 
   function main() {
     return within(screen.getByRole("main"));
   }
 
-  test.each(["week", "day"] as const)("the %s view keeps the badge of an event followed by more than 50 newer changes", async (view) => {
+  test("the day view keeps the badge of an event followed by more than 50 newer changes", async () => {
     await addEvents(1, 6, "carol");
     await addEvents(300, 20, "bob");
-    renderView(view);
-    if (view === "day") {
-      // The seeded Standup has no log entry, so the day with carol's event is the one checked.
-      await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Next" })));
-      await userEvent.click(screen.getByRole("button", { name: "Next" }));
-    }
+    renderDay();
+    // The seeded Standup has no log entry, so the day with carol's event is the one checked.
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Next" })));
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
     expect(await main().findByRole("img", { name: "carol" })).toBeInTheDocument();
     expect(olderReads).toEqual(["/api/change-log?limit=200&before=252", "/api/change-log?limit=200&before=52"]);
@@ -362,7 +360,7 @@ describe("CalendarApp last editor in a long log", () => {
       body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, people: [], version: 1 }),
     });
     await addEvents(60, 20, "bob");
-    renderView("day");
+    renderDay();
     expect(await afterEffects(main().findByRole("img", { name: "carol" }))).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Add event" }));
@@ -377,9 +375,9 @@ describe("CalendarApp last editor in a long log", () => {
 
   test("an event with no log entry stops the search at the start of the log", async () => {
     await addEvents(60, 20, "bob");
-    renderView("day");
+    renderDay();
     expect(await main().findByText("Standup")).toBeInTheDocument();
     await waitFor(() => expect(olderReads).toHaveLength(1));
-    expect(main().queryByRole("img")).toBeNull();
+    expect(screen.getByRole("main").querySelector(".editor-badge")).toBeNull();
   });
 });

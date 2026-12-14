@@ -3,6 +3,7 @@ import { useContext, useEffect, useImperativeHandle, useMemo, useState, type Rea
 import { Button, PageShell, ThemeSwitch, ViewSelector, type SelectorOption, type View } from "../components";
 import { ConnectionContext, ConnectionProvider, useConnection } from "../hooks/useConnection";
 import { useEvents } from "../hooks/useEvents";
+import { useUnknownNames } from "../hooks/useUnknownNames";
 import { useViewport } from "../hooks/useViewport";
 import {
   addDays,
@@ -37,7 +38,7 @@ export interface CalendarPageProps {
   onViewChange?: (date: Date, view: View) => void;
   onAddEvent?: (date: Date) => void;
   onSelectEvent?: (event: CalendarEvent) => void;
-  /** Event id -> last editor name, shown with each event. */
+  /** Event id -> last editor name, shown in the day view. */
   lastEditors?: ReadonlyMap<number, string>;
   /** Called with the ids of the shown range's events whenever they change. */
   onShownEventsChange?: (ids: readonly number[]) => void;
@@ -118,6 +119,7 @@ function CalendarPageBody({
   );
   const { events, status, error, hasLoaded, hasEverLoaded, reload, invalidate } = useEvents({ from, to });
   useImperativeHandle(ref, () => ({ reload, invalidate }), [reload, invalidate]);
+  useUnknownNames(events);
   useEffect(() => {
     onShownEventsChange?.(events.map((event) => event.id));
   }, [events, onShownEventsChange]);
@@ -204,16 +206,15 @@ function CalendarPageBody({
             {...viewProps}
             view={view === "week" ? "week" : "month"}
             isUnread={isUnread}
-            lastEditors={lastEditors}
             onSelectDate={setDate}
             onAddEvent={onAddEvent}
           />
         )}
         {showViews && !isPhone && view === "month" && (
-          <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} onOpenDay={openDay} />
+          <MonthView {...viewProps} onSelectDate={setDate} onOpenDay={openDay} />
         )}
         {showViews && !isPhone && view === "week" && (
-          <WeekView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onSelectDate={setDate} onAddEvent={onAddEvent} />
+          <WeekView {...viewProps} isUnread={isUnread} onSelectDate={setDate} onAddEvent={onAddEvent} />
         )}
         {showViews && !isPhone && view === "day" && (
           <DayView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onAddEvent={onAddEvent} />

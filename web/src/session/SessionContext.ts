@@ -28,6 +28,13 @@ export function useSession(): Session {
   return session;
 }
 
+const NO_NAMES: readonly SessionName[] = [];
+
+/** Every name with its id, disabled ones included, in id order, or none outside a provider. */
+export function useSessionNames(): readonly SessionName[] {
+  return useContext(SessionContext)?.names ?? NO_NAMES;
+}
+
 /**
  * The names as text in the order added, or none outside a provider. A name's place in this list
  * gives its badge colour.

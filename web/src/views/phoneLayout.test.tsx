@@ -51,7 +51,7 @@ describe("phone Calendar tab", () => {
     renderPhone();
     await screen.findByRole("grid", { name: "March 2030" });
     const monday = dayButton("Monday, March 4, 2030");
-    expect(monday).toHaveAccessibleName("Monday, March 4, 2030, 2 events");
+    expect(monday).toHaveAccessibleName("Monday, March 4, 2030, 2 events, for Everyone");
     expect(cellOf(monday)).toHaveAttribute("aria-selected", "true");
     const list = screen.getByRole("list", { name: "Events on Monday, March 4, 2030" });
     const titles = within(list).getAllByRole("button").map((b) => b.textContent);
@@ -130,6 +130,58 @@ describe("phone Calendar tab", () => {
     renderPhone();
     await screen.findByRole("grid");
     expect(requests).toBeLessThanOrEqual(2); // events and change log
+  });
+});
+
+describe("phone people", () => {
+  function renderEvents(events: Parameters<typeof createMockServer>[0]) {
+    vi.stubGlobal("fetch", createMockServer(events).fetch);
+    renderPhone();
+  }
+
+  async function mondayDots() {
+    const monday = await screen.findByRole("button", { name: /^Monday, March 4, 2030, / });
+    return { monday, dots: [...monday.querySelectorAll<HTMLElement>(".phone-calendar__dot")] };
+  }
+
+  test("a dot takes its person's colour, splits when shared and is long for Everyone", async () => {
+    renderEvents([
+      { title: "Swim", start: at(4, 9), end: at(4, 10), people: [2] },
+      { title: "Lunch", start: at(4, 12), end: at(4, 13), people: [1, 3] },
+      { title: "Dinner", start: at(4, 18), end: at(4, 19) },
+    ]);
+    const { monday, dots } = await mondayDots();
+    expect(dots.map((dot) => dot.className)).toEqual([
+      "phone-calendar__dot p1",
+      "phone-calendar__dot",
+      "phone-calendar__dot phone-calendar__dot--everyone p-all",
+    ]);
+    expect(dots[1].style.background).toBe("conic-gradient(var(--editor-0) 0deg 180deg, var(--editor-2) 180deg 360deg)");
+    expect(monday).toHaveAccessibleName("Monday, March 4, 2030, 3 events, for bob, alice, carol, Everyone");
+  });
+
+  test("a full day shows the dots that fit and counts the rest", async () => {
+    renderEvents([9, 10, 11, 12, 13].map((hour) => ({ title: `Event ${hour}`, start: at(4, hour), end: at(4, hour + 1), people: [1] })));
+    const { monday, dots } = await mondayDots();
+    expect(dots).toHaveLength(3);
+    expect(monday.querySelector(".phone-calendar__more")).toHaveTextContent("+2");
+    expect(monday).toHaveAccessibleName("Monday, March 4, 2030, 5 events, for alice");
+  });
+
+  test("a timed event that spans days keeps a dot on each of them", async () => {
+    renderEvents([{ title: "Night shift", start: at(4, 22), end: at(5, 6), people: [2] }]);
+    for (const day of ["Monday, March 4, 2030", "Tuesday, March 5, 2030"]) {
+      const button = await screen.findByRole("button", { name: `${day}, 1 event, for bob` });
+      expect(button.querySelectorAll(".phone-calendar__dot")).toHaveLength(1);
+    }
+  });
+
+  test("the day list stacks each chip with the time and names, and shows no editor badge", async () => {
+    renderEvents([{ title: "Lunch", start: at(4, 12), end: at(4, 13), people: [1, 2] }]);
+    const list = await screen.findByRole("list", { name: "Events on Monday, March 4, 2030" });
+    const button = within(list).getByRole("button", { name: "Lunch, 12:00, alice, bob" });
+    expect(button.querySelector(".event-chip--stacked .event-chip__time")).toHaveTextContent("12:00 · alice, bob");
+    expect(list.querySelector(".editor-badge")).toBeNull();
   });
 });
 
