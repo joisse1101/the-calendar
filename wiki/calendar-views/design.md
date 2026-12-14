@@ -6,7 +6,11 @@ This section says how the views, the data path and the editing screens work and 
 
 ### One events hook feeds every view
 
-The hook in `web/src/hooks/useEvents.ts` takes the visible date range and returns the events, a status (loading, success or error), the error and a reload function. The page in `web/src/views/CalendarPage.tsx` calls it once and passes the list to Month, Week or Day, which only group and draw it. One fetch per view was passed over because it would repeat the loading and error handling, and an edit would not show in the other views without extra code. After a save or delete the app calls reload, so every view shows the new state.
+The hook in `web/src/hooks/useEvents.ts` takes the visible date range and returns the events, a status (loading, success or error), the error, whether this range or any range has been read, and two functions that read again. The page in `web/src/views/CalendarPage.tsx` calls it once and passes the list to Month, Week or Day, which only group and draw it. One fetch per view was passed over because it would repeat the loading and error handling, and an edit would not show in the other views without extra code.
+
+The hook keeps a map from date range to events for as long as the page is mounted, which includes a visit to the phone's Changes tab. A range read before is returned at once and read again each time it is chosen, so it is out of date only until that read answers. A range never read returns no events, already in the first render with the new dates, because the view stays on screen and would otherwise draw the previous range's events. A week or day is not served out of a month already read. The map has no size limit, because a visit reads few ranges, and a data-fetching library was passed over because this needs a few lines and has one caller.
+
+There are two ways to read again. `reload` keeps the map and serves every Retry button and the return of the network. `invalidate` empties the map and then reloads, and the app calls it after a save, a delete, and a write that found the event changed or gone. For an edit the form stays open with the typed text while the views are read again. A delete that found the event changed calls it once Reload is pressed. So every view shows the new state. The whole map is emptied because an edit can move an event between ranges. Emptying on `reload` was passed over because an offline Retry would throw away the only data left. The events on screen stay during the read, because the hook's state holds them too. A read that started before `invalidate` is dropped even if it answers before React has cleaned up its effect, so it cannot put the old events back in the map.
 
 ### The API client and its errors
 
@@ -22,7 +26,11 @@ Month is an ARIA grid (rows, gridcells and arrow-key movement) because it is a t
 
 ### Status handling
 
-The page shows a status line while loading and an alert with a Retry button when the server answers with an error, and draws a view only after a first success. Later failed reads keep the events already shown. The form and the delete dialog map 409 to a stale message, 429 to a try-again message and anything else to a "Couldn't save" or "Couldn't delete" message, and they stay open on any failure. After a 409 the form reads the change log once to name who changed the event.
+Until the first successful read the page shows a status line in place of the view. After that the view stays, and a range with nothing to show is drawn as unread, with no count and no empty message. The phone's legend follows the same rule, so it no longer changes place during a load. When the server answers with an error the page shows an alert with a Retry button, and a later failed read keeps the events already shown.
+
+While a range with nothing to show loads after the first success, the page lays a bar over the top edge of the calendar area. The bar is out of the page flow, so nothing moves, and it holds visually hidden text in a `status` role. A CSS animation delay, the `--loading-delay` token, keeps it invisible for about 300 ms, so a fast answer on a home network does not become a new flicker. It is hidden with opacity, because `visibility` would hide the text from a screen reader too. A background read of a remembered range shows no indicator. A status line in the flow was passed over because it pushes the view down, and a header label because the phone header can wrap.
+
+The form and the delete dialog map 409 to a stale message, 429 to a try-again message and anything else to a "Couldn't save" or "Couldn't delete" message, and they stay open on any failure. After a 409 the form reads the change log once to name who changed the event.
 
 The form asks only for a date and a time, so `web/src/editing/validateForm.ts` derives the end: one hour for a new event, the old length for an edit, and whole days for an all-day event. An end field was passed over because the design canvas has none. Keeping the input after a failure means a rate limit costs nothing but a second press.
 
@@ -46,4 +54,4 @@ The server takes the editor name from the registered device, so the client sends
 
 ## Checked and unchecked
 
-Checked against the code and tests in `web/src/`. Assumed: the fake and the real server agree on the version rule, because the fake follows the same shared types and no test runs both. Unchecked: the screens in a real browser against the real server.
+Checked against the code and tests in `web/src/`. Assumed: the fake and the real server agree on the version rule, because the fake follows the same shared types and no test runs both. Unchecked: the screens in a real browser against the real server. Unchecked: the loading bar, its delay and its announcement in a real browser and screen reader, and whether month rows grow when events arrive.

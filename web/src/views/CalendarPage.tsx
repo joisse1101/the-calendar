@@ -25,6 +25,8 @@ import "./CalendarPage.css";
 export interface CalendarPageHandle {
   /** Fetches the visible range again. */
   reload: () => void;
+  /** Like `reload`, but first forgets the other ranges read, for use after a write. */
+  invalidate: () => void;
 }
 
 export interface CalendarPageProps {
@@ -114,8 +116,8 @@ function CalendarPageBody({
     () => dayRange(days[0], days[days.length - 1]),
     [view, date.getFullYear(), date.getMonth(), date.getDate()],
   );
-  const { events, status, error, hasLoaded, reload } = useEvents({ from, to });
-  useImperativeHandle(ref, () => ({ reload }), [reload]);
+  const { events, status, error, hasLoaded, hasEverLoaded, reload, invalidate } = useEvents({ from, to });
+  useImperativeHandle(ref, () => ({ reload, invalidate }), [reload, invalidate]);
   useEffect(() => {
     onShownEventsChange?.(events.map((event) => event.id));
   }, [events, onShownEventsChange]);
@@ -137,8 +139,8 @@ function CalendarPageBody({
 
   // Shown at once, before the effect above has passed a failed read on to the connection.
   const showOffline = offline || isLogUnreachable || (status === "error" && Boolean(error?.isNetworkFailure));
-  // Offline the view and its add control stay, even for a range that was never read.
-  const showViews = hasLoaded || showOffline;
+  // Once anything has loaded, or offline, the view and its add control stay, even for an unread range.
+  const showViews = hasEverLoaded || showOffline;
   // Nothing may then be said about what the range holds.
   const isUnread = !hasLoaded;
   const showError = status === "error" && !error?.isNetworkFailure;
@@ -186,7 +188,7 @@ function CalendarPageBody({
       {/* Hidden, not unmounted, so the view and date survive a visit to the Changes tab. */}
       <div className="calendar-page" hidden={isChangesShown}>
         {showViews && !isPhone && <SelectedDay date={date} events={events} isUnread={isUnread} />}
-        {status === "loading" && !hasLoaded && !showOffline && (
+        {status === "loading" && !hasEverLoaded && !showOffline && (
           <p role="status" className="calendar-page__status">
             Loading events…
           </p>
@@ -217,6 +219,12 @@ function CalendarPageBody({
         )}
         {showViews && !isPhone && view === "day" && (
           <DayView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onAddEvent={onAddEvent} />
+        )}
+        {/* A later load: laid over the top edge so nothing moves, and last so it paints over the view. */}
+        {status === "loading" && !hasLoaded && hasEverLoaded && (
+          <div role="status" className="calendar-page__loading">
+            <span className="calendar-page__loading-text">Loading events…</span>
+          </div>
         )}
       </div>
     </PageShell>

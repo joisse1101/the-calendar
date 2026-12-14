@@ -17,8 +17,8 @@ export type EventFormProps = {
   onClose: () => void;
   /** Called with the saved event after a successful create or edit. */
   onSaved: (event: CalendarEvent) => void;
-  /** Called when a save or reload finds that someone else deleted the event, so the view can refresh. */
-  onGone?: () => void;
+  /** Called when a save finds that someone else changed or deleted the event, or a reload finds it deleted, so the view can refresh. The form stays open. */
+  onOutdated?: () => void;
 } & (
   | { mode: "new"; /** The day the new event starts on. */ initialDate: Date }
   | {
@@ -108,7 +108,7 @@ function Field({ label, errorId, control }: FieldProps) {
 }
 
 export function EventForm(props: EventFormProps) {
-  const { onClose, onSaved, onGone } = props;
+  const { onClose, onSaved, onOutdated } = props;
   const [values, setValues] = useState<FormValues>(() =>
     props.mode === "edit" ? valuesFromEvent(props.event) : valuesForNewEvent(props.initialDate),
   );
@@ -164,7 +164,7 @@ export function EventForm(props: EventFormProps) {
       const next = toFailure(error, result.fields.title);
       if (next.kind === "stale" && base) next.change = await newestChange(base.id);
       setFailure(next);
-      if (next.kind === "deleted") onGone?.();
+      if (next.kind === "stale" || next.kind === "deleted") onOutdated?.();
     } finally {
       setIsSaving(false);
     }
@@ -184,7 +184,7 @@ export function EventForm(props: EventFormProps) {
     } catch (error: unknown) {
       if (error instanceof ApiError && error.status === 404) {
         setFailure({ kind: "deleted" });
-        onGone?.();
+        onOutdated?.();
       } else {
         setFailure((previous) => ({
           kind: "stale",

@@ -73,12 +73,13 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
 
   function onSaved() {
     closeForm();
-    pageRef.current?.reload();
+    pageRef.current?.invalidate();
     reloadLog();
   }
 
-  function onGone() {
-    pageRef.current?.reload();
+  /** A write found that the views hold an event someone else has since changed or deleted. */
+  function onOutdated() {
+    pageRef.current?.invalidate();
     reloadLog();
   }
 
@@ -105,10 +106,10 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         onReadRecovered={reloadLog}
       />
       {openForm?.mode === "new" && (
-        <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onGone={onGone} />
+        <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onOutdated={onOutdated} />
       )}
       {openForm?.mode === "edit" && (
-        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} onGone={onGone} onDelete={setDeleting} />
+        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} onOutdated={onOutdated} onDelete={setDeleting} />
       )}
       {deleting && (
         <DeleteDialog

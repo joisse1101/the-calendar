@@ -27,7 +27,9 @@ Week shows one column per day with a date button that selects the day, and each 
 
 Day shows the events of one date as rows with the time, the event, the category and "Last changed by" with the editor's first name. A day with no events says "Nothing planned for this day." and offers Add event.
 
-While events load the page shows "Loading events…". When the server answers with an error the page shows an alert with the reason and a Retry button.
+The first time events load, the page shows "Loading events…" in place of the view. From then on the view stays on screen when you move to another period or view. Until the events arrive it shows no events and no count, and does not call the period empty. A thin bar along its top edge marks a load that takes more than a moment (about 300 ms), so a fast answer does not flash one. The bar takes no room, and it carries the text "Loading events…" for screen readers.
+
+A period you have already seen shows its events straight away, with no bar, while they are read again in the background. A change another person made appears when that read answers. After a save or delete the page forgets the periods it is not showing, so they load like new ones. When the server answers with an error the page shows an alert with the reason and a Retry button; events already on screen for that period stay.
 
 ## When the server cannot be reached
 
