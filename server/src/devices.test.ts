@@ -10,7 +10,10 @@ import {
   authenticateDevice,
   claimWaitingDevice,
   readDeviceSession,
+  readRegisteredDevice,
 } from "./devices.js";
+import { readOverview, removeDevice } from "./names.js";
+import { registerTestDevice } from "./testing/testDevice.js";
 
 function setup() {
   const db = openDatabase(":memory:");
@@ -223,6 +226,48 @@ describe("waiting codes", () => {
     expect(claim(second.session)).toBeDefined();
     expect(claim(newest.session)).toBeDefined();
     expect(fixture.visit(registered.token).session.status).toBe("registered");
+  });
+});
+
+describe("removed devices", () => {
+  it("are found by neither their token nor their id, even with the old hash", () => {
+    const { db, clock } = setup();
+    const device = registerTestDevice(db);
+    db.prepare("UPDATE devices SET removed_at = ?").run(clock());
+
+    expect(() => authenticateDevice(db, device.token, { clock })).toThrow(DeviceUnregisteredError);
+    expect(() => readRegisteredDevice(db, device.deviceId)).toThrow(DeviceUnregisteredError);
+  });
+
+  it("are all kept, and the log unchanged, when waiting devices are discarded", () => {
+    const { db, visit, clock } = setup();
+    const admin = registerTestDevice(db, { isAdmin: true });
+    const tablet = registerTestDevice(db, { name: "bob", label: "Kitchen tablet" });
+    removeDevice(db, admin.deviceId, tablet.deviceId, { clock });
+    // A removal from before the upgrade can leave a removed device with no name.
+    db.prepare(
+      "INSERT INTO devices (token_hash, label, removed_at) VALUES ('removed-mock', 'Old laptop', ?)",
+    ).run(clock());
+    db.prepare(
+      `INSERT INTO admin_log (actor_id, action, target_device_id, at)
+       VALUES (?, 'device_removed', last_insert_rowid(), ?)`,
+    ).run(admin.nameId, clock());
+    const readRemoved = () =>
+      db.prepare("SELECT * FROM devices WHERE removed_at IS NOT NULL ORDER BY id").all();
+    const before = { devices: readRemoved(), log: readOverview(db).log };
+
+    for (let i = 0; i <= MAX_WAITING_DEVICES; i += 1) {
+      visit();
+    }
+
+    expect({ devices: readRemoved(), log: readOverview(db).log }).toEqual(before);
+    expect(before.devices).toHaveLength(2);
+    expect(
+      db
+        .prepare("SELECT count(*) FROM devices WHERE name_id IS NULL AND removed_at IS NULL")
+        .pluck()
+        .get(),
+    ).toBe(MAX_WAITING_DEVICES);
   });
 });
 

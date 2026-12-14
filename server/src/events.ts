@@ -51,6 +51,10 @@ interface ChangeLogRow {
   at: string;
 }
 
+const CHANGE_LOG_QUERY = `
+  SELECT c.id, c.event_id, n.name AS editor, c.action, c.event_title, c.at
+  FROM change_log c JOIN names n ON n.id = c.editor_id`;
+
 const defaultClock = (): string => new Date().toISOString();
 
 function toEvent(row: EventRow): CalendarEvent {
@@ -80,11 +84,11 @@ function toChangeLogEntry(row: ChangeLogRow): ChangeLogEntry {
 
 function writeLogRow(
   db: Db,
-  entry: { eventId: number; editor: string; action: ChangeAction; title: string; at: string },
+  entry: { eventId: number; editorId: number; action: ChangeAction; title: string; at: string },
 ): void {
   db.prepare(
-    `INSERT INTO change_log (event_id, editor, action, event_title, at) VALUES (?, ?, ?, ?, ?)`,
-  ).run(entry.eventId, entry.editor, entry.action, entry.title, entry.at);
+    `INSERT INTO change_log (event_id, editor_id, action, event_title, at) VALUES (?, ?, ?, ?, ?)`,
+  ).run(entry.eventId, entry.editorId, entry.action, entry.title, entry.at);
 }
 
 export function getEvent(db: Db, id: number): CalendarEvent | undefined {
@@ -100,11 +104,14 @@ export function listEvents(db: Db, from: string, to: string): CalendarEvent[] {
   return rows.map(toEvent);
 }
 
-/** Creates the event at version 1 and its "added" log row, under `editor`, in one transaction. */
+/**
+ * Creates the event at version 1 and its "added" log row, under the name `editorId`, in one
+ * transaction.
+ */
 export function createEvent(
   db: Db,
   input: EventInput,
-  editor: string,
+  editorId: number,
   options: EventOptions = {},
 ): CalendarEvent {
   const now = (options.clock ?? defaultClock)();
@@ -116,7 +123,7 @@ export function createEvent(
       )
       .run(input.title, input.category, input.start, input.end, input.allDay ? 1 : 0, now, now);
     const id = Number(result.lastInsertRowid);
-    writeLogRow(db, { eventId: id, editor, action: "added", title: input.title, at: now });
+    writeLogRow(db, { eventId: id, editorId, action: "added", title: input.title, at: now });
     return getEvent(db, id) as CalendarEvent;
   })();
 }
@@ -129,7 +136,7 @@ export function updateEvent(
   db: Db,
   id: number,
   input: EventUpdate,
-  editor: string,
+  editorId: number,
   options: EventOptions = {},
 ): CalendarEvent {
   const now = (options.clock ?? defaultClock)();
@@ -154,7 +161,7 @@ export function updateEvent(
     if (result.changes === 0) {
       throw conflictOrNotFound(db, id);
     }
-    writeLogRow(db, { eventId: id, editor, action: "edited", title: input.title, at: now });
+    writeLogRow(db, { eventId: id, editorId, action: "edited", title: input.title, at: now });
     return getEvent(db, id) as CalendarEvent;
   })();
 }
@@ -167,7 +174,7 @@ export function deleteEvent(
   db: Db,
   id: number,
   input: EventDelete,
-  editor: string,
+  editorId: number,
   options: EventOptions = {},
 ): void {
   const now = (options.clock ?? defaultClock)();
@@ -182,7 +189,7 @@ export function deleteEvent(
     if (result.changes === 0) {
       throw new VersionConflictError(existing);
     }
-    writeLogRow(db, { eventId: id, editor, action: "removed", title: existing.title, at: now });
+    writeLogRow(db, { eventId: id, editorId, action: "removed", title: existing.title, at: now });
   })();
 }
 
@@ -199,9 +206,11 @@ export function listChangeLog(
   const limit = Math.min(Math.max(options.limit ?? DEFAULT_LOG_LIMIT, 1), MAX_LOG_LIMIT);
   const rows =
     options.before === undefined
-      ? (db.prepare("SELECT * FROM change_log ORDER BY id DESC LIMIT ?").all(limit) as ChangeLogRow[])
+      ? (db
+          .prepare(`${CHANGE_LOG_QUERY} ORDER BY c.id DESC LIMIT ?`)
+          .all(limit) as ChangeLogRow[])
       : (db
-          .prepare("SELECT * FROM change_log WHERE id < ? ORDER BY id DESC LIMIT ?")
+          .prepare(`${CHANGE_LOG_QUERY} WHERE c.id < ? ORDER BY c.id DESC LIMIT ?`)
           .all(options.before, limit) as ChangeLogRow[]);
   return rows.map(toChangeLogEntry);
 }

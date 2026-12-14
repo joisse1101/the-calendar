@@ -65,15 +65,20 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+/** Takes the place of a removed device's token hash. No SHA-256 hash can equal this text. */
+export function removedTokenHash(id: number): string {
+  return `removed-${id}`;
+}
+
 /** A typed code as it is stored: capitals, without hyphen or spaces. */
 export function normalizeCode(typed: string): string {
   return typed.replace(/[\s-]/g, "").toUpperCase();
 }
 
 function findByToken(db: Db, token: string): DeviceRow | undefined {
-  return db.prepare(`${DEVICE_QUERY} WHERE d.token_hash = ?`).get(hashToken(token)) as
-    | DeviceRow
-    | undefined;
+  return db
+    .prepare(`${DEVICE_QUERY} WHERE d.token_hash = ? AND d.removed_at IS NULL`)
+    .get(hashToken(token)) as DeviceRow | undefined;
 }
 
 function touchLastSeen(db: Db, row: DeviceRow, now: string): void {
@@ -113,7 +118,9 @@ export function authenticateDevice(
 
 /** The device with this id as it is now, for a check inside a transaction. */
 export function readRegisteredDevice(db: Db, id: number): RegisteredDevice {
-  const row = db.prepare(`${DEVICE_QUERY} WHERE d.id = ?`).get(id) as DeviceRow | undefined;
+  const row = db
+    .prepare(`${DEVICE_QUERY} WHERE d.id = ? AND d.removed_at IS NULL`)
+    .get(id) as DeviceRow | undefined;
   return toRegisteredDevice(row);
 }
 
@@ -144,7 +151,8 @@ function createExpiry(now: string): string {
 function addWaitingDevice(db: Db, token: string, now: string): DeviceSession {
   db.prepare(
     `DELETE FROM devices WHERE id IN (
-       SELECT id FROM devices WHERE name_id IS NULL ORDER BY id DESC LIMIT -1 OFFSET ?
+       SELECT id FROM devices WHERE name_id IS NULL AND removed_at IS NULL
+       ORDER BY id DESC LIMIT -1 OFFSET ?
      )`,
   ).run(MAX_WAITING_DEVICES - 1);
   const code = createUnusedCode(db);

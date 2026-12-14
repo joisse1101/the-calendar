@@ -10,7 +10,7 @@ The server takes the editor name from the registered device that sent the write.
 
 ### The log stores parts, not sentences
 
-Each log row holds the editor, the action (added, edited or removed), the event title and the time. The row is written in the same transaction as the event write, so the log and the event never disagree. The title is copied when the row is written, so an entry for a removed event still reads correctly. The client builds the row "name added title" when it draws the list, so changing the wording never needs a data change.
+Each log row holds the id of the editor's name, the action (added, edited or removed), the event title and the time. The server looks the name up when it reads the log, so each name is stored once, see the [calendar server design](../calendar-server/design.md#names-and-devices-are-stored-once). The row is written in the same transaction as the event write, so the log and the event never disagree. The title is copied when the row is written, so an entry for a removed event still reads correctly. The client builds the row "name added title" when it draws the list, so changing the wording never needs a data change.
 
 ### Reading the log
 

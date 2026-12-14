@@ -30,6 +30,10 @@ A state request that fails leaves the screen or the calendar as it is. Only befo
 
 The registered answer lists every name in the order added, and `web/src/lib/people.ts` gives a name the colour of its place in that list, one of four. A name that is not listed gets a colour worked out from its characters. The list is as fresh as the last state answer. The admin page asks for the state each time it reads its names, so a name added there has its own colour at once. On the calendar, a name added from another device has the fallback colour until the page is loaded again.
 
+### A removed device
+
+Removing a device keeps its row, marked as removed, so that the logs can still name it. It can never get back in, and its browser is given a new identity and a code like any new one, so the page needs no state of its own for it. See the [calendar server design](../calendar-server/design.md#a-removed-device-keeps-its-row) for how the server does this.
+
 ## Checked and unchecked
 
 Checked by the tests in `web/src/session/`, `web/src/api/` and `web/src/lib/`. The fake server in `web/src/api/mockServer.ts` follows the real server's refusals, and no test runs the page against the real one. Unchecked: the cookie in a real browser.

@@ -39,6 +39,8 @@ Each request under `/api` passes these checks in order:
 
 The cookie is `calendar_device`. The session request sets it with `HttpOnly`, `SameSite=Strict`, `Path=/` and a life of 400 days, without `Secure`, and renews it each time. A request without a cookie, or with one the server does not know, gets a new one there. No other request creates a device or sets the cookie.
 
+The server keeps a removed device only for the logs. It is not listed under its name or counted toward the limit of waiting devices, removing it again answers 404, and its browser counts as one with an unknown cookie.
+
 ### Device state
 
 | `status` | Other fields | Meaning |
@@ -56,6 +58,8 @@ A code is 6 capital letters and digits, without 0, O, 1, I and L, and it is sent
 | Name | `id`, `name`, `isAdmin`, `isDisabled`, `devices` |
 | Device | `id`, `label`, `lastSeenAt` (date-time or null) |
 | Admin log entry | `id`, `actor`, `action`, `target`, `at` |
+
+The log stores ids, and `actor` and `target` are the stored names and device labels, looked up when the log is read.
 
 A name is trimmed, 1 to 60 characters and unique without regard to case. A device label is trimmed and 1 to 60 characters. The `code` sent to register a device is trimmed and 1 to 16 characters, with room for the hyphen or spaces of a typed code. `lastSeenAt` is written at most once a minute. The overview lists names in the order added and the newest 50 log entries, newest first.
 
@@ -89,7 +93,7 @@ The change log takes the editor name from the device that sends a create, edit o
 | --- | --- | --- |
 | `id` | whole number | Grows with each change; pass it as `before` to read older entries |
 | `eventId` | whole number | The event changed; the event may no longer exist |
-| `editor` | text | The name of the device that made the change, kept when the name or device is later disabled or removed |
+| `editor` | text | The stored name of the device that made the change, still shown when the name is later disabled or the device removed |
 | `action` | `added`, `edited` or `removed` | What happened |
 | `eventTitle` | text | The title at the time of the change, kept after a delete |
 | `at` | date-time | When the change happened |

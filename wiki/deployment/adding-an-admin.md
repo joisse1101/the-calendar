@@ -102,13 +102,15 @@ The script also enables the name, so every device still registered under it work
 
 ## Check the result
 
-The device that showed the code says "Registered as alice. Opening the calendar." with the name you gave. To list every name and its devices on the Pi:
+The device that showed the code says "Registered as alice. Opening the calendar." with the name you gave. To list every name and its registered devices on the Pi:
 
 ```sh
 cd ~/calendar
 sudo sqlite3 -header -column -cmd ".timeout 5000" data/calendar.db \
-  "SELECT n.name, n.is_admin, n.is_disabled, d.label FROM names n LEFT JOIN devices d ON d.name_id = n.id;"
+  "SELECT n.name, n.is_admin, n.is_disabled, d.label FROM names n LEFT JOIN devices d ON d.name_id = n.id AND d.removed_at IS NULL;"
 ```
+
+Removed devices are kept in the database for the admin log, and `d.removed_at IS NULL` leaves them out. A database that has not been upgraded, for example after a [stopped upgrade](fixing-a-stopped-upgrade.md), has no such column, so leave out `AND d.removed_at IS NULL` there.
 
 ## One registration per address
 
@@ -127,6 +129,6 @@ sqlite3 -bail -cmd ".timeout 5000" server/data/calendar.db ".read .scratch/admin
 
 ## Checked and unchecked
 
-Checked by `server/src/addingAnAdmin.test.ts`, which reads the script from this page and runs it against the database schema: it registers a waiting device as an admin, changes no device when run again, enables and promotes an existing name, drops spaces around a typed name and label, and leaves an expired code waiting.
+Checked by `server/src/addingAnAdmin.test.ts`, which reads the script from this page and runs it against the database schema: it registers a waiting device as an admin, changes no device when run again, enables and promotes an existing name, drops spaces around a typed name and label, and leaves an expired code waiting. Checked once, outside the tests: the query under [Check the result](#check-the-result) ran in Python's SQLite against a mock database, where it left out a removed device after the upgrade and failed with `no such column` before it.
 
 Unchecked: none of the commands on this page have been run on a Raspberry Pi or on a development machine. The [start-up check](design.md#start-up-check) runs the script with `sudo sqlite3`, and it has not run since it began to do so.

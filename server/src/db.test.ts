@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, applySchema, getSchemaVersion, openDatabase } from "./db.js";
+import { UpgradeBlockedError } from "./upgradeToIds.js";
 
 function insertEvent(db: ReturnType<typeof openDatabase>, start: string, end: string): void {
   db.prepare(
@@ -35,12 +36,12 @@ describe("openDatabase", () => {
 
   it("records the schema version and does not reapply it", () => {
     const db = openDatabase(":memory:");
-    expect(getSchemaVersion(db)).toBe(2);
+    expect(getSchemaVersion(db)).toBe(3);
     expect(() => applySchema(db)).not.toThrow();
-    expect(getSchemaVersion(db)).toBe(2);
+    expect(getSchemaVersion(db)).toBe(3);
   });
 
-  it("keeps events and log rows unchanged when it upgrades a step 1 database", () => {
+  it("keeps events and log rows when it upgrades a step 1 database", () => {
     const db = new Database(":memory:");
     db.exec(MIGRATIONS[0]);
     db.pragma("user_version = 1");
@@ -49,17 +50,58 @@ describe("openDatabase", () => {
       `INSERT INTO change_log (event_id, editor, action, event_title, at)
        VALUES (1, 'alice', 'added', 'Team lunch', '2026-05-01T08:00:00.000Z')`,
     ).run();
-    const readRows = () => ({
-      events: db.prepare("SELECT * FROM events").all(),
-      log: db.prepare("SELECT * FROM change_log").all(),
-    });
-    const before = readRows();
+    const readEvents = () => db.prepare("SELECT * FROM events").all();
+    const eventsBefore = readEvents();
+    const logBefore = db.prepare("SELECT * FROM change_log").all();
 
     applySchema(db);
 
-    expect(getSchemaVersion(db)).toBe(2);
-    expect(readRows()).toEqual(before);
+    expect(getSchemaVersion(db)).toBe(3);
+    expect(readEvents()).toEqual(eventsBefore);
+    const logAfter = db
+      .prepare(
+        `SELECT c.id, c.event_id, n.name AS editor, c.action, c.event_title, c.at
+         FROM change_log c JOIN names n ON n.id = c.editor_id`,
+      )
+      .all();
+    expect(logAfter).toEqual(logBefore);
+    expect(db.prepare("SELECT name, is_disabled FROM names").all()).toEqual([
+      { name: "alice", is_disabled: 1 },
+    ]);
     expect(db.prepare("SELECT count(*) AS n FROM devices").get()).toEqual({ n: 0 });
+  });
+
+  it("stops at step 2 when a stored row cannot be converted", () => {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, 2));
+    db.prepare(
+      `INSERT INTO admin_log (actor, action, target, at)
+       VALUES ('carol', 'name_added', 'carol', '2026-05-01T08:00:00.000Z')`,
+    ).run();
+
+    expect(() => applySchema(db)).toThrow(UpgradeBlockedError);
+
+    expect(getSchemaVersion(db)).toBe(2);
+    expect(db.prepare("SELECT actor FROM admin_log").pluck().all()).toEqual(["carol"]);
+  });
+
+  it("leaves the data and the version unchanged when a function step throws", () => {
+    const db = openDatabase(":memory:");
+    insertEvent(db, "2026-05-02T10:00:00.000Z", "2026-05-02T11:00:00.000Z");
+    const readState = () => ({
+      version: getSchemaVersion(db),
+      events: db.prepare("SELECT * FROM events").all(),
+      tables: db.prepare("SELECT name, sql FROM sqlite_master ORDER BY name").all(),
+    });
+    const before = readState();
+    const failingStep = (database: ReturnType<typeof openDatabase>): void => {
+      database.exec("DELETE FROM events; CREATE TABLE half_done (id INTEGER);");
+      throw new Error("mock failure");
+    };
+
+    expect(() => applySchema(db, [...MIGRATIONS, failingStep])).toThrow("mock failure");
+
+    expect(readState()).toEqual(before);
   });
 });
 

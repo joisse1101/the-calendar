@@ -1,9 +1,13 @@
 import Database from "better-sqlite3";
+import { upgradeToIds } from "./upgradeToIds.js";
 
 export type Db = Database.Database;
 
+/** SQL text, or a function for a change that SQL alone would make hard to read or test. */
+export type SchemaStep = string | ((db: Db) => void);
+
 /** Each entry upgrades the schema by one step; later changes append steps. */
-export const MIGRATIONS: readonly string[] = [
+export const MIGRATIONS: readonly SchemaStep[] = [
   `
   CREATE TABLE events (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,19 +68,28 @@ export const MIGRATIONS: readonly string[] = [
     at     TEXT NOT NULL
   );
   `,
+  upgradeToIds,
 ];
 
 export function getSchemaVersion(db: Db): number {
   return db.pragma("user_version", { simple: true }) as number;
 }
 
-/** Applies the schema steps the database has not seen yet, tracked by `user_version`. */
-export function applySchema(db: Db): void {
+/**
+ * Applies the schema steps the database has not seen yet, tracked by `user_version`. Each step
+ * runs in one transaction with its version number, so a step that throws changes nothing.
+ */
+export function applySchema(db: Db, steps: readonly SchemaStep[] = MIGRATIONS): void {
   const current = getSchemaVersion(db);
-  for (let step = current; step < MIGRATIONS.length; step += 1) {
+  for (let index = current; index < steps.length; index += 1) {
+    const step = steps[index];
     db.transaction(() => {
-      db.exec(MIGRATIONS[step]);
-      db.pragma(`user_version = ${step + 1}`);
+      if (typeof step === "string") {
+        db.exec(step);
+      } else {
+        step(db);
+      }
+      db.pragma(`user_version = ${index + 1}`);
     })();
   }
 }
