@@ -6,6 +6,7 @@ export { IconButton, type IconButtonProps } from "./IconButton";
 export { OFFLINE_MESSAGE, OfflineBanner } from "./OfflineBanner";
 export { EventChip, type EventChipProps } from "./EventChip";
 export { PageShell, type PageShellProps } from "./PageShell";
+export { PeoplePicker, type PeoplePickerProps } from "./PeoplePicker";
 export { Sheet, type SheetProps } from "./Sheet";
 export { TabBar, type TabBarProps } from "./TabBar";
 export { Switch, type SwitchProps } from "./Switch";

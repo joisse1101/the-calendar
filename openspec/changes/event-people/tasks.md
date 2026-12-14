@@ -24,9 +24,9 @@
 
 ## 4. Choosing people in the form
 
-- [ ] 4.1 Add `PeoplePicker` in `web/src/components/` as in design.md "Picker and filter", with tests for every scenario of the spec requirement "Choosing people".
-- [ ] 4.2 Use it in `EventForm.tsx` as "Who is it for", order the fields Title, All day, Date, Time, people as the design does, add "For:" to the earlier text and "Last changed by <first name>" to the edit form, and handle a 400 `people:` answer as in design.md "Session and names in the web page". Verify with tests in `EventForm.test.tsx`, `sheets.test.tsx` and `CalendarApp.test.tsx`.
-- [ ] 4.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified and `wiki/ui-design/overview.md` modified (the picker), and `wiki/change-log/overview.md` modified (the form names the last editor). Verify: `python scripts/check_docs.py`.
+- [x] 4.1 Add `PeoplePicker` in `web/src/components/` as in design.md "Picker and filter", with tests for every scenario of the spec requirement "Choosing people".
+- [x] 4.2 Use it in `EventForm.tsx` as "Who is it for", order the fields Title, All day, Date, Time, people as the design does, add "For:" to the earlier text and "Last changed by <first name>" to the edit form, and handle a 400 `people:` answer as in design.md "Session and names in the web page". Verify with tests in `EventForm.test.tsx`, `sheets.test.tsx` and `CalendarApp.test.tsx`.
+- [x] 4.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified and `wiki/ui-design/overview.md` modified (the picker), and `wiki/change-log/overview.md` modified (the form names the last editor). Verify: `python scripts/check_docs.py`.
 
 ## 5. Filtering by people
 

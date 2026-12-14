@@ -109,7 +109,16 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onOutdated={onOutdated} />
       )}
       {openForm?.mode === "edit" && (
-        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} onOutdated={onOutdated} onDelete={setDeleting} />
+        <EventForm
+          key={openForm.event.id}
+          mode="edit"
+          event={openForm.event}
+          lastEditor={lastEditors.get(openForm.event.id)}
+          onClose={closeForm}
+          onSaved={onSaved}
+          onOutdated={onOutdated}
+          onDelete={setDeleting}
+        />
       )}
       {deleting && (
         <DeleteDialog

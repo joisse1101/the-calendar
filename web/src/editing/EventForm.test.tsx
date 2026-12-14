@@ -77,6 +77,36 @@ describe("EventForm layout and fields", () => {
     expect(screen.queryByRole("button", { name: "Delete event" })).toBeNull();
   });
 
+  test("lists Title, All day, Date, Time and Who is it for in that order", () => {
+    renderNew();
+    const fields = [titleInput(), allDaySwitch(), dateInput(), timeInput(), screen.getByRole("group", { name: "Who is it for" })];
+    for (let index = 1; index < fields.length; index += 1) {
+      expect(fields[index - 1].compareDocumentPosition(fields[index])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  test("a new event starts for Everyone", () => {
+    renderNew();
+    expect(screen.getByRole("button", { name: "Everyone" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("saves the people chosen in the picker", async () => {
+    renderNew();
+    await userEvent.type(titleInput(), "Swimming");
+    await userEvent.click(screen.getByRole("button", { name: "bob" }));
+    expect(await savedEvent()).toMatchObject({ people: [1, 3] });
+  });
+
+  test("names the last editor by first name on the edit form", () => {
+    render(<EventForm mode="edit" event={seeded} lastEditor="Bob Smith" onSaved={onSaved} onClose={onClose} />, { wrapper: TestSession });
+    expect(screen.getByText("Last changed by Bob")).toBeInTheDocument();
+  });
+
+  test("names no last editor when the change log cannot tell", () => {
+    renderEdit();
+    expect(screen.queryByText(/Last changed by/)).toBeNull();
+  });
+
   test("says whose name the change is saved under", () => {
     render(
       <TestSession session={{ ...TEST_SESSION, name: "bob" }}>
@@ -156,6 +186,59 @@ describe("EventForm layout and fields", () => {
   });
 });
 
+describe("EventForm when the list of names changed", () => {
+  const namesWithBobDisabled = TEST_SESSION.names.map((entry) => ({ ...entry, isDisabled: entry.name === "bob" }));
+  const refresh = vi.fn();
+
+  function formWith(names: typeof TEST_SESSION.names, props: { event?: CalendarEvent } = {}) {
+    const shared = { onSaved, onClose };
+    return (
+      <TestSession session={{ ...TEST_SESSION, names, refresh }}>
+        {props.event ? (
+          <EventForm mode="edit" event={props.event} {...shared} />
+        ) : (
+          <EventForm mode="new" initialDate={new Date(2030, 2, 6)} {...shared} />
+        )}
+      </TestSession>
+    );
+  }
+
+  beforeEach(() => {
+    refresh.mockReset();
+  });
+
+  test("asks for the session again and says so when a save is refused for its people", async () => {
+    render(formWith(TEST_SESSION.names));
+    await userEvent.type(titleInput(), "Swimming");
+    await userEvent.click(screen.getByRole("button", { name: "Just me" }));
+    await userEvent.click(screen.getByRole("button", { name: "bob" }));
+    server.setDisabled("bob", true);
+    await userEvent.click(saveButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent("The list of names changed. Check who this is for and save again.");
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(titleInput()).toHaveValue("Swimming");
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  test("stops selecting and sending a name disabled meanwhile once the session answers", async () => {
+    const { rerender } = render(formWith(TEST_SESSION.names));
+    await userEvent.type(titleInput(), "Swimming");
+    await userEvent.click(screen.getByRole("button", { name: "carol" }));
+    rerender(formWith(namesWithBobDisabled));
+    expect(screen.queryByRole("button", { name: "bob" })).toBeNull();
+    expect(await savedEvent()).toMatchObject({ people: [1] });
+  });
+
+  test("keeps a disabled name the event already had", async () => {
+    const event = server.seed({ title: "Swimming", start: at(4, 9), end: at(4, 10), people: [2] });
+    server.setDisabled("bob", true);
+    render(formWith(namesWithBobDisabled, { event }));
+    expect(screen.getByRole("button", { name: "bob" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.type(titleInput(), " lesson");
+    expect(await savedEvent()).toMatchObject({ people: [2] });
+  });
+});
+
 describe("EventForm validation", () => {
   test("an empty title sends no request, shows a message and typing clears it", async () => {
     renderNew();
@@ -227,11 +310,20 @@ describe("EventForm save failures", () => {
     expect(onSaved).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Reload their version" }));
+    expect(screen.getByRole("group", { name: "Your earlier text" })).toHaveTextContent("For: Everyone");
     expect(titleInput()).toHaveValue("Changed by bob");
     expect(screen.queryByRole("alert")).toBeNull();
 
     await userEvent.click(saveButton());
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ title: "Changed by bob", version: 3 })));
+  });
+
+  test("the earlier text names the people it was for", async () => {
+    renderEdit(server.seed({ title: "Swimming", start: at(4, 9), end: at(4, 10), people: [1, 2] }));
+    server.failNext(409);
+    await editTitleAndSave();
+    await userEvent.click(await screen.findByRole("button", { name: "Reload their version" }));
+    expect(screen.getByRole("group", { name: "Your earlier text" })).toHaveTextContent("For: alice, bob");
   });
 
   test("a 409 the change log cannot explain says someone changed the event", async () => {

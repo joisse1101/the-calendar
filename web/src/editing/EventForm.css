@@ -45,6 +45,11 @@
   overflow-wrap: anywhere;
 }
 
+.event-form__last-by {
+  margin-left: auto;
+  font-size: var(--font-xs);
+}
+
 /* The dark brand tint is near white, so the row uses the raised surface there. */
 :root[data-theme="dark"] .event-form__saving-as {
   color: var(--text-main);

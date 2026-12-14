@@ -28,6 +28,14 @@ The functions listEvents, createEvent, updateEvent and deleteEvent in `web/src/a
 
 The session is read once, so an event can name someone added since. `web/src/hooks/useUnknownNames.ts` asks for the session again once for each such id, over all the events the page has read. Asking once stops a loop when the answer still lacks the id.
 
+### Choosing people
+
+`web/src/components/PeoplePicker.tsx` is one controlled component that takes the chosen name ids and reports the next list, so the filter can reuse it. The rules for a press, including "all or none means Everyone", are pure functions in `web/src/lib/eventPeople.ts`. The text of a pressed toggle is bold, and each toggle keeps a hidden bold copy of its text so that pressing it moves nothing.
+
+The form keeps the ids the person chose and works out on each render what it shows and sends: those ids without the disabled names the event did not already have. Pruning in the error handler was passed over because the new session answers only after the handler has run. A save refused with a message that starts with `people:` asks for the session again and tells the person to check who the event is for.
+
+The last editor comes into the form as a property, from the same change-log lookup as the Day view, so the form reads the log for it no second time.
+
 ### Grid for the month, lists for week and day
 
 Month is an ARIA grid (rows, gridcells and arrow-key movement) because it is a two-dimensional table of days. Only one cell is in the tab order at a time (roving tabindex), so Tab leaves the grid in one step and arrows move inside it. Arrow keys, Home, End and Enter are handled only when the cell itself has focus, so events inside a cell keep their own keys. Week uses one list per day and Day uses one list, because a list gives a screen reader the item count with no extra work. The Day view shows a text for an empty day, and the Week view shows one text for an empty week, instead of a blank space.

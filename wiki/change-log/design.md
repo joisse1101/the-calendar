@@ -34,7 +34,7 @@ A read that gets no answer shows the offline banner instead of a load error. On 
 
 ### Last editor of an event
 
-The newest log entry for an event id names that event's last editor. The hook in `web/src/editing/useLastEditors.ts` finds it for the events on screen, which the calendar page reports to CalendarApp, and the day view draws the names as EditorBadges. The other views draw none, because the badge would be a second coloured initial beside the marks of who the event is for. The event form shows only the name the next save will use.
+The newest log entry for an event id names that event's last editor. The hook in `web/src/editing/useLastEditors.ts` finds it for the events on screen, which the calendar page reports to CalendarApp, and the day view draws the names as EditorBadges. The other views draw none, because the badge would be a second coloured initial beside the marks of who the event is for. The edit form names the last editor too, which CalendarApp hands to it from the same map.
 
 The 50 entries of the list are not enough once the log is longer, because an event that has not changed for a while falls off them. For a shown event that is not among them, the hook reads older pages of 200 entries with `before`, until every shown event is found, the log ends or 10 pages have been read. It keeps what it has read, so moving between periods or saving does not read a page again, and the reads stay well under the rate limit. If more than 50 changes arrive between two reloads there is a hole in what it kept, so it starts again from the newest page. An event whose newest change is older than the 10 pages shows no badge. A server endpoint for the last editor was passed over because the existing paging is enough at this size.
 

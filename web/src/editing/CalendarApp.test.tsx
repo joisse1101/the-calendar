@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "./CalendarApp";
+import { SessionProvider } from "../session/SessionProvider";
 import { TestSession } from "../test/session";
 
 // jsdom does not implement the modal methods of <dialog>, so stub them.
@@ -133,6 +134,40 @@ describe("CalendarApp", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("grid", { name: "April 2030" })).toBeInTheDocument();
     expect(main().queryByText("April fair")).toBeNull();
+  });
+
+  test("the edit form names who last changed the event", async () => {
+    await server.fetchAs("bob")("/api/events/1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, people: [], version: 1 }),
+    });
+    renderApp();
+    await within(screen.getByRole("main")).findByText("Last changed by bob");
+    await userEvent.click(screen.getByRole("button", { name: /Standup/ }));
+    expect(within(screen.getByRole("dialog", { name: "Edit event" })).getByText("Last changed by bob")).toBeInTheDocument();
+  });
+
+  test("a name disabled while the form was open is dropped after the refused save", async () => {
+    render(
+      <SessionProvider>
+        <CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />
+      </SessionProvider>,
+    );
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Add event" })));
+    const dialog = screen.getByRole("dialog", { name: "New event" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Swimming");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Just me" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "bob" }));
+    server.setDisabled("bob", true);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("The list of names changed.");
+    await waitFor(() => expect(within(dialog).queryByRole("button", { name: "bob" })).toBeNull());
+    expect(within(dialog).getByRole("button", { name: "alice" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.events().find((event) => event.title === "Swimming")?.people).toEqual([1]);
   });
 
   test("a failed save keeps the form open and the view unchanged", async () => {

@@ -19,6 +19,7 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["../editing/EventForm", ".event-form__input"],
   ["../editing/EventForm", ".event-form__reload"],
   ["DeviceAccount", ".device-strip__admin"],
+  ["PeoplePicker", ".people-picker__toggle"],
 ];
 
 describe("tap targets on touch devices", () => {

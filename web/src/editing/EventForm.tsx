@@ -2,10 +2,12 @@ import type { CalendarEvent, ChangeLogEntry } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { createEvent, getEvent, listChangeLog, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
-import { Button, EditorBadge, Sheet, Switch } from "../components";
+import { Button, EditorBadge, PeoplePicker, Sheet, Switch } from "../components";
 import { useViewport } from "../hooks/useViewport";
 import { formatSelectedDay } from "../lib/calendarDates";
-import { useSession } from "../session/SessionContext";
+import { peopleText, withoutNewlyDisabled } from "../lib/eventPeople";
+import { firstName } from "../lib/people";
+import { useSession, useSessionNames } from "../session/SessionContext";
 import { CHANGE_LIMIT } from "./ChangeList";
 import { dateToInput, inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
 import { StaleMessage } from "./StaleMessage";
@@ -25,6 +27,8 @@ export type EventFormProps = {
       mode: "edit";
       /** The event as it was when the form was opened; its version is sent with the save. */
       event: CalendarEvent;
+      /** Who last changed the event, when the change log tells. */
+      lastEditor?: string;
       /** When given, the form shows a Delete button that calls it with the event. */
       onDelete?: (event: CalendarEvent) => void;
     }
@@ -33,6 +37,7 @@ export type EventFormProps = {
 type SaveFailure =
   | { kind: "stale"; change?: ChangeLogEntry; reloadFailed?: boolean }
   | { kind: "deleted" }
+  | { kind: "names-changed" }
   | { kind: "rate-limited" }
   | { kind: "failed"; title: string };
 
@@ -56,6 +61,10 @@ function valuesFromEvent(event: CalendarEvent): FormValues {
 function toFailure(error: unknown, title: string): SaveFailure {
   if (error instanceof ApiError && error.isConflict) return { kind: "stale" };
   if (error instanceof ApiError && error.status === 404) return { kind: "deleted" };
+  // The server refuses a list of people with a message that names the field.
+  if (error instanceof ApiError && error.status === 400 && error.message.startsWith("people:")) {
+    return { kind: "names-changed" };
+  }
   if (error instanceof ApiError && error.isRateLimited) return { kind: "rate-limited" };
   return { kind: "failed", title };
 }
@@ -70,15 +79,17 @@ async function newestChange(eventId: number): Promise<ChangeLogEntry | undefined
   }
 }
 
-/** The person's text in the words the page uses for dates and times. */
+/** The person's text in the words the page uses for dates, times and people. */
 function EarlierText({ values }: { values: FormValues }) {
   const day = inputsToDate(values.date);
+  const names = useSessionNames();
   return (
     <div role="group" aria-label="Your earlier text" className="event-form__earlier">
       <p className="event-form__earlier-heading">Your earlier text, for copying</p>
       <p className="event-form__earlier-line">Title: {values.title}</p>
       <p className="event-form__earlier-line">Date: {day ? formatSelectedDay(day) : "none"}</p>
       <p className="event-form__earlier-line">Time: {values.allDay ? "All day" : values.time || "none"}</p>
+      <p className="event-form__earlier-line">For: {peopleText(values.people, names)}</p>
     </div>
   );
 }
@@ -122,7 +133,10 @@ export function EventForm(props: EventFormProps) {
   const titleId = useId();
   const errorIdBase = useId();
   const isPhone = useViewport() === "phone";
-  const { name: editor } = useSession();
+  const { name: editor, names, refresh } = useSession();
+  // Worked out on each render, so that a session that answers later drops a name disabled since.
+  const people = withoutNewlyDisabled(values.people, base?.people ?? [], names);
+  const lastEditor = props.mode === "edit" ? props.lastEditor : undefined;
 
   useEffect(() => {
     const dialog = dialogRef.current; // null on phone, where the Sheet handles focus
@@ -145,7 +159,7 @@ export function EventForm(props: EventFormProps) {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving) return;
-    const result = validateForm(values, base);
+    const result = validateForm({ ...values, people }, base);
     if (!result.ok) {
       setErrors(result.errors);
       setFailure(undefined);
@@ -163,6 +177,7 @@ export function EventForm(props: EventFormProps) {
       const next = toFailure(error, result.fields.title);
       if (next.kind === "stale" && base) next.change = await newestChange(base.id);
       setFailure(next);
+      if (next.kind === "names-changed") refresh();
       if (next.kind === "stale" || next.kind === "deleted") onOutdated?.();
     } finally {
       setIsSaving(false);
@@ -175,7 +190,7 @@ export function EventForm(props: EventFormProps) {
     setIsReloading(true);
     try {
       const latest = await getEvent(base.id);
-      setEarlierText(values);
+      setEarlierText({ ...values, people });
       setBase(latest);
       setValues(valuesFromEvent(latest));
       setErrors({});
@@ -222,6 +237,7 @@ export function EventForm(props: EventFormProps) {
         <span>
           Saving as <strong>{editor}</strong>
         </span>
+        {lastEditor && <span className="event-form__last-by">Last changed by {firstName(lastEditor)}</span>}
       </div>
       <Field
         label="Title"
@@ -237,6 +253,9 @@ export function EventForm(props: EventFormProps) {
           />
         )}
       />
+      <div className="event-form__switch">
+        <Switch label="All day" checked={values.allDay} onChange={(checked) => setField("allDay", checked)} />
+      </div>
       <div className="event-form__row">
         <Field
           label="Date"
@@ -266,14 +285,18 @@ export function EventForm(props: EventFormProps) {
           )}
         />
       </div>
-      <div className="event-form__switch">
-        <Switch label="All day" checked={values.allDay} onChange={(checked) => setField("allDay", checked)} />
-      </div>
       {FIELD_ORDER.filter((field) => errors[field]).map((field) => (
         <p key={field} id={errorIdOf(field)} className="event-form__error">
           {errors[field]}
         </p>
       ))}
+      <PeoplePicker
+        label="Who is it for"
+        value={people}
+        onChange={(chosen) => setField("people", chosen)}
+        alsoOffered={base?.people}
+        isStacked
+      />
       {failure?.kind === "stale" && (
         <StaleMessage
           kind="changed"
@@ -285,6 +308,11 @@ export function EventForm(props: EventFormProps) {
       )}
       {isDeleted && <StaleMessage kind="deleted" />}
       {earlierText && <EarlierText values={earlierText} />}
+      {failure?.kind === "names-changed" && (
+        <p role="alert" className="event-form__error">
+          The list of names changed. Check who this is for and save again.
+        </p>
+      )}
       {failure?.kind === "rate-limited" && (
         <p role="alert" className="event-form__error">
           Too many requests. Try again shortly.

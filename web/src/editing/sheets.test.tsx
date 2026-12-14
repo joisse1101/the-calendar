@@ -55,6 +55,7 @@ describe("event form at phone width", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
     const sheet = screen.getByRole("dialog", { name: "Edit event" });
     expect(sheet.closest(".sheet")).not.toBeNull();
+    expect(within(sheet).getByRole("group", { name: "Who is it for" })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Delete" })).toHaveTextContent(/^Delete$/);
   });
 

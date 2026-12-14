@@ -95,6 +95,35 @@ export function peopleFullNames(people: readonly number[], names: readonly Sessi
   return people.map((id) => names.find((entry) => entry.id === id)?.name ?? UNKNOWN_WORD).join(", ");
 }
 
+function enabledIds(names: readonly SessionName[]): number[] {
+  return names.filter((entry) => !entry.isDisabled).map((entry) => entry.id);
+}
+
+/** A picked list in the form it is chosen and sent in: exactly every enabled name is Everyone. */
+export function pickedPeople(people: readonly number[], names: readonly SessionName[]): number[] {
+  const enabled = enabledIds(names);
+  const isEveryEnabled = people.length === enabled.length && enabled.every((id) => people.includes(id));
+  return isEveryEnabled ? [] : [...people].sort((a, b) => a - b);
+}
+
+/** The list after pressing one name. From Everyone, every enabled name counts as picked. */
+export function togglePerson(people: readonly number[], id: number, names: readonly SessionName[]): number[] {
+  const picked = people.length === 0 ? enabledIds(names) : people;
+  const next = picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id];
+  return pickedPeople(next, names);
+}
+
+/** The ids without the disabled names that the event, holding `stored`, did not already have. */
+export function withoutNewlyDisabled(
+  people: readonly number[],
+  stored: readonly number[],
+  names: readonly SessionName[],
+): number[] {
+  const isNewlyDisabled = (id: number) =>
+    !stored.includes(id) && names.some((entry) => entry.id === id && entry.isDisabled);
+  return people.filter((id) => !isNewlyDisabled(id));
+}
+
 /* Widths of the phone grid's dot row, in px, as the design counts them. */
 const DOT_WIDTH = 8;
 const EVERYONE_DOT_WIDTH = 16;

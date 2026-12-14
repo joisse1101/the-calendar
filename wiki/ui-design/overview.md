@@ -34,6 +34,7 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | Switch | `checked`, `onChange(checked)`, `label`, optional `size`, `disabled` | A track and thumb with the switch role; a disabled one shows its setting and cannot be moved |
 | EventChip | `title`, `people`, optional `time` and `stacked` | The marks, the time and the title on a tint of the colour of who it is for, on one line or with the marks and time above the title |
 | PeopleMarks | `people` | A group icon for Everyone, or up to three circles with letters and "+N", announced with the full names |
+| PeoplePicker | `label`, `value`, `onChange(people)`, optional `alsoOffered`, `isStacked` | Everyone, Just me and a toggle for each enabled name; `alsoOffered` adds disabled names an event already has, and `isStacked` puts the label on its own row without the divider, as in the event form |
 | EditorBadge | `name`, optional `size` | Initials in a ring of that name's colour, with the full name for screen readers |
 | DeviceAccount | `name`, `isAdmin`, optional `onOpenAdmin` | "This device" with the name, which nothing can change, and the Admin link for admins; a strip on a phone |
 | ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `destructive`, `message`, `error` | A native modal dialog; Cancel has the focus, and Escape or a press outside cancels |

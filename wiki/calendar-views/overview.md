@@ -7,6 +7,7 @@ The web app shows events in a month, a week and a day view, and lets every regis
 | See a whole month | Choose Month in the view selector, see [The three views](#the-three-views) |
 | See one week or one day | Choose Week or Day, see [The three views](#the-three-views) |
 | Tell who an event is for | Look at its colour and marks, see [Who an event is for](#who-an-event-is-for) |
+| Say who an event is for | Use "Who is it for" in the form, see [Choose who it is for](#choose-who-it-is-for) |
 | Move to another period | Use Previous, Next or Today, see [Header](#header) |
 | Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
 | Change an event | Select the event, edit the form and press "Save event", see [Add or edit an event](#add-or-edit-an-event) |
@@ -40,7 +41,7 @@ The marks on the chip repeat this without colour. Everyone has a group icon, and
 
 Where there is room the names are written out: in the Day view's own column and in the phone's day list. They are first names, or full names where two people share a first name. A screen reader hears each event as its title, its start time or "All day", and the names. A name added while the page was open reads "Someone" until the page has asked for the names again, which it does by itself.
 
-The event form does not ask who an event is for yet. A new event is for Everyone, and an edit keeps the event's people.
+The event form sets who an event is for, see [Choose who it is for](#choose-who-it-is-for).
 
 ## When the server cannot be reached
 
@@ -48,9 +49,15 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, at 12:00. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name and has a Title, a Date, a Time and an "All day" switch. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
+An Add event button opens a form for the chosen day, at 12:00. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the change log tells. It has a Title, an "All day" switch, a Date, a Time and the "Who is it for" choice, in that order. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
 
 The form checks the input before it sends anything. It needs a title and a date, and says "Give the event a title." or "Pick a date."; typing clears the message. "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
+
+## Choose who it is for
+
+"Who is it for" offers Everyone, Just me (the device's own name) and a toggle for each enabled name, with the name in words beside its mark. A new event is for Everyone, and every enabled name then shows as selected. Pressing a name from Everyone keeps all the others selected and drops that one. Choosing all of the names, or none, means Everyone.
+
+A disabled name is not offered. The form of an event that already names it still shows it, so it can be kept or removed. When a save is refused because the list of names changed meanwhile, the form stays open, says "The list of names changed. Check who this is for and save again." and reads the names again, which drops a name that was disabled.
 
 ## Delete an event
 
@@ -60,7 +67,7 @@ The edit form has a "Delete event" button ("Delete" on a phone). It opens "Delet
 
 Every message keeps the form or dialog open, so nothing typed is lost.
 
-- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying. A delete says the event changed and offers Reload.
+- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying, with who it was for written as "For:" and the names. A delete says the event changed and offers Reload.
 - Too many requests: the message says to try again shortly.
 - Any other failure: the form says `Couldn't save "<title>". Check your connection and try again.` and the delete dialog says the same with "delete".
 
