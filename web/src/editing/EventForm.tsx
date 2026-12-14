@@ -239,7 +239,7 @@ export function EventForm(props: EventFormProps) {
             {...attributes}
             className="event-form__input"
             type="text"
-            placeholder="Team sync"
+            placeholder="Family dinner"
             value={values.title}
             onChange={(e) => setField("title", e.target.value)}
           />

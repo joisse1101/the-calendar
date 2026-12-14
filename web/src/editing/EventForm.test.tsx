@@ -68,7 +68,7 @@ describe("EventForm layout and fields", () => {
     renderNew();
     expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
     expect(titleInput()).toHaveValue("");
-    expect(titleInput()).toHaveAttribute("placeholder", "Team sync");
+    expect(titleInput()).toHaveAttribute("placeholder", "Family dinner");
     expect(titleInput()).toHaveFocus();
     expect(dateInput()).toHaveValue("2030-03-06");
     expect(timeInput()).toHaveValue("12:00");
