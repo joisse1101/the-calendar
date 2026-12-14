@@ -1,4 +1,5 @@
 .calendar-page {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -31,6 +32,34 @@
 .calendar-page__status {
   margin: 0;
   color: var(--text-muted);
+}
+
+/* Out of the flow, and seen only when the load outlasts the delay. Opacity, unlike
+   visibility, leaves the status readable by a screen reader from the start. */
+.calendar-page__loading {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--space-1);
+  background: var(--brand-accent);
+  opacity: 0;
+  animation: calendar-page-loading 0s var(--loading-delay) forwards;
+}
+
+@keyframes calendar-page-loading {
+  to {
+    opacity: 1;
+  }
+}
+
+.calendar-page__loading-text {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .calendar-page__error {

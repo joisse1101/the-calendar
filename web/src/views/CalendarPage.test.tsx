@@ -115,6 +115,81 @@ describe("CalendarPage", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  test("a move to an unread range keeps the grid, with no events and no count, while it loads", async () => {
+    // The May grid starts on 29 April, so an event left over from April would show in it.
+    server.seed({ title: "April close", category: "work", start: at(4, 30, 9), end: at(4, 30, 10) });
+    render(<CalendarPage initialDate={new Date(2030, 3, 30)} />);
+    expect(await screen.findByText("April close")).toBeInTheDocument();
+    server.stallNext();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(screen.getByRole("grid", { name: "May 2030" })).toBeInTheDocument();
+    expect(screen.queryByText("April close")).toBeNull();
+    expect(screen.queryByText(/^(\d+ events?|Nothing planned)$/)).toBeNull();
+  });
+
+  test("the week view does not call an unread week empty", async () => {
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} initialView="week" />);
+    expect(await screen.findByText("Standup with alice")).toBeInTheDocument();
+    server.stallNext();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(screen.getByRole("list", { name: "Events on Monday, March 11, 2030" })).toBeInTheDocument();
+    expect(screen.queryByText("Nothing planned this week.")).toBeNull();
+  });
+
+  test("a failed read of an unread range shows the alert and no events of the previous one", async () => {
+    server.seed({ title: "April close", category: "work", start: at(4, 30, 9), end: at(4, 30, 10) });
+    render(<CalendarPage initialDate={new Date(2030, 3, 30)} />);
+    expect(await screen.findByText("April close")).toBeInTheDocument();
+    server.failNext(500);
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load events");
+    expect(screen.getByRole("grid", { name: "May 2030" })).toBeInTheDocument();
+    expect(screen.queryByText("April close")).toBeNull();
+  });
+
+  test("after a move to another month exactly one day is in the tab order", async () => {
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} />);
+    expect(await screen.findByText("Standup with alice")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("April fair")).toBeInTheDocument();
+
+    const tabStops = screen.getAllByRole("gridcell").filter((cell) => cell.getAttribute("tabindex") === "0");
+    expect(tabStops.map((cell) => cell.getAttribute("aria-label"))).toEqual(["Thursday, April 4, 2030"]);
+  });
+
+  test("a later load is announced while it runs and no longer after it", async () => {
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} />);
+    expect(await screen.findByText("Standup with alice")).toBeInTheDocument();
+    const release = server.stallNext();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading events");
+
+    release();
+    expect(await screen.findByText("April fair")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  test("a range seen before shows its events at once, with no loading status", async () => {
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} />);
+    expect(await screen.findByText("Standup with alice")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("April fair")).toBeInTheDocument();
+    server.stallNext();
+
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+
+    expect(screen.getByText("Standup with alice")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   test("passes the selected event and the add date to the callbacks", async () => {
     const onSelectEvent = vi.fn();
     const onAddEvent = vi.fn();

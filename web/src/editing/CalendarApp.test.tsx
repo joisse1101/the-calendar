@@ -82,6 +82,59 @@ describe("CalendarApp", () => {
     expect(server.writes()).toEqual([{ action: "edited", eventId: 1, editor: "alice" }]);
   });
 
+  test("after a save, a month read earlier shows no remembered events while it is read again", async () => {
+    server.seed({ title: "April fair", category: "holiday", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
+    const main = () => within(screen.getByRole("main"));
+    await main().findByText("Standup");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await main().findByText("April fair");
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+    await afterEffects(main().findByText("Standup"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Add event" }));
+    const dialog = screen.getByRole("dialog", { name: "New event" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch with carol");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+    await afterEffects(main().findByText("Lunch with carol"));
+    server.stallNext();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(screen.getByRole("grid", { name: "April 2030" })).toBeInTheDocument();
+    expect(main().queryByText("April fair")).toBeNull();
+  });
+
+  test("a save that finds the event changed keeps the typed text and forgets the month read earlier", async () => {
+    server.seed({ title: "April fair", category: "holiday", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
+    const main = () => within(screen.getByRole("main"));
+    await main().findByText("Standup");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await main().findByText("April fair");
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+    await userEvent.click(await afterEffects(main().findByRole("button", { name: /Standup/ })));
+    const dialog = screen.getByRole("dialog", { name: "Edit event" });
+    const title = within(dialog).getByRole("textbox", { name: "Title" });
+    await userEvent.clear(title);
+    await userEvent.type(title, "Retro");
+    await server.fetchAs("carol")("/api/events/1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Moved", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
+    });
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("carol");
+    expect(title).toHaveValue("Retro");
+    await afterEffects(main().findByText("Moved"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    server.stallNext();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("grid", { name: "April 2030" })).toBeInTheDocument();
+    expect(main().queryByText("April fair")).toBeNull();
+  });
+
   test("a failed save keeps the form open and the view unchanged", async () => {
     renderApp();
     await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Standup/ })));

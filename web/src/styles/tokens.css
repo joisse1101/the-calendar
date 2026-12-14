@@ -171,6 +171,8 @@
   --day-row-pad: 0.875rem;
   /* Room above and below the text of an empty list or day */
   --empty-pad-y: 2.5rem;
+  /* A load shorter than this shows no loading bar, so a fast answer does not flash one */
+  --loading-delay: 300ms;
   --log-time-gap: 2px;
   --form-title-size: 1.40625rem;
   /* Phone day grid and the footer above the tab bar */
