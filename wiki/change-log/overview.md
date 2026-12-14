@@ -12,7 +12,7 @@ The calendar keeps a log of who added, edited or removed an event, and shows the
 
 ## The name on your changes
 
-Each device is registered to one name by an admin, and every add, edit and delete from it is saved under that name. The header shows it as "This device", and it cannot be changed there. See [device access](../device-access/overview.md).
+Each device is registered to one name by an admin, and every add, edit and delete from it is saved under that name. The header shows it as "This device", and it cannot be changed there. On a phone it is a strip under the header, which also holds the "Dark" switch. See [device access](../device-access/overview.md).
 
 ## Recent changes
 

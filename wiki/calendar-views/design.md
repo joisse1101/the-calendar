@@ -6,7 +6,7 @@ This section says how the views, the data path and the editing screens work and 
 
 ### One events hook feeds every view
 
-The hook in `web/src/hooks/useEvents.ts` takes the visible date range and returns the events, a status (loading, success or error), the error, whether this range or any range has been read, and two functions that read again. The page in `web/src/views/CalendarPage.tsx` calls it once and passes the list to Month, Week or Day, which only group and draw it. One fetch per view was passed over because it would repeat the loading and error handling, and an edit would not show in the other views without extra code.
+The hook in `web/src/hooks/useEvents.ts` takes the visible date range and returns the events, a status (loading, success or error), the error, whether this range or any range has been read, and two functions that read again. The page in `web/src/views/CalendarPage.tsx` calls it once and passes the list, filtered by [the chosen people](#filtering-by-people), to Month, Week or Day, which only group and draw it. One fetch per view was passed over because it would repeat the loading and error handling, and an edit would not show in the other views without extra code.
 
 The hook keeps a map from date range to events for as long as the page is mounted, which includes a visit to the phone's Changes tab. A range read before is returned at once and read again each time it is chosen, so it is out of date only until that read answers. A range never read returns no events, already in the first render with the new dates, because the view stays on screen and would otherwise draw the previous range's events. A week or day is not served out of a month already read. The map has no size limit, because a visit reads few ranges, and a data-fetching library was passed over because this needs a few lines and has one caller.
 
@@ -30,11 +30,19 @@ The session is read once, so an event can name someone added since. `web/src/hoo
 
 ### Choosing people
 
-`web/src/components/PeoplePicker.tsx` is one controlled component that takes the chosen name ids and reports the next list, so the filter can reuse it. The rules for a press, including "all or none means Everyone", are pure functions in `web/src/lib/eventPeople.ts`. The text of a pressed toggle is bold, and each toggle keeps a hidden bold copy of its text so that pressing it moves nothing.
+`web/src/components/PeoplePicker.tsx` is one controlled component that takes the chosen name ids and reports the next list, so the form and the filter share it. The rules for a press, including "all or none means Everyone", are pure functions in `web/src/lib/eventPeople.ts`. The text of a pressed toggle is bold, and each toggle keeps a hidden bold copy of its text so that pressing it moves nothing.
 
 The form keeps the ids the person chose and works out on each render what it shows and sends: those ids without the disabled names the event did not already have. Pruning in the error handler was passed over because the new session answers only after the handler has run. A save refused with a message that starts with `people:` asks for the session again and tells the person to check who the event is for.
 
 The last editor comes into the form as a property, from the same change-log lookup as the Day view, so the form reads the log for it no second time.
+
+### Filtering by people
+
+The filter lives in the calendar page, which works out the shown events once and passes them to the views and to the selected day's line, so counts, empty messages and phone dots cannot disagree. The check for unknown ids and the last editor lookup still use every event read. Filtering happens in the browser, because a range is small and already held, so changing the filter reads nothing.
+
+`web/src/hooks/usePeopleFilter.ts` keeps the choice in `localStorage` as a list of ids. On every render it drops ids that are unknown or disabled and turns an empty or complete list into Everyone, so a session that is read again takes effect at once. A storage that throws, or a record that cannot be read, is ignored, as for the theme. Without a session there are no names, so the page shows no filter.
+
+`web/src/views/PeopleFilterButton.tsx` draws the phone's button and the sheet it opens. The button takes the rest of its row and cuts a long list of names short, so changing the choice moves nothing.
 
 ### Grid for the month, lists for week and day
 

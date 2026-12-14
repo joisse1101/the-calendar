@@ -51,6 +51,9 @@ function present(container: HTMLElement): Record<string, boolean> {
     "month grid": container.querySelector(".month-view") !== null,
     "phone day grid and day list": container.querySelector(".phone-calendar") !== null,
     "tab bar": screen.queryByRole("navigation", { name: "Main" }) !== null,
+    "people filter bar": screen.queryByRole("group", { name: "Showing" }) !== null,
+    "people filter button": screen.queryByRole("button", { name: /^Showing:/ }) !== null,
+    "people filter sheet": screen.queryByRole("dialog", { name: "Whose calendar" }) !== null,
     // Kept in the markup at every width; CSS hides it at phone width.
     "recent-changes panel": container.querySelector(".recent-changes") !== null,
     "name indicator": container.querySelector(".device-account, .device-strip") !== null,
@@ -78,6 +81,8 @@ describe("who sees what", () => {
         expect(screen.queryByRole("status", { name: "" })).toBeNull();
         expect(container.querySelector(".calendar-page__status")).toBeNull();
       });
+      const opener = screen.queryByRole("button", { name: /^Showing:/ });
+      if (opener) await userEvent.click(opener);
       expect(present(container), `at ${width}px`).toEqual(expectedInMarkup(viewport));
       unmount();
     }

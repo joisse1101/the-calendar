@@ -172,6 +172,8 @@
   --day-row-h: 3.25rem;
   --day-circle: 1.75rem;
   --footer-h: 4.25rem;
+  /* The Month or Week choice beside the filter button */
+  --view-choice-w: 10.5rem;
   --caps-tracking: 0.04em;
   --week-column-min-h: 26rem;
   --day-box-min-h: 24rem;

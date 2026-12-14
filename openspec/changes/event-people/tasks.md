@@ -30,9 +30,9 @@
 
 ## 5. Filtering by people
 
-- [ ] 5.1 Keep the filter in `CalendarPage` with its `localStorage` record as in design.md "Picker and filter", pass the matching events as design.md says, add rows for the filter bar, button and sheet to `visibility.ts`, and draw the "Showing" bar above the selected day on tablet and desktop. Verify with tests in `CalendarPage.test.tsx`: what shows, counts and empty messages, no extra request, remembered after a remount, pruned disabled ids, throwing storage.
-- [ ] 5.2 Phone: the "Showing: <names>" button beside the view choice, the "Whose calendar" sheet, and the "Dark" switch moved into the name strip on both tabs. Remove `ThemeSwitch` from the tools row, show that row on the Calendar tab only, and pass the switch to `DeviceAccount` from `CalendarApp` only, so the admin page stays without one. Verify with tests in `phoneLayout.test.tsx`, `DeviceAccount.test.tsx` and `routes.test.tsx`.
-- [ ] 5.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/responsive-layout/overview.md` modified, `wiki/responsive-layout/design.md` modified, `wiki/change-log/overview.md` modified and `wiki/change-log/design.md` modified (the name strip). Verify: `python scripts/check_docs.py`.
+- [x] 5.1 Keep the filter in `CalendarPage` with its `localStorage` record as in design.md "Picker and filter", pass the matching events as design.md says, add rows for the filter bar, button and sheet to `visibility.ts`, and draw the "Showing" bar above the selected day on tablet and desktop. Verify with tests in `CalendarPage.test.tsx`: what shows, counts and empty messages, no extra request, remembered after a remount, pruned disabled ids, throwing storage.
+- [x] 5.2 Phone: the "Showing: <names>" button beside the view choice, the "Whose calendar" sheet, and the "Dark" switch moved into the name strip on both tabs. Remove `ThemeSwitch` from the tools row, show that row on the Calendar tab only, and pass the switch to `DeviceAccount` from `CalendarApp` only, so the admin page stays without one. Verify with tests in `phoneLayout.test.tsx`, `DeviceAccount.test.tsx` and `routes.test.tsx`.
+- [x] 5.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/responsive-layout/overview.md` modified, `wiki/responsive-layout/design.md` modified, `wiki/change-log/overview.md` modified and `wiki/change-log/design.md` modified (the name strip). Verify: `python scripts/check_docs.py`.
 
 ## 6. Final checks
 

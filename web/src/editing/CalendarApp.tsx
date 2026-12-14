@@ -1,7 +1,7 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useEffect, useRef, useState } from "react";
 import { AdminPage } from "../admin/AdminPage";
-import { DeviceAccount, TabBar } from "../components";
+import { DeviceAccount, TabBar, ThemeSwitch } from "../components";
 import { ConnectionProvider } from "../hooks/useConnection";
 import { useChangeLog } from "../hooks/useChangeLog";
 import { useViewport } from "../hooks/useViewport";
@@ -99,7 +99,9 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         ref={pageRef}
         onAddEvent={(date) => setOpenForm({ mode: "new", date })}
         onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
-        account={<DeviceAccount name={name} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} />}
+        account={
+          <DeviceAccount name={name} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} themeSwitch={<ThemeSwitch />} />
+        }
         aside={<RecentChanges log={retryableLog} isOfflineBannerAbove />}
         changes={isChangesTab ? <ChangesTab log={retryableLog} /> : undefined}
         isLogUnreachable={isLogUnreachable}

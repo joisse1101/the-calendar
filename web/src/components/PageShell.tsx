@@ -59,7 +59,7 @@ export function PageShell({ title, navigation, views, account, action, aside, of
         {offline && <span className="page-shell__failed">Refresh failed</span>}
         {views}
         {!isPhone && account}
-        {/* A phone has its dark mode switch in the content, and the name as a strip below the header. */}
+        {/* A phone has the name as a strip below the header, with the dark mode switch in it. */}
         {!isPhone && <ThemeToggle />}
         {action}
       </header>

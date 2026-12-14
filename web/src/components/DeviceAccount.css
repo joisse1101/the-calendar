@@ -54,6 +54,11 @@
   overflow-wrap: anywhere;
 }
 
+.device-strip .switch {
+  flex: none;
+  color: inherit;
+}
+
 .device-strip__admin {
   display: inline-flex;
   align-items: center;

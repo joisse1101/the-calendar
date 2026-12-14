@@ -79,16 +79,13 @@
 .calendar-page__tools {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-1);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
 }
 
 .calendar-page__tools .view-selector {
-  flex: 1;
-}
-
-.calendar-page__tools .switch {
-  margin-left: auto;
+  flex: none;
+  width: var(--view-choice-w);
 }
 
 /* Phone: the grid runs to both edges, so each part keeps its own padding. */

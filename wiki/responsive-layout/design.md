@@ -28,6 +28,9 @@ The routes are `/`, `/changes` and `/admin`, and an unknown path falls back to `
 | Month grid | hidden | shown | shown | script |
 | Day grid with dots and day list | shown | hidden | hidden | script |
 | Tab bar | shown | hidden | hidden | script |
+| People filter bar | hidden | shown | shown | script |
+| People filter button | shown | hidden | hidden | script |
+| People filter sheet, once opened | shown | hidden | hidden | script |
 | Recent changes panel | hidden | shown | shown | CSS |
 | Name indicator | shown | shown | shown | not hidden |
 | Admin link (admin devices only) | shown | shown | shown | not hidden |
@@ -42,7 +45,7 @@ A day's dots are counted in script, not clipped by CSS, so that "+N" can say how
 
 The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: one day is reachable by Tab, and the arrow, Home and End keys move from it. On a phone the focused element is the day's button inside its `gridcell`, which carries `aria-selected`.
 
-`web/src/components/PageShell.tsx` draws the name indicator below the header on a phone and leaves the header's moon icon out. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Dark" switch above both tabs, so there is only one switch to keep in step. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
+`web/src/components/PageShell.tsx` draws the name indicator below the header on a phone and leaves the header's moon icon out. The "Dark" switch sits in that strip, so the Calendar and the Changes tab both have it. `web/src/components/DeviceAccount.tsx` takes it as a property that only `CalendarApp` passes, so the admin page's header has none. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Showing" button on the Calendar tab only. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
 
 ### Admin page
 
@@ -58,7 +61,7 @@ Each theme in `web/src/styles/tokens.css` sets `color-scheme`, so the browser dr
 
 ### Sheet
 
-One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. Wider widths keep the dialog. A sheet library was passed over to avoid a new dependency.
+One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form, the people filter and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. Wider widths keep the dialog. A sheet library was passed over to avoid a new dependency.
 
 ### Touch targets and no sideways scroll
 

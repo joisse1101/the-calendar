@@ -68,6 +68,18 @@ describe("routes", () => {
     expect(await screen.findByRole("button", { name: /Standup/ })).toBeInTheDocument();
   });
 
+  test.each([
+    ["/", true],
+    ["/changes", true],
+    ["/admin", false],
+  ])("on a phone, %s has the Dark switch: %s", async (path, hasSwitch) => {
+    setViewportWidth(390);
+    window.history.replaceState(null, "", path);
+    render(<CalendarApp />, { wrapper: TestSession });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("switch", { name: "Dark" }) !== null).toBe(hasSwitch);
+  });
+
   test("an unknown path falls back to / and keeps the query", async () => {
     window.history.replaceState(null, "", "/nowhere?date=2030-03-04&view=day");
     render(<CalendarApp />, { wrapper: TestSession });

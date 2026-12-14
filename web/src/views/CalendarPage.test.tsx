@@ -2,8 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
+import { PEOPLE_FILTER_KEY } from "../hooks/usePeopleFilter";
+import type { Session } from "../session/SessionContext";
 import { TEST_SESSION, TestSession } from "../test/session";
-import { CalendarPage } from "./CalendarPage";
+import { CalendarPage, type CalendarPageProps } from "./CalendarPage";
 
 function at(month: number, day: number, hour: number): string {
   return new Date(2030, month - 1, day, hour).toISOString();
@@ -199,6 +201,144 @@ describe("CalendarPage", () => {
     expect(onSelectEvent).toHaveBeenCalledWith(expect.objectContaining({ title: "Standup with alice" }));
     await userEvent.click(screen.getByRole("button", { name: "Add event" }));
     expect(onAddEvent).toHaveBeenCalledWith(new Date(2030, 2, 4));
+  });
+});
+
+describe("CalendarPage people filter", () => {
+  /** Monday 4 March: one event for Everyone, one for alice, one for bob. Tuesday: one for carol. */
+  beforeEach(() => {
+    server = createMockServer([
+      { title: "Family dinner", start: at(3, 4, 18), end: at(3, 4, 19) },
+      { title: "Swim", start: at(3, 4, 9), end: at(3, 4, 10), people: [1] },
+      { title: "Football", start: at(3, 4, 11), end: at(3, 4, 12), people: [2] },
+      { title: "Choir", start: at(3, 5, 9), end: at(3, 5, 10), people: [3] },
+    ]);
+    vi.stubGlobal("fetch", server.fetch);
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  function renderFiltered(props: Partial<CalendarPageProps> = {}, session: Session = TEST_SESSION) {
+    return render(
+      <TestSession session={session}>
+        <CalendarPage initialDate={new Date(2030, 2, 4)} {...props} />
+      </TestSession>,
+    );
+  }
+
+  const bar = () => within(screen.getByRole("group", { name: "Showing" }));
+  const press = (name: string) => userEvent.click(bar().getByRole("button", { name }));
+  const shown = (title: string) => screen.queryByRole("button", { name: new RegExp(`^${title},`) }) !== null;
+  const shownTitles = () => ["Family dinner", "Swim", "Football", "Choir"].filter(shown);
+  const loaded = () => screen.findByRole("button", { name: /^Family dinner,/ });
+
+  test("draws the Showing picker above the selected day, on Everyone", async () => {
+    renderFiltered();
+    await loaded();
+    const group = screen.getByRole("group", { name: "Showing" });
+    const heading = screen.getByRole("heading", { level: 2, name: "Monday 4 March" });
+    expect(group.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bar().getByRole("button", { name: "Everyone" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("shows Everyone's events and those naming a chosen person, and the count follows", async () => {
+    renderFiltered();
+    await loaded();
+    expect(shownTitles()).toEqual(["Family dinner", "Swim", "Football", "Choir"]);
+    expect(screen.getByText("3 events")).toBeInTheDocument();
+
+    await press("Just me");
+
+    expect(shownTitles()).toEqual(["Family dinner", "Swim"]);
+    expect(screen.getByText("2 events")).toBeInTheDocument();
+  });
+
+  test("says Nothing planned when the filter hides every event of the selected day", async () => {
+    renderFiltered();
+    await loaded();
+    await press("Just me");
+
+    await userEvent.click(screen.getByRole("gridcell", { name: "Tuesday, March 5, 2030" }));
+
+    expect(screen.getByText("Nothing planned")).toBeInTheDocument();
+  });
+
+  test("the week view calls a week empty when the filter hides all of it", async () => {
+    server = createMockServer([{ title: "Choir", start: at(3, 5, 9), end: at(3, 5, 10), people: [3] }]);
+    vi.stubGlobal("fetch", server.fetch);
+    renderFiltered({ initialView: "week" });
+    await screen.findByRole("button", { name: /^Choir,/ });
+
+    await press("Just me");
+
+    expect(screen.getByText("Nothing planned this week.")).toBeInTheDocument();
+  });
+
+  test("changing the filter reads nothing, and the callback still gets every id", async () => {
+    const requests = vi.fn(server.fetch);
+    vi.stubGlobal("fetch", requests);
+    const onShownEventsChange = vi.fn();
+    renderFiltered({ onShownEventsChange });
+    await loaded();
+    const readsBefore = requests.mock.calls.length;
+
+    await press("Just me");
+
+    expect(requests).toHaveBeenCalledTimes(readsBefore);
+    expect(onShownEventsChange.mock.lastCall?.[0]).toHaveLength(4);
+  });
+
+  test("remembers the choice after a remount", async () => {
+    const first = renderFiltered();
+    await loaded();
+    await press("Just me");
+    first.unmount();
+
+    renderFiltered();
+    await loaded();
+
+    expect(window.localStorage.getItem(PEOPLE_FILTER_KEY)).toBe("[1]");
+    expect(bar().getByRole("button", { name: "Just me" })).toHaveAttribute("aria-pressed", "true");
+    expect(shownTitles()).toEqual(["Family dinner", "Swim"]);
+  });
+
+  test("drops remembered ids that are disabled or unknown", async () => {
+    window.localStorage.setItem(PEOPLE_FILTER_KEY, "[1,2,9]");
+    const names = TEST_SESSION.names.map((entry) => (entry.id === 2 ? { ...entry, isDisabled: true } : entry));
+    renderFiltered({}, { ...TEST_SESSION, names });
+    await loaded();
+    expect(shownTitles()).toEqual(["Family dinner", "Swim"]);
+  });
+
+  test.each([
+    ["the only remembered name is disabled", "[2]"],
+    ["every name is remembered", "[1,3]"],
+    ["the record is unreadable", "not json"],
+  ])("is Everyone when %s", async (_case, stored) => {
+    window.localStorage.setItem(PEOPLE_FILTER_KEY, stored);
+    const names = TEST_SESSION.names.map((entry) => (entry.id === 2 ? { ...entry, isDisabled: true } : entry));
+    renderFiltered({}, { ...TEST_SESSION, names });
+    await loaded();
+    expect(bar().getByRole("button", { name: "Everyone" })).toHaveAttribute("aria-pressed", "true");
+    expect(shownTitles()).toEqual(["Family dinner", "Swim", "Football", "Choir"]);
+  });
+
+  test("still filters for the visit when storage throws", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    renderFiltered();
+    await loaded();
+
+    await press("Just me");
+
+    expect(shownTitles()).toEqual(["Family dinner", "Swim"]);
   });
 });
 

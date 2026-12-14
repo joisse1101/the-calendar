@@ -113,6 +113,18 @@ export function togglePerson(people: readonly number[], id: number, names: reado
   return pickedPeople(next, names);
 }
 
+/** A remembered filter against the current names: unknown and disabled ids are dropped. */
+export function currentFilter(remembered: readonly number[], names: readonly SessionName[]): number[] {
+  const enabled = new Set(enabledIds(names));
+  return pickedPeople([...new Set(remembered)].filter((id) => enabled.has(id)), names);
+}
+
+/** True when a view filtered to `filter` shows the event: Everyone's always, others by a chosen name. */
+export function isShownFor(people: readonly number[], filter: readonly number[]): boolean {
+  if (filter.length === 0 || people.length === 0) return true;
+  return people.some((id) => filter.includes(id));
+}
+
 /** The ids without the disabled names that the event, holding `stored`, did not already have. */
 export function withoutNewlyDisabled(
   people: readonly number[],

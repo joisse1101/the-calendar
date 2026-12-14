@@ -36,6 +36,14 @@ describe("tablet month cells", () => {
     expect(screen.getByRole("grid").querySelector(".editor-badge")).toBeNull();
   });
 
+  test("at 768 px the Showing picker is above the selected day", async () => {
+    setViewportWidth(768);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
+    const picker = screen.getByRole("group", { name: "Showing" });
+    const heading = await screen.findByRole("heading", { level: 2, name: "Monday 4 March" });
+    expect(picker.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   test("the stylesheet packs the marks closer in the media block that ends at the tablet edge", () => {
     const css = readComponentCss("../views/MonthView");
     const block = css.slice(css.indexOf("@media (max-width: 1023px)"));

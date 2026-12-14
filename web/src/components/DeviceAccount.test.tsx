@@ -35,7 +35,7 @@ function renderApp(isAdmin: boolean) {
 const WIDTHS = [1280, 768, 390];
 const adminLink = () => screen.queryByRole("link", { name: "Admin" });
 
-/** The indicator is text: nothing in it can be pressed apart from the Admin link. */
+/** The indicator is text: nothing in it can be pressed apart from the Admin link and the phone's dark mode switch. */
 function indicator(): HTMLElement {
   const found = document.querySelector<HTMLElement>(".device-account, .device-strip");
   if (!found) throw new Error("no name indicator");
@@ -51,7 +51,7 @@ describe.each(WIDTHS)("at %i px", (width) => {
     renderApp(true);
 
     expect(indicator()).toHaveTextContent(width < 640 ? "This device: alice" : "This devicealice");
-    expect(indicator().querySelector("button")).toBeNull();
+    expect(indicator().querySelector("button:not([role=switch])")).toBeNull();
     expect(adminLink()).toHaveAttribute("href", "/admin");
   });
 
@@ -60,6 +60,14 @@ describe.each(WIDTHS)("at %i px", (width) => {
 
     expect(indicator()).toHaveTextContent("alice");
     expect(adminLink()).toBeNull();
+  });
+
+  test("the phone strip holds the Dark switch and wider screens do not", () => {
+    renderApp(true);
+
+    const dark = screen.queryByRole("switch", { name: "Dark" });
+    if (width < 640) expect(indicator()).toContainElement(dark);
+    else expect(dark).toBeNull();
   });
 
   test("an admin's Admin link leads to the admin route, keeping the query", async () => {

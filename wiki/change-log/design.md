@@ -18,7 +18,7 @@ GET `/api/change-log` returns entries with id, eventId, editor, action, eventTit
 
 ### The page shows the name and never sets it
 
-`web/src/components/DeviceAccount.tsx` shows "This device" and the name from the session, in the header or as a strip on a phone. It is placed through the account slot of the page shell, which `web/src/editing/CalendarApp.tsx` fills. The browser stores no name.
+`web/src/components/DeviceAccount.tsx` shows "This device" and the name from the session, in the header or as a strip on a phone. It is placed through the account slot of the page shell, which `web/src/editing/CalendarApp.tsx` fills. The phone strip also draws the dark mode switch that `CalendarApp` hands to it. The browser stores no name; the people filter keeps only name ids, see the [calendar views design](../calendar-views/design.md#filtering-by-people).
 
 ### Refresh after every write
 

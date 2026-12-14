@@ -8,6 +8,7 @@ The web app shows events in a month, a week and a day view, and lets every regis
 | See one week or one day | Choose Week or Day, see [The three views](#the-three-views) |
 | Tell who an event is for | Look at its colour and marks, see [Who an event is for](#who-an-event-is-for) |
 | Say who an event is for | Use "Who is it for" in the form, see [Choose who it is for](#choose-who-it-is-for) |
+| See only some people's events | Use "Showing", see [Show only some people](#show-only-some-people) |
 | Move to another period | Use Previous, Next or Today, see [Header](#header) |
 | Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
 | Change an event | Select the event, edit the form and press "Save event", see [Add or edit an event](#add-or-edit-an-event) |
@@ -17,7 +18,7 @@ The web app shows events in a month, a week and a day view, and lets every regis
 
 ## Header
 
-The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the "Admin" link (on an admin's device), "This device" with the device's name, the dark mode button and the Add event button. On a phone the name and the link sit in a strip below the header. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone shows a week strip with its own add button, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
+The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the "Admin" link (on an admin's device), "This device" with the device's name, the dark mode button and the Add event button. On a phone the name, a "Dark" switch and the link sit in a strip below the header. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone has its own Month or Week choice and add button below the header, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
 
 ## The three views
 
@@ -42,6 +43,14 @@ The marks on the chip repeat this without colour. Everyone has a group icon, and
 Where there is room the names are written out: in the Day view's own column and in the phone's day list. They are first names, or full names where two people share a first name. A screen reader hears each event as its title, its start time or "All day", and the names. A name added while the page was open reads "Someone" until the page has asked for the names again, which it does by itself.
 
 The event form sets who an event is for, see [Choose who it is for](#choose-who-it-is-for).
+
+## Show only some people
+
+A "Showing" choice above the selected day offers Everyone, Just me and a toggle for each enabled name, and works like "Who is it for". On a phone a "Showing: <names>" button beside the Month or Week choice opens a sheet, "Whose calendar", with the same choice and a "Done" button.
+
+A filtered view shows the events for Everyone and the events that name at least one chosen person. The counts, the "Nothing planned" messages and the phone's dots follow what is shown. Changing the choice reads nothing from the server.
+
+The choice is remembered on the device. A remembered name that has since been disabled or removed is dropped, and when none or all of the enabled names are left the calendar shows Everyone. When the browser blocks its storage, the choice lasts until the page is closed.
 
 ## When the server cannot be reached
 

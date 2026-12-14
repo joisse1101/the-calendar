@@ -119,6 +119,7 @@ describe("phone Calendar tab", () => {
     expect(within(header).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Previous", "Next", "Today"]);
     expect(screen.getByText("This device:")).toBeInTheDocument();
     const dark = screen.getByRole("switch", { name: "Dark" });
+    expect(dark.closest(".device-strip")).not.toBeNull();
     await userEvent.click(dark);
     expect(dark).toHaveAttribute("aria-checked", "true");
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
@@ -185,6 +186,68 @@ describe("phone people", () => {
   });
 });
 
+describe("phone people filter", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      createMockServer([
+        { title: "Swim", start: at(4, 9), end: at(4, 10), people: [1] },
+        { title: "Football", start: at(4, 11), end: at(4, 12), people: [2] },
+      ]).fetch,
+    );
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  const opener = () => screen.getByRole("button", { name: /^Showing:/ });
+
+  test("the button beside the view choice says Everyone and opens Whose calendar", async () => {
+    renderPhone();
+    await screen.findByRole("button", { name: /^Swim,/ });
+    expect(opener()).toHaveAccessibleName("Showing: Everyone");
+    expect(opener().closest(".calendar-page__tools")?.querySelector(".view-selector")).not.toBeNull();
+
+    await userEvent.click(opener());
+
+    const sheet = within(screen.getByRole("dialog", { name: "Whose calendar" }));
+    expect(sheet.getByRole("group", { name: "Show events for" })).toBeInTheDocument();
+    expect(sheet.getByRole("button", { name: "Done" })).toHaveClass("button--primary");
+  });
+
+  test("choosing a name and pressing Done filters the list and the dots, and returns focus", async () => {
+    renderPhone();
+    await screen.findByRole("button", { name: /^Swim,/ });
+    await userEvent.click(opener());
+    const sheet = within(screen.getByRole("dialog"));
+    // From Everyone, pressing the other names leaves bob.
+    await userEvent.click(sheet.getByRole("button", { name: "alice" }));
+    await userEvent.click(sheet.getByRole("button", { name: "carol" }));
+
+    await userEvent.click(sheet.getByRole("button", { name: "Done" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener()).toHaveAccessibleName("Showing: bob");
+    expect(opener()).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^Swim,/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Football,/ })).toBeInTheDocument();
+    expect(dayButton("Monday, March 4, 2030")).toHaveAccessibleName("Monday, March 4, 2030, 1 event, for bob");
+    expect(screen.getByText("1 event")).toBeInTheDocument();
+  });
+
+  test("Escape closes the sheet", async () => {
+    renderPhone();
+    await screen.findByRole("button", { name: /^Swim,/ });
+    await userEvent.click(opener());
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener()).toHaveFocus();
+  });
+});
+
 describe("phone tab bar", () => {
   test("shows Calendar and Changes tabs, marks the current one and switches route", async () => {
     renderPhone();
@@ -203,6 +266,7 @@ describe("phone tab bar", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Recent changes" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Dark" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Showing:/ })).toBeNull();
     expect(screen.getByText("This device:")).toBeInTheDocument();
 
     await userEvent.click(calendar);

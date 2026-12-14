@@ -2,7 +2,9 @@ import type { SessionName } from "@calendar/shared";
 import { describe, expect, test } from "vitest";
 import {
   countFittingDots,
+  currentFilter,
   dotColourClasses,
+  isShownFor,
   peopleColourClass,
   peopleFullNames,
   peopleMarks,
@@ -33,6 +35,22 @@ describe("peopleColourClass", () => {
   test("gives each person of a shared event their own dot colour", () => {
     expect(dotColourClasses([2, 3], FIVE)).toEqual(["p1", "p2"]);
     expect(dotColourClasses([], FIVE)).toEqual(["p-all"]);
+  });
+});
+
+describe("people filter", () => {
+  test("shows everything for Everyone, else Everyone's events and those naming a chosen person", () => {
+    expect(isShownFor([2], [])).toBe(true);
+    expect(isShownFor([], [2])).toBe(true);
+    expect(isShownFor([1, 2], [2])).toBe(true);
+    expect(isShownFor([1], [2])).toBe(false);
+  });
+
+  test("drops unknown, disabled and repeated ids from a remembered filter", () => {
+    const names = FIVE.map((entry) => (entry.id === 2 ? { ...entry, isDisabled: true } : entry));
+    expect(currentFilter([3, 3, 2, 99, 1], names)).toEqual([1, 3]);
+    expect(currentFilter([1, 3, 4, 5], names)).toEqual([]);
+    expect(currentFilter([2], names)).toEqual([]);
   });
 });
 
