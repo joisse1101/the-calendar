@@ -58,6 +58,8 @@ One table for waiting and registered devices was chosen over a separate table of
 
 The schema is a list of steps, and the database's `user_version` setting records how many have run. A later change adds a step instead of editing an old one. A step is SQL text or, where SQL alone would be hard to read or test, a function, and each runs in one transaction with its version number. Times are stored as ISO text so they sort correctly across time zones. The database refuses an empty or over-long title, an end before the start and an unknown action. `change_log.event_id` has no foreign key because a delete removes the event but must keep its history.
 
+The fourth step drops the `category` column of `events`, so the upgrade discards every stored category and keeps everything else. It is a step of its own because earlier steps are not edited. Assumed: a release from before it starts on an upgraded database and fails when it saves a change, because it writes the dropped column, so going back needs the backup made before the update.
+
 ### Names and devices are stored once
 
 Each name and each device label is stored in one row, and both logs refer to it by id. The server looks the text up when it reads a log, so the API answers hold text and `shared/` and `web/` know nothing of the ids. `listChangeLog` in `events.ts` returns the stored name as `editor`, and `readOverview` in `names.ts` returns `actor` and `target`, building the target of a registration from the device's label and name. An entry therefore shows a name with the capitals of its stored form.

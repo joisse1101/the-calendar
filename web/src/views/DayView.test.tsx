@@ -15,8 +15,8 @@ describe("DayView", () => {
     expect(screen.queryByText("Nothing planned for this day.")).toBeNull();
   });
 
-  test("a row shows the time, title, category name and who last changed it", () => {
-    const event = mockEvent("Market day", MARCH_4, 10, "home");
+  test("a row shows the time, title and who last changed it", () => {
+    const event = mockEvent("Market day", MARCH_4, 10);
     render(
       <DayView
         events={[event]}
@@ -27,7 +27,7 @@ describe("DayView", () => {
       />,
     );
     const row = screen.getByRole("listitem");
-    for (const text of ["10:00", "Market day", "Home", "Last changed by Bob"]) expect(row).toHaveTextContent(text);
+    for (const text of ["10:00", "Market day", "Last changed by Bob"]) expect(row).toHaveTextContent(text);
     expect(screen.queryByRole("button", { name: "Add event" })).toBeNull();
   });
 

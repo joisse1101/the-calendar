@@ -26,7 +26,7 @@ Month is an ARIA grid (rows, gridcells and arrow-key movement) because it is a t
 
 ### Status handling
 
-Until the first successful read the page shows a status line in place of the view. After that the view stays, and a range with nothing to show is drawn as unread, with no count and no empty message. The phone's legend follows the same rule, so it no longer changes place during a load. When the server answers with an error the page shows an alert with a Retry button, and a later failed read keeps the events already shown.
+Until the first successful read the page shows a status line in place of the view. After that the view stays, and a range with nothing to show is drawn as unread, with no count and no empty message. When the server answers with an error the page shows an alert with a Retry button, and a later failed read keeps the events already shown.
 
 While a range with nothing to show loads after the first success, the page lays a bar over the top edge of the calendar area. The bar is out of the page flow, so nothing moves, and it holds visually hidden text in a `status` role. A CSS animation delay, the `--loading-delay` token, keeps it invisible for about 300 ms, so a fast answer on a home network does not become a new flicker. It is hidden with opacity, because `visibility` would hide the text from a screen reader too. A background read of a remembered range shows no indicator. A status line in the flow was passed over because it pushes the view down, and a header label because the phone header can wrap.
 

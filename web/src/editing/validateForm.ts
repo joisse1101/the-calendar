@@ -5,7 +5,6 @@ import { inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
 
 export interface FormValues {
   title: string;
-  category: string;
   /** Date input value, local. */
   date: string;
   /** Time input value, local; not used while `allDay` is on. */
@@ -16,7 +15,7 @@ export interface FormValues {
 /** The saved event being edited, whose length the new times keep. */
 export type OriginalRange = Pick<CalendarEvent, "start" | "end" | "allDay">;
 
-export type FormField = "title" | "category" | "date" | "time";
+export type FormField = "title" | "date" | "time";
 export type FormErrors = Partial<Record<FormField, string>>;
 
 export type Validation = { ok: true; fields: EventFields } | { ok: false; errors: FormErrors };
@@ -65,7 +64,6 @@ function timedRange(date: string, time: string, original: OriginalRange | undefi
 function requiredErrors(values: FormValues): FormErrors {
   const errors: FormErrors = {};
   if (!values.title.trim()) errors.title = MISSING_TITLE;
-  if (!values.category) errors.category = "Choose a category";
   if (!inputsToDate(values.date)) errors.date = MISSING_DATE;
   if (!values.allDay && !inputsToDate("2000-01-01", values.time)) errors.time = MISSING_TIME;
   return errors;
@@ -82,20 +80,18 @@ export function validateForm(values: FormValues, original?: OriginalRange): Vali
 
   const parsed = eventInputSchema.safeParse({
     title: values.title.trim(),
-    category: values.category,
     start: range.start.toISOString(),
     end: range.end.toISOString(),
     allDay: values.allDay,
   });
   if (parsed.success) {
-    const { title, category, start, end, allDay } = parsed.data;
-    return { ok: true, fields: { title, category, start, end, allDay } };
+    const { title, start, end, allDay } = parsed.data;
+    return { ok: true, fields: { title, start, end, allDay } };
   }
 
   for (const issue of parsed.error.issues) {
     const field = issue.path[0];
     if (field === "title") errors.title = `Title must be at most ${TITLE_MAX_LENGTH} characters`;
-    else if (field === "category") errors.category = "Choose a category";
     else errors.date = MISSING_DATE;
   }
   return { ok: false, errors };

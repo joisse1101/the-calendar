@@ -12,9 +12,9 @@ let server: MockServer;
 
 beforeEach(() => {
   server = createMockServer([
-    { title: "Standup with alice", category: "meeting", start: at(3, 4, 9), end: at(3, 4, 10) },
-    { title: "Review with bob", category: "task", start: at(3, 6, 14), end: at(3, 6, 15) },
-    { title: "April fair", category: "holiday", start: at(4, 2, 9), end: at(4, 2, 10) },
+    { title: "Standup with alice", start: at(3, 4, 9), end: at(3, 4, 10) },
+    { title: "Review with bob", start: at(3, 6, 14), end: at(3, 6, 15) },
+    { title: "April fair", start: at(4, 2, 9), end: at(4, 2, 10) },
   ]);
   vi.stubGlobal("fetch", server.fetch);
 });
@@ -88,7 +88,7 @@ describe("CalendarPage", () => {
 
   test("+N more opens that day in the day view", async () => {
     for (const hour of [11, 12, 13, 14]) {
-      server.seed({ title: `Extra ${hour}`, category: "work", start: at(3, 4, hour), end: at(3, 4, hour + 1) });
+      server.seed({ title: `Extra ${hour}`, start: at(3, 4, hour), end: at(3, 4, hour + 1) });
     }
     render(<CalendarPage initialDate={new Date(2030, 2, 6)} />);
     await userEvent.click(await screen.findByRole("button", { name: "+2 more" }));
@@ -117,7 +117,7 @@ describe("CalendarPage", () => {
 
   test("a move to an unread range keeps the grid, with no events and no count, while it loads", async () => {
     // The May grid starts on 29 April, so an event left over from April would show in it.
-    server.seed({ title: "April close", category: "work", start: at(4, 30, 9), end: at(4, 30, 10) });
+    server.seed({ title: "April close", start: at(4, 30, 9), end: at(4, 30, 10) });
     render(<CalendarPage initialDate={new Date(2030, 3, 30)} />);
     expect(await screen.findByText("April close")).toBeInTheDocument();
     server.stallNext();
@@ -141,7 +141,7 @@ describe("CalendarPage", () => {
   });
 
   test("a failed read of an unread range shows the alert and no events of the previous one", async () => {
-    server.seed({ title: "April close", category: "work", start: at(4, 30, 9), end: at(4, 30, 10) });
+    server.seed({ title: "April close", start: at(4, 30, 9), end: at(4, 30, 10) });
     render(<CalendarPage initialDate={new Date(2030, 3, 30)} />);
     expect(await screen.findByText("April close")).toBeInTheDocument();
     server.failNext(500);

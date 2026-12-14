@@ -174,8 +174,6 @@ function CalendarPageBody({
       }
       aside={isChangesShown ? undefined : aside}
       offline={showOffline ? { onRetry: reload } : undefined}
-      // The phone calendar places the legend itself, between its grid and the day list.
-      hasLegend={!isChangesShown && !(isPhone && showViews)}
     >
       {isPhone && (
         // One row for both tabs, so there is one dark mode switch.

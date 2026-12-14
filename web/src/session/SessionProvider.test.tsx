@@ -20,7 +20,6 @@ beforeEach(() => {
   server = createMockServer([
     {
       title: "Standup",
-      category: "work",
       start: new Date(2030, 2, 4, 9).toISOString(),
       end: new Date(2030, 2, 4, 10).toISOString(),
     },

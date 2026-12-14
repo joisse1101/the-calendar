@@ -78,16 +78,6 @@
   --editor-1: var(--cat-6);
   --editor-2: var(--cat-5);
   --editor-3: var(--cat-7);
-  --event-work: var(--cat-1);
-  --event-work-tint: #0891b226;
-  --event-social: var(--cat-0);
-  --event-social-tint: #d6487e26;
-  --event-home: var(--cat-3);
-  --event-home-tint: #05966926;
-  --event-travel: var(--cat-2);
-  --event-travel-tint: #d9770626;
-  --event-other: var(--muted-ink);
-  --event-other-tint: #89878126;
   --today-ring: var(--brand-accent);
   --change-added: var(--color-success);
   --change-edited: var(--color-info);
@@ -116,7 +106,7 @@
   --radius-md: 0.5rem;
   --radius: 0.625rem;
 
-  /* Shared pieces: event chip, legend, editor badge, switch and segmented selector */
+  /* Shared pieces: event chip, editor badge, switch and segmented selector */
   --hairline: 1px;
   --gap-tight: 0.375rem;
   --chip-min-h: 1.5rem;
@@ -184,7 +174,6 @@
   --week-column-min-h: 26rem;
   --day-box-min-h: 24rem;
   --day-time-width: 5rem;
-  --day-category-width: 4.5rem;
   --day-chip-basis: 14rem;
   --day-editor-basis: 12rem;
   /* Width of the event dialog, so it does not resize as messages come and go */
@@ -276,16 +265,6 @@
   --editor-1: var(--cat-6);
   --editor-2: var(--cat-5);
   --editor-3: var(--cat-7);
-  --event-work: var(--cat-1);
-  --event-work-tint: #0099ca40;
-  --event-social: var(--cat-0);
-  --event-social-tint: #c26d8840;
-  --event-home: var(--cat-3);
-  --event-home-tint: #00936240;
-  --event-travel: var(--cat-2);
-  --event-travel-tint: #c87b0040;
-  --event-other: var(--muted-ink);
-  --event-other-tint: #89878140;
   --today-ring: var(--brand-accent);
   --change-added: var(--color-success);
   --change-edited: var(--color-info);

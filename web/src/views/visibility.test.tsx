@@ -27,9 +27,9 @@ function at(day: number, hour: number): string {
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   const server = createMockServer([
-    { title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) },
-    { title: "Late review", category: "task", start: at(4, 16), end: at(4, 17) },
-    { title: "Lunch", category: "personal", start: at(5, 12), end: at(5, 13) },
+    { title: "Standup", start: at(4, 9), end: at(4, 10) },
+    { title: "Late review", start: at(4, 16), end: at(4, 17) },
+    { title: "Lunch", start: at(5, 12), end: at(5, 13) },
   ]);
   vi.stubGlobal("fetch", server.fetch);
 });
@@ -53,7 +53,6 @@ function present(container: HTMLElement): Record<string, boolean> {
     "tab bar": screen.queryByRole("navigation", { name: "Main" }) !== null,
     // Kept in the markup at every width; CSS hides it at phone width.
     "recent-changes panel": container.querySelector(".recent-changes") !== null,
-    legend: screen.queryByRole("list", { name: "Event categories" }) !== null,
     // Seeded events have no log entry, so no badge renders here; tabletLayout.test.tsx covers it.
     "editor badge in month cell": expectedBadge(container),
     "name indicator": container.querySelector(".device-account, .device-strip") !== null,
@@ -83,7 +82,7 @@ describe("who sees what", () => {
       setViewportWidth(width);
       expect(viewportFor(width)).toBe(viewport);
       const { container, unmount } = renderApp();
-      await screen.findByRole("list", { name: "Event categories" });
+      await screen.findByRole("heading", { level: 1 });
       await waitFor(() => {
         expect(screen.queryByRole("status", { name: "" })).toBeNull();
         expect(container.querySelector(".calendar-page__status")).toBeNull();

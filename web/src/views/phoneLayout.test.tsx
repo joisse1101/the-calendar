@@ -16,9 +16,9 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
   setViewportWidth(390);
   const server = createMockServer([
-    { title: "Late review", category: "task", start: at(4, 16), end: at(4, 17) },
-    { title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) },
-    { title: "Lunch", category: "personal", start: at(5, 12), end: at(5, 13) },
+    { title: "Late review", start: at(4, 16), end: at(4, 17) },
+    { title: "Standup", start: at(4, 9), end: at(4, 10) },
+    { title: "Lunch", start: at(5, 12), end: at(5, 13) },
   ]);
   requests = 0;
   vi.stubGlobal("fetch", (...args: Parameters<typeof fetch>) => {
@@ -74,7 +74,7 @@ describe("phone Calendar tab", () => {
     expect(within(grid).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
     expect(within(grid).getAllByRole("gridcell")).toHaveLength(35);
     const monday = dayButton("Monday, March 4, 2030");
-    expect(monday.querySelectorAll(".legend__swatch")).toHaveLength(2);
+    expect(monday.querySelectorAll(".phone-calendar__dot")).toHaveLength(2);
 
     monday.focus();
     await userEvent.keyboard("{ArrowRight}{ArrowDown}");
@@ -124,15 +124,6 @@ describe("phone Calendar tab", () => {
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
     await userEvent.click(dark);
     expect(document.documentElement).toHaveAttribute("data-theme", "light");
-  });
-
-  test("the colour legend is visible without opening a menu", async () => {
-    renderPhone();
-    await screen.findByRole("grid");
-    const legend = screen.getByRole("list", { name: "Event categories" });
-    for (const name of ["Work", "Social", "Home", "Travel", "Other"]) {
-      expect(within(legend).getByText(name)).toBeVisible();
-    }
   });
 
   test("one request reads the data, as at desktop width", async () => {

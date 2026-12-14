@@ -81,11 +81,6 @@
   font-weight: 600;
 }
 
-/* An older stored category adds a sixth choice, which may need a second line. */
-.event-form__form .view-selector__options {
-  flex-wrap: wrap;
-}
-
 .event-form__input {
   box-sizing: border-box;
   width: 100%;

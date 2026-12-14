@@ -10,7 +10,7 @@ All API paths start with `/api`, API bodies are JSON, field names are camelCase,
 | --- | --- | --- | --- |
 | `GET /api/events` | query `from` and `to`, both required date-times | 200 `{ "events": [...] }`, events that overlap the range, ordered by start | 400 |
 | `GET /api/events/:id` | none | 200 and the event | 400, 404 |
-| `POST /api/events` | `title`, `category`, `start`, `end`, `allDay` (optional) | 201 and the event at version 1 | 400 |
+| `POST /api/events` | `title`, `start`, `end`, `allDay` (optional) | 201 and the event at version 1 | 400 |
 | `PUT /api/events/:id` | the same fields plus `version` | 200 and the event with its version raised by 1 | 400, 404, 409 |
 | `DELETE /api/events/:id` | `version` | 204 and no body | 400, 404, 409 |
 | `GET /api/change-log` | query `limit` and `before`, both optional whole numbers | 200 `{ "entries": [...] }`, newest first | 400 |
@@ -77,7 +77,6 @@ A change to the state a name already has succeeds and writes no entry, and a ref
 | --- | --- | --- |
 | `id` | whole number | Set by the server |
 | `title` | text | Required, 1 to 200 characters |
-| `category` | text | Required, free text for now |
 | `start` | date-time | Start of the event |
 | `end` | date-time | Same as or later than `start` |
 | `allDay` | true or false | Defaults to false |

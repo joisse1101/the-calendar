@@ -22,7 +22,7 @@ function at(day: number, hour: number): string {
 let server: MockServer;
 
 beforeEach(() => {
-  server = createMockServer([{ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) }]);
+  server = createMockServer([{ title: "Standup", start: at(4, 9), end: at(4, 10) }]);
   vi.stubGlobal("fetch", server.fetch);
 });
 
@@ -83,7 +83,7 @@ describe("CalendarApp", () => {
   });
 
   test("after a save, a month read earlier shows no remembered events while it is read again", async () => {
-    server.seed({ title: "April fair", category: "holiday", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
+    server.seed({ title: "April fair", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
     const main = () => within(screen.getByRole("main"));
     await main().findByText("Standup");
@@ -105,7 +105,7 @@ describe("CalendarApp", () => {
   });
 
   test("a save that finds the event changed keeps the typed text and forgets the month read earlier", async () => {
-    server.seed({ title: "April fair", category: "holiday", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
+    server.seed({ title: "April fair", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
     const main = () => within(screen.getByRole("main"));
     await main().findByText("Standup");
@@ -120,7 +120,7 @@ describe("CalendarApp", () => {
     await server.fetchAs("carol")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Moved", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
+      body: JSON.stringify({ title: "Moved", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
     });
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
@@ -236,7 +236,6 @@ describe("CalendarApp deletion", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: "Moved",
-        category: stored.category,
         start: stored.start,
         end: stored.end,
         allDay: stored.allDay,
@@ -298,7 +297,7 @@ describe("CalendarApp recent changes", () => {
       await server.fetchAs("bob")("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Entry ${count}`, category: "task", start: at(5, 9), end: at(5, 10), allDay: false }),
+        body: JSON.stringify({ title: `Entry ${count}`, start: at(5, 9), end: at(5, 10), allDay: false }),
       });
     }
     renderApp();
@@ -316,7 +315,7 @@ describe("CalendarApp last editor in a long log", () => {
       await server.fetchAs(editor)("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Filler ${index}`, category: "task", start: at(day, 9), end: at(day, 10), allDay: false }),
+        body: JSON.stringify({ title: `Filler ${index}`, start: at(day, 9), end: at(day, 10), allDay: false }),
       });
     }
   }
@@ -359,7 +358,7 @@ describe("CalendarApp last editor in a long log", () => {
     await server.fetchAs("carol")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
+      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
     });
     await addEvents(60, 20, "bob");
     renderView("day");

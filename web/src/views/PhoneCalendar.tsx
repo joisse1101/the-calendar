@@ -1,4 +1,4 @@
-import { Button, categoryStyle, EditorBadge, Legend } from "../components";
+import { Button, EditorBadge } from "../components";
 import { formatDate, formatMonth, formatShortDay, formatWeekTitle, isSameDay, monthGridDays, weekDays } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { EventButton } from "./EventButton";
@@ -8,7 +8,7 @@ import { useGridFocus } from "./useGridFocus";
 import "./PhoneCalendar.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-/** A day shows at most this many category dots. */
+/** A day shows at most this many event dots. */
 const DAY_DOT_LIMIT = 3;
 
 export interface PhoneCalendarProps extends ViewProps {
@@ -72,7 +72,7 @@ export function PhoneCalendar({ view, events, date, lastEditors, isUnread = fals
                     </span>
                     <span aria-hidden="true" className="phone-calendar__dots">
                       {eventsOfDay.slice(0, DAY_DOT_LIMIT).map((event) => (
-                        <span key={event.id} className={`legend__swatch legend__swatch--${categoryStyle(event.category)}`} />
+                        <span key={event.id} className="phone-calendar__dot" />
                       ))}
                     </span>
                   </button>
@@ -81,9 +81,6 @@ export function PhoneCalendar({ view, events, date, lastEditors, isUnread = fals
             })}
           </div>
         ))}
-      </div>
-      <div className="phone-calendar__legend">
-        <Legend />
       </div>
       <section className="phone-calendar__section">
         <SelectedDay date={date} events={events} isUnread={isUnread} />

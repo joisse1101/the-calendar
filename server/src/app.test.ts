@@ -30,7 +30,6 @@ type TestApp = ReturnType<typeof setup>["app"];
 function eventBody(overrides: Record<string, unknown> = {}) {
   return {
     title: "Team lunch",
-    category: "social",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
     ...overrides,
@@ -110,7 +109,16 @@ describe("POST /api/events", () => {
 
     expect(res.status).toBe(201);
     expect(event.version).toBe(1);
+    expect(event).not.toHaveProperty("category");
     expect(log.entries.map((e) => e.action)).toEqual(["added"]);
+  });
+
+  it("returns 201 and ignores a category sent by an old page", async () => {
+    const { app } = setup();
+    const res = await send(app, "POST", "/api/events", eventBody({ category: "social" }));
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).not.toHaveProperty("category");
   });
 
   it("returns 400 naming title when the title is missing and stores nothing", async () => {

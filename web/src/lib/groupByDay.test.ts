@@ -7,7 +7,6 @@ function makeEvent(id: number, start: Date, end: Date, title = `Event ${id}`): C
   return {
     id,
     title,
-    category: "work",
     start: start.toISOString(),
     end: end.toISOString(),
     allDay: false,

@@ -19,7 +19,6 @@ import { createMockServer, type MockServer } from "./mockServer";
 const RANGE = { from: "2030-01-01T00:00:00.000Z", to: "2030-12-31T23:59:59.000Z" };
 const fields = {
   title: "Dentist",
-  category: "personal",
   start: "2030-05-02T14:00:00.000Z",
   end: "2030-05-02T15:00:00.000Z",
   allDay: false,

@@ -116,50 +116,6 @@ h1 {
   grid-column: 1 / -1;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-}
-
-.legend__item {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-tight);
-}
-
-.legend__swatch {
-  display: inline-block;
-  width: var(--chip-dot);
-  height: var(--chip-dot);
-  border-radius: 50%;
-}
-
-.legend__swatch--work {
-  background: var(--event-work);
-}
-
-.legend__swatch--social {
-  background: var(--event-social);
-}
-
-.legend__swatch--home {
-  background: var(--event-home);
-}
-
-.legend__swatch--travel {
-  background: var(--event-travel);
-}
-
-.legend__swatch--other {
-  background: var(--event-other);
-}
-
 /* Tablet and phone: the side panel goes under the calendar. */
 @media (max-width: 1023px) {
   .page-shell__body {
@@ -217,11 +173,6 @@ h1 {
 
   .page-shell__content {
     gap: 0;
-  }
-
-  /* The page's own legend, shown while the phone view and its legend are not there. */
-  .page-shell__content > .legend {
-    padding: var(--space-3) var(--space-4) 0;
   }
 
   .page-shell__body > .recent-changes {

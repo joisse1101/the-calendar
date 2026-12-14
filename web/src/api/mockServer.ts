@@ -22,7 +22,7 @@ export interface MockWrite {
 }
 
 /** Event fields a test supplies when seeding the store. */
-export type SeedEvent = Pick<CalendarEvent, "title" | "category" | "start" | "end"> &
+export type SeedEvent = Pick<CalendarEvent, "title" | "start" | "end"> &
   Partial<Pick<CalendarEvent, "allDay">>;
 
 export interface MockServer {

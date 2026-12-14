@@ -18,7 +18,7 @@ The UI code sits in three folders under `web/src/`.
 
 - `web/src/styles/` holds `tokens.css`, the only file with literal colours and sizes, plus the token reader and the contrast and style-check tests.
 - `web/src/theme/` holds `theme.ts`, the theme logic that reads, applies and saves the choice.
-- `web/src/components/` holds each component with its own stylesheet and test, an `index.ts` that exports them all, and `categories.ts` with the category list.
+- `web/src/components/` holds each component with its own stylesheet and test, and an `index.ts` that exports them all.
 
 `web/index.html` holds a small script that sets the theme before the page paints, and the stylesheet link that loads the fonts.
 
@@ -30,9 +30,9 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | --- | --- | --- |
 | Button | All standard button attributes except `type`, plus `variant` (`primary`, `default` or `danger`) | A native button, see [Button variants](#button-variants) |
 | IconButton | All standard button attributes except `type` | A borderless button that holds one icon and needs a label |
-| ViewSelector | `value`, `onChange`, and optional `options`, `label`, `showLabel` | A row of choices as a radio group; Month, Week and Day unless `options` says otherwise, and the form uses it for the category |
+| ViewSelector | `value`, `onChange`, and optional `options`, `label`, `showLabel` | A row of choices as a radio group; Month, Week and Day unless `options` says otherwise, and the admin page uses it for its own choices |
 | Switch | `checked`, `onChange(checked)`, `label`, optional `size`, `disabled` | A track and thumb with the switch role; a disabled one shows its setting and cannot be moved |
-| EventChip | `title`, `category`, optional `time` | One line with a category dot, the time and the title on a tint; screen readers also hear the category name |
+| EventChip | `title`, optional `time` | One line with a dot, the time and the title on a tint of the accent colour, the same for every event |
 | EditorBadge | `name`, optional `size` | Initials in a ring of that name's colour, with the full name for screen readers |
 | DeviceAccount | `name`, `isAdmin`, optional `onOpenAdmin` | "This device" with the name, which nothing can change, and the Admin link for admins; a strip on a phone |
 | ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `destructive`, `message`, `error` | A native modal dialog; Cancel has the focus, and Escape or a press outside cancels |
@@ -40,10 +40,9 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | TabBar | `current`, `onNavigate` | The phone's Calendar and Changes tabs |
 | OfflineBanner | `onRetry` | The "cannot reach the server" message with Retry |
 | ThemeToggle and ThemeSwitch | none | The dark mode icon button in the header, and the "Dark" switch on a phone |
-| PageShell | see `PageShell.tsx` | The header, the content area, the side panel and the legend |
-| Legend | none on a phone; see `PageShell.tsx` | The category colours, and on wider screens what a badge ring means |
+| PageShell | see `PageShell.tsx` | The header, the content area and the side panel |
 
-The category list in `web/src/components/categories.ts` is Work, Social, Home, Travel and Other. An event saved with any other category shows in the Other style with its own text. A badge's colour follows the order in which names were added, see the [device access design](../device-access/design.md#badge-colours-follow-the-names).
+A badge's colour follows the order in which names were added, see the [device access design](../device-access/design.md#badge-colours-follow-the-names).
 
 ## Button variants
 
@@ -60,7 +59,6 @@ Token names are the design system's names and say what a value is for. They are 
 | Brand | `--brand-accent`, `--brand-hover`, `--brand-active`, `--brand-text` and related `--brand-*` names |
 | Status | `--color-danger`, `--color-success`, `--color-info`, `--color-warning` |
 | Borders and inputs | `--border-subtle`, `--border-color`, `--border-focus`, `--input-bg`, `--input-border` |
-| Events | `--event-<category>` and `--event-<category>-tint` for work, social, home, travel and other |
 | People and changes | `--editor-0` to `--editor-3`, `--change-added`, `--change-edited`, `--change-removed` |
 | Shape and size | `--tap` (the 2.75rem touch target), `--radius-md`, `--radius`, `--header-h`, `--tabbar-h`, `--shadow-sm` to `--shadow-lg` |
 | Type | `--font-family-display` (Newsreader), `--font-family-body` (Inter), `--font-family-mono` (JetBrains Mono), `--font-xs`, `--font-sm` |
@@ -85,6 +83,6 @@ A design value changes only when a listed text pair would fall below 4.5:1, by t
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/`: the contrast of every listed token pair and of event text on every category tint, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
+Checked by the tests in `web/src/`: the contrast of every listed token pair and of event text on the chip tint, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
 
 Unchecked: tap size measured on a real device, because jsdom does no layout. The responsive-layout change covers that. Unchecked: the dialog's focus behaviour in every real browser, because the tests run it under jsdom with stubbed methods. Assumed: no content security policy blocks the inline theme script, because the foundations change sets none.

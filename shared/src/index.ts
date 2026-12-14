@@ -10,7 +10,6 @@ const dateTimeSchema = z.iso.datetime();
 
 const eventFieldsShape = {
   title: z.string().min(1).max(TITLE_MAX_LENGTH),
-  category: z.string().min(1),
   start: dateTimeSchema,
   end: dateTimeSchema,
   allDay: z.boolean().default(false),
@@ -46,7 +45,6 @@ export const eventDeleteSchema = z.object({
 export const eventSchema = z.object({
   id: z.number().int(),
   title: z.string(),
-  category: z.string(),
   start: z.string(),
   end: z.string(),
   allDay: z.boolean(),

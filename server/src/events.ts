@@ -33,7 +33,6 @@ export class VersionConflictError extends Error {
 interface EventRow {
   id: number;
   title: string;
-  category: string;
   start: string;
   end: string;
   all_day: number;
@@ -61,7 +60,6 @@ function toEvent(row: EventRow): CalendarEvent {
   return {
     id: row.id,
     title: row.title,
-    category: row.category,
     start: row.start,
     end: row.end,
     allDay: row.all_day === 1,
@@ -118,10 +116,10 @@ export function createEvent(
   return db.transaction((): CalendarEvent => {
     const result = db
       .prepare(
-        `INSERT INTO events (title, category, start, end, all_day, version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+        `INSERT INTO events (title, start, end, all_day, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 1, ?, ?)`,
       )
-      .run(input.title, input.category, input.start, input.end, input.allDay ? 1 : 0, now, now);
+      .run(input.title, input.start, input.end, input.allDay ? 1 : 0, now, now);
     const id = Number(result.lastInsertRowid);
     writeLogRow(db, { eventId: id, editorId, action: "added", title: input.title, at: now });
     return getEvent(db, id) as CalendarEvent;
@@ -144,20 +142,11 @@ export function updateEvent(
     const result = db
       .prepare(
         `UPDATE events
-         SET title = ?, category = ?, start = ?, end = ?, all_day = ?,
+         SET title = ?, start = ?, end = ?, all_day = ?,
              version = version + 1, updated_at = ?
          WHERE id = ? AND version = ?`,
       )
-      .run(
-        input.title,
-        input.category,
-        input.start,
-        input.end,
-        input.allDay ? 1 : 0,
-        now,
-        id,
-        input.version,
-      );
+      .run(input.title, input.start, input.end, input.allDay ? 1 : 0, now, id, input.version);
     if (result.changes === 0) {
       throw conflictOrNotFound(db, id);
     }

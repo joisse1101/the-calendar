@@ -69,6 +69,7 @@ export const MIGRATIONS: readonly SchemaStep[] = [
   );
   `,
   upgradeToIds,
+  "ALTER TABLE events DROP COLUMN category",
 ];
 
 export function getSchemaVersion(db: Db): number {

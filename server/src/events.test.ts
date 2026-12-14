@@ -17,7 +17,6 @@ const clock = (): string => "2026-05-01T08:00:00.000Z";
 function newEvent(overrides: Record<string, unknown> = {}) {
   return eventInputSchema.parse({
     title: "Team lunch",
-    category: "social",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
     ...overrides,
@@ -27,7 +26,6 @@ function newEvent(overrides: Record<string, unknown> = {}) {
 function editOf(version: number, overrides: Record<string, unknown> = {}) {
   return eventUpdateSchema.parse({
     title: "Team dinner",
-    category: "social",
     start: "2026-05-02T18:00:00.000Z",
     end: "2026-05-02T19:00:00.000Z",
     version,
@@ -71,6 +69,7 @@ describe("createEvent", () => {
       createdAt: clock(),
       updatedAt: clock(),
     });
+    expect(event).not.toHaveProperty("category");
   });
 
   it("writes an added log row", () => {

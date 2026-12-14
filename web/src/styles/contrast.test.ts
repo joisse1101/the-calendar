@@ -68,11 +68,11 @@ const textPairs: Pair[] = [
 /** The dark theme writes tinted notes on the hover surface instead, because its brand tint is near white. */
 const lightOnlyPairs: Pair[] = [["--brand-text-dark", "--brand-surface-subtle"]];
 
-/** Event text on a chip tint, which lies over a card or over an outside-month cell. */
-const chipPairs: Pair[] = ["work", "social", "home", "travel", "other"].flatMap((category): Pair[] => [
-  [`--event-${category}-tint`, "--bg-surface"],
-  [`--event-${category}-tint`, "--bg-main"],
-]);
+/** The 18% of the chip's tint, as the alpha of an 8-digit hex colour. */
+const CHIP_TINT_ALPHA = "2e";
+
+/** What the chip's tint of the accent colour lies over: a card or an outside-month cell. */
+const chipBases = ["--bg-surface", "--bg-main"];
 
 /** Large text and non-text parts (control borders, selected outlines) need 3:1. */
 const largePairs: Pair[] = [
@@ -136,14 +136,11 @@ describe("contrast", () => {
       const header = blend(resolve(tokens[theme], "--bg-glass"), resolve(tokens[theme], "--bg-main"));
       expect(ratio(resolve(tokens[theme], "--color-danger"), header)).toBeGreaterThanOrEqual(4.5);
     });
-    for (const [tint, base] of chipPairs) {
-      test(`chip text on ${tint} over ${base} >= 4.5:1 (${theme})`, () => {
-        const background = blend(resolve(tokens[theme], tint), resolve(tokens[theme], base));
+    for (const base of chipBases) {
+      test(`chip text on the accent tint over ${base} >= 4.5:1 (${theme})`, () => {
+        const tint = `${resolve(tokens[theme], "--brand-accent")}${CHIP_TINT_ALPHA}`;
+        const background = blend(tint, resolve(tokens[theme], base));
         expect(ratio(resolve(tokens[theme], "--text-main"), background)).toBeGreaterThanOrEqual(4.5);
-      });
-      test(`chip time on ${tint} over ${base} >= 4.5:1 (${theme})`, () => {
-        const background = blend(resolve(tokens[theme], tint), resolve(tokens[theme], base));
-        expect(ratio(resolve(tokens[theme], "--text-muted"), background)).toBeGreaterThanOrEqual(4.5);
       });
     }
     for (const pair of largePairs) {

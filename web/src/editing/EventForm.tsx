@@ -2,7 +2,7 @@ import type { CalendarEvent, ChangeLogEntry } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { createEvent, getEvent, listChangeLog, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
-import { Button, CATEGORIES, categoryLabel, EditorBadge, Sheet, Switch, ViewSelector } from "../components";
+import { Button, EditorBadge, Sheet, Switch } from "../components";
 import { useViewport } from "../hooks/useViewport";
 import { formatSelectedDay } from "../lib/calendarDates";
 import { useSession } from "../session/SessionContext";
@@ -39,13 +39,12 @@ type SaveFailure =
 const DEFAULT_TIME = "12:00";
 
 function valuesForNewEvent(date: Date): FormValues {
-  return { title: "", category: "other", date: dateToInput(date), time: DEFAULT_TIME, allDay: false };
+  return { title: "", date: dateToInput(date), time: DEFAULT_TIME, allDay: false };
 }
 
 function valuesFromEvent(event: CalendarEvent): FormValues {
   return {
     title: event.title,
-    category: event.category,
     date: isoToDateInput(event.start),
     time: event.allDay ? DEFAULT_TIME : isoToTimeInput(event.start),
     allDay: event.allDay,
@@ -70,7 +69,7 @@ async function newestChange(eventId: number): Promise<ChangeLogEntry | undefined
   }
 }
 
-/** The person's text in the words the page uses for dates, times and categories. */
+/** The person's text in the words the page uses for dates and times. */
 function EarlierText({ values }: { values: FormValues }) {
   const day = inputsToDate(values.date);
   return (
@@ -79,13 +78,12 @@ function EarlierText({ values }: { values: FormValues }) {
       <p className="event-form__earlier-line">Title: {values.title}</p>
       <p className="event-form__earlier-line">Date: {day ? formatSelectedDay(day) : "none"}</p>
       <p className="event-form__earlier-line">Time: {values.allDay ? "All day" : values.time || "none"}</p>
-      <p className="event-form__earlier-line">Category: {categoryLabel(values.category)}</p>
     </div>
   );
 }
 
 /** The fields in the order their validation messages are listed. */
-const FIELD_ORDER = ["title", "date", "time", "category"] as const;
+const FIELD_ORDER = ["title", "date", "time"] as const;
 
 interface FieldProps {
   label: string;
@@ -215,13 +213,6 @@ export function EventForm(props: EventFormProps) {
 
   const isDeleted = failure?.kind === "deleted";
   const isClash = failure?.kind === "stale";
-  // An older stored category stays a choice, so that saving does not change it.
-  const olderCategory = base && !CATEGORIES.some((category) => category.id === base.category) ? base.category : undefined;
-  const categoryOptions = [
-    ...CATEGORIES.map((category) => ({ value: category.id as string, label: category.label as string })),
-    ...(olderCategory ? [{ value: olderCategory, label: olderCategory }] : []),
-  ];
-
   const heading = base ? "Edit event" : "New event";
   const body = (
     <form className="event-form__form" noValidate onSubmit={save}>
@@ -277,13 +268,6 @@ export function EventForm(props: EventFormProps) {
       <div className="event-form__switch">
         <Switch label="All day" checked={values.allDay} onChange={(checked) => setField("allDay", checked)} />
       </div>
-      <ViewSelector
-        label="Category"
-        showLabel
-        options={categoryOptions}
-        value={values.category}
-        onChange={(category) => setField("category", category)}
-      />
       {FIELD_ORDER.filter((field) => errors[field]).map((field) => (
         <p key={field} id={errorIdOf(field)} className="event-form__error">
           {errors[field]}

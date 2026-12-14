@@ -10,7 +10,6 @@ import {
 
 const eventBody = {
   title: "Team lunch",
-  category: "social",
   start: "2026-05-02T10:00:00.000Z",
   end: "2026-05-02T11:00:00.000Z",
   editor: "alice",
@@ -23,6 +22,13 @@ describe("event request schemas", () => {
     ["delete", eventDeleteSchema, { version: 1, editor: "alice" }],
   ])("drops a sent editor from a %s body", (_kind, schema, body) => {
     expect(schema.parse(body)).not.toHaveProperty("editor");
+  });
+
+  it.each([
+    ["create", eventInputSchema, eventBody],
+    ["edit", eventUpdateSchema, { ...eventBody, version: 1 }],
+  ])("drops a sent category from a %s body", (_kind, schema, body) => {
+    expect(schema.parse({ ...body, category: "social" })).not.toHaveProperty("category");
   });
 });
 

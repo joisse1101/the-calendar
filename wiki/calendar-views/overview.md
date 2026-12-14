@@ -19,13 +19,13 @@ The header at the top holds the name The Calendar, the Previous and Next arrows,
 
 ## The three views
 
-All three views show the same events for the period on screen, so a change made in one is visible in the others. A line above the view names the selected day and counts its events, such as "Saturday 12 December" and "2 events". A legend under the view explains the category colours and the ring on an editor badge, which marks who last changed an event.
+All three views show the same events for the period on screen, so a change made in one is visible in the others. A line above the view names the selected day and counts its events, such as "Saturday 12 December" and "2 events". A badge on an event marks who last changed it.
 
 Month shows a grid of days. A cell holds at most three events, and a "+N more" button opens the Day view for the rest. On a desktop each event carries its last editor's badge, which a tablet leaves out to save room. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
 
 Week shows one column per day with a date button that selects the day, and each event carries its last editor's badge and first name. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
 
-Day shows the events of one date as rows with the time, the event, the category and "Last changed by" with the editor's first name. A day with no events says "Nothing planned for this day." and offers Add event.
+Day shows the events of one date as rows with the time, the event and "Last changed by" with the editor's first name. A day with no events says "Nothing planned for this day." and offers Add event.
 
 The first time events load, the page shows "Loading events…" in place of the view. From then on the view stays on screen when you move to another period or view. Until the events arrive it shows no events and no count, and does not call the period empty. A thin bar along its top edge marks a load that takes more than a moment (about 300 ms), so a fast answer does not flash one. The bar takes no room, and it carries the text "Loading events…" for screen readers.
 
@@ -37,7 +37,7 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, at 12:00 in the category Other. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name and has a Title, a Date, a Time, an "All day" switch and a Category choice. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
+An Add event button opens a form for the chosen day, at 12:00. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name and has a Title, a Date, a Time and an "All day" switch. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
 
 The form checks the input before it sends anything. It needs a title and a date, and says "Give the event a title." or "Pick a date."; typing clears the message. "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
 

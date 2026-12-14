@@ -6,7 +6,6 @@ const RANGE = "from=2030-01-01T00:00:00.000Z&to=2030-12-31T23:59:59.000Z";
 
 const standup = {
   title: "Standup",
-  category: "work",
   start: "2030-03-04T09:00:00.000Z",
   end: "2030-03-04T09:15:00.000Z",
 };

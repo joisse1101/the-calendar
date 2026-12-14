@@ -23,9 +23,6 @@ describe("token stylesheet", () => {
       "--editor-0", "--editor-1", "--editor-2", "--editor-3", "--today-ring",
       "--change-added", "--change-edited", "--change-removed", "--shadow-lg",
     ];
-    for (const category of ["work", "social", "home", "travel", "other"]) {
-      required.push(`--event-${category}`, `--event-${category}-tint`);
-    }
     for (let i = 0; i < 8; i++) required.push(`--cat-${i}`);
     for (const theme of ["light", "dark"] as const) {
       for (const name of required) expect(Object.keys(tokens[theme]), `${theme} ${name}`).toContain(name);

@@ -5,10 +5,22 @@ import { UpgradeBlockedError } from "./upgradeToIds.js";
 
 function insertEvent(db: ReturnType<typeof openDatabase>, start: string, end: string): void {
   db.prepare(
-    `INSERT INTO events (title, category, start, end, created_at, updated_at)
-     VALUES ('Team lunch', 'social', ?, ?, ?, ?)`,
+    `INSERT INTO events (title, start, end, created_at, updated_at)
+     VALUES ('Team lunch', ?, ?, ?, ?)`,
   ).run(start, end, start, start);
 }
+
+/** For a database older than the step that drops the category column. */
+function insertEventWithCategory(db: ReturnType<typeof openDatabase>): void {
+  db.prepare(
+    `INSERT INTO events (title, category, start, end, created_at, updated_at)
+     VALUES ('Team lunch', 'social', '2026-05-02T10:00:00.000Z', '2026-05-02T11:00:00.000Z',
+             '2026-05-01T08:00:00.000Z', '2026-05-01T08:00:00.000Z')`,
+  ).run();
+}
+
+/** The event columns that every schema version has. */
+const KEPT_EVENT_COLUMNS = "id, title, start, end, all_day, version, created_at, updated_at";
 
 describe("openDatabase", () => {
   it("creates the events and change_log tables", () => {
@@ -36,27 +48,27 @@ describe("openDatabase", () => {
 
   it("records the schema version and does not reapply it", () => {
     const db = openDatabase(":memory:");
-    expect(getSchemaVersion(db)).toBe(3);
+    expect(getSchemaVersion(db)).toBe(4);
     expect(() => applySchema(db)).not.toThrow();
-    expect(getSchemaVersion(db)).toBe(3);
+    expect(getSchemaVersion(db)).toBe(4);
   });
 
   it("keeps events and log rows when it upgrades a step 1 database", () => {
     const db = new Database(":memory:");
     db.exec(MIGRATIONS[0]);
     db.pragma("user_version = 1");
-    insertEvent(db, "2026-05-02T10:00:00.000Z", "2026-05-02T11:00:00.000Z");
+    insertEventWithCategory(db);
     db.prepare(
       `INSERT INTO change_log (event_id, editor, action, event_title, at)
        VALUES (1, 'alice', 'added', 'Team lunch', '2026-05-01T08:00:00.000Z')`,
     ).run();
-    const readEvents = () => db.prepare("SELECT * FROM events").all();
+    const readEvents = () => db.prepare(`SELECT ${KEPT_EVENT_COLUMNS} FROM events`).all();
     const eventsBefore = readEvents();
     const logBefore = db.prepare("SELECT * FROM change_log").all();
 
     applySchema(db);
 
-    expect(getSchemaVersion(db)).toBe(3);
+    expect(getSchemaVersion(db)).toBe(4);
     expect(readEvents()).toEqual(eventsBefore);
     const logAfter = db
       .prepare(
@@ -69,6 +81,31 @@ describe("openDatabase", () => {
       { name: "alice", is_disabled: 1 },
     ]);
     expect(db.prepare("SELECT count(*) AS n FROM devices").get()).toEqual({ n: 0 });
+  });
+
+  it("drops only the category when it upgrades a database at the previous version", () => {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, 3));
+    insertEventWithCategory(db);
+    db.exec(`
+      INSERT INTO names (name) VALUES ('alice');
+      INSERT INTO devices (token_hash, name_id, label) VALUES ('mock-hash', 1, 'Phone');
+      INSERT INTO change_log (event_id, editor_id, action, event_title, at)
+      VALUES (1, 1, 'added', 'Team lunch', '2026-05-01T08:00:00.000Z');
+    `);
+    const readKept = () => ({
+      events: db.prepare(`SELECT ${KEPT_EVENT_COLUMNS} FROM events`).all(),
+      log: db.prepare("SELECT * FROM change_log").all(),
+      names: db.prepare("SELECT * FROM names").all(),
+      devices: db.prepare("SELECT * FROM devices").all(),
+    });
+    const before = readKept();
+
+    applySchema(db);
+
+    expect(readKept()).toEqual(before);
+    const columns = db.prepare("SELECT name FROM pragma_table_info('events')").pluck().all();
+    expect(columns.join(", ")).toBe(KEPT_EVENT_COLUMNS);
   });
 
   it("stops at step 2 when a stored row cannot be converted", () => {

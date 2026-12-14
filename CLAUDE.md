@@ -21,7 +21,7 @@ Architecture: events live in one SQLite file, `DATABASE_FILE` (default `data/cal
 
 ## Open design points
 
-Two people editing the same event at once is handled without last write wins: each edit and delete must name the event's `version`, and a stale one gets 409 with the current event. Abuse is limited by a per-IP rate limit of 120 requests per 60 seconds on `/api/*`. The category list is fixed in the web page (Work, Social, Home, Travel and Other); the server still stores any text, and the page shows an older value in the Other style with its own text. Unsettled: the rate limit is in memory, so it resets on restart and assumes one server process.
+Two people editing the same event at once is handled without last write wins: each edit and delete must name the event's `version`, and a stale one gets 409 with the current event. Abuse is limited by a per-IP rate limit of 120 requests per 60 seconds on `/api/*`. Unsettled: the rate limit is in memory, so it resets on restart and assumes one server process.
 
 <!-- jois-init:docs begin -->
 ## Where the docs are

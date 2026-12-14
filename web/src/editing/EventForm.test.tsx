@@ -28,7 +28,7 @@ const onClose = vi.fn();
 
 beforeEach(() => {
   server = createMockServer();
-  seeded = server.seed({ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) });
+  seeded = server.seed({ title: "Standup", start: at(4, 9), end: at(4, 10) });
   vi.stubGlobal("fetch", server.fetch);
   onSaved.mockReset();
   onClose.mockReset();
@@ -50,7 +50,6 @@ const titleInput = () => screen.getByRole("textbox", { name: "Title" });
 const dateInput = () => screen.getByLabelText("Date");
 const timeInput = () => screen.getByLabelText("Time");
 const allDaySwitch = () => screen.getByRole("switch", { name: "All day" });
-const category = (name: string) => screen.getByRole("radio", { name });
 const saveButton = () => screen.getByRole("button", { name: /^Sav/ });
 
 function change(input: HTMLElement, value: string) {
@@ -64,7 +63,7 @@ async function savedEvent() {
 }
 
 describe("EventForm layout and fields", () => {
-  test("new mode is a labelled dialog with the selected day, 12:00 and Other", () => {
+  test("new mode is a labelled dialog with the selected day and 12:00", () => {
     renderNew();
     expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
     expect(titleInput()).toHaveValue("");
@@ -72,9 +71,7 @@ describe("EventForm layout and fields", () => {
     expect(titleInput()).toHaveFocus();
     expect(dateInput()).toHaveValue("2030-03-06");
     expect(timeInput()).toHaveValue("12:00");
-    const choices = within(screen.getByRole("radiogroup", { name: "Category" })).getAllByRole("radio");
-    expect(choices.map((c) => c.textContent)).toEqual(["Work", "Social", "Home", "Travel", "Other"]);
-    expect(category("Other")).toBeChecked();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(allDaySwitch()).not.toBeChecked();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete event" })).toBeNull();
@@ -110,17 +107,14 @@ describe("EventForm layout and fields", () => {
     expect(timeInput()).toBeDisabled();
   });
 
-  test("keeps an older category of the edited event as a choice, and an unchanged save keeps it", async () => {
+  test("an unchanged save keeps the start and end", async () => {
     renderEdit();
-    expect(category("meeting")).toBeChecked();
-    await userEvent.click(category("Work"));
-    await userEvent.click(category("meeting"));
     const saved = await savedEvent();
-    expect(saved).toMatchObject({ category: "meeting", start: seeded.start, end: seeded.end });
+    expect(saved).toMatchObject({ start: seeded.start, end: seeded.end });
   });
 
   test("a moved two-hour event is saved two hours long", async () => {
-    renderEdit(server.seed({ title: "Workshop", category: "work", start: at(4, 9), end: at(4, 11) }));
+    renderEdit(server.seed({ title: "Workshop", start: at(4, 9), end: at(4, 11) }));
     change(dateInput(), "2030-03-07");
     change(timeInput(), "15:00");
     expect(await savedEvent()).toMatchObject({ start: at(7, 15), end: at(7, 17) });
@@ -205,7 +199,6 @@ describe("EventForm save failures", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: "Changed by bob",
-        category: "task",
         start: seeded.start,
         end: seeded.end,
         allDay: false,

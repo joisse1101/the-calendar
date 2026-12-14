@@ -1,4 +1,4 @@
-import { Button, categoryLabel, EditorBadge } from "../components";
+import { Button, EditorBadge } from "../components";
 import { formatDate, formatEventTime } from "../lib/calendarDates";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { firstName } from "../lib/people";
@@ -35,7 +35,6 @@ export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors, 
                 <div className="day-view__chip">
                   <EventButton event={event} onSelect={onSelectEvent} />
                 </div>
-                <span className="day-view__category">{categoryLabel(event.category)}</span>
                 {editor && (
                   <div className="day-view__by">
                     <EditorBadge name={editor} size="sm" />

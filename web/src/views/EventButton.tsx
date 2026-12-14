@@ -22,7 +22,7 @@ export function EventButton({ event, showTime = false, tabIndex, onSelect }: Eve
         onSelect(event);
       }}
     >
-      <EventChip title={event.title} category={event.category} time={showTime ? formatEventTime(event) : undefined} />
+      <EventChip title={event.title} time={showTime ? formatEventTime(event) : undefined} />
     </button>
   );
 }

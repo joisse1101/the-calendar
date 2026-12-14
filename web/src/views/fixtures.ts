@@ -3,14 +3,13 @@ import type { CalendarEvent } from "@calendar/shared";
 let nextId = 1;
 
 /** A mock event on a local day, from hour `h` for one hour. */
-export function mockEvent(title: string, day: Date, h: number, category = "meeting"): CalendarEvent {
+export function mockEvent(title: string, day: Date, h: number): CalendarEvent {
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h);
   const end = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h + 1);
   const id = nextId++;
   return {
     id,
     title,
-    category,
     start: start.toISOString(),
     end: end.toISOString(),
     allDay: false,

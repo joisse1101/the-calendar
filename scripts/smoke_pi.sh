@@ -188,7 +188,7 @@ ask_state calendar.local "${device[@]}"
 pass "the wiki page's SQL registers the waiting device as an admin"
 
 request calendar.home.arpa /api/events "${device[@]}" -H "Content-Type: application/json" \
-  --data '{"title":"Smoke check","category":"Other","start":"2030-01-01T10:00:00.000Z","end":"2030-01-01T11:00:00.000Z"}'
+  --data '{"title":"Smoke check","start":"2030-01-01T10:00:00.000Z","end":"2030-01-01T11:00:00.000Z"}'
 [[ $code == 201 ]] || fail "adding an event answered $code: $body"
 request calendar.local /api/change-log "${device[@]}"
 [[ $code == 200 && $body == *'Smoke check'* ]] || fail "the added event is not in the change log: $code $body"

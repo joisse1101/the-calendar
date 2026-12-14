@@ -88,18 +88,16 @@
   height: var(--chip-dot);
 }
 
-.phone-calendar__dots .legend__swatch {
+.phone-calendar__dot {
   width: var(--day-dot);
   height: var(--day-dot);
+  border-radius: 50%;
+  background: var(--brand-accent);
 }
 
 .phone-calendar__day:focus-visible {
   outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: calc(var(--focus-ring-width) * -2);
-}
-
-.phone-calendar__legend {
-  padding: var(--space-3) var(--space-4) 0;
 }
 
 .phone-calendar__section {

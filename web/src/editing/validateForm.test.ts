@@ -4,7 +4,6 @@ import { validateForm, type FormValues, type OriginalRange } from "./validateFor
 
 const VALID: FormValues = {
   title: "  Planning  ",
-  category: "meeting",
   date: "2030-03-04",
   time: "09:00",
   allDay: false,
@@ -25,7 +24,7 @@ describe("validateForm", () => {
   test("accepts valid values and returns trimmed ISO fields, an hour long for a new event", () => {
     expect(validateForm(VALID)).toEqual({
       ok: true,
-      fields: { title: "Planning", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false },
+      fields: { title: "Planning", start: at(4, 9), end: at(4, 10), allDay: false },
     });
   });
 

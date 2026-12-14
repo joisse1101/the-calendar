@@ -29,7 +29,6 @@ The routes are `/`, `/changes` and `/admin`, and an unknown path falls back to `
 | Day grid with dots and day list | shown | hidden | hidden | script |
 | Tab bar | shown | hidden | hidden | script |
 | Recent changes panel | hidden | shown | shown | CSS |
-| Colour legend | shown | shown | shown | not hidden |
 | Editor badge in month cells | hidden | hidden | shown | CSS |
 | Name indicator | shown | shown | shown | not hidden |
 | Admin link (admin devices only) | shown | shown | shown | not hidden |
@@ -38,7 +37,7 @@ Visitors at the same width see the same parts, except that only admins see the A
 
 ### Phone page
 
-`web/src/views/PhoneCalendar.tsx` draws the day grid, the legend, the day list and the footer button. The view a phone shows is the chosen view, except that the day view shows as the month, so widening the screen brings the day view back. A phone therefore reads the same range a desktop reads in month and week view, and width changes no data. A week strip that always read one week was replaced for this reason.
+`web/src/views/PhoneCalendar.tsx` draws the day grid, the day list and the footer button. The view a phone shows is the chosen view, except that the day view shows as the month, so widening the screen brings the day view back. A phone therefore reads the same range a desktop reads in month and week view, and width changes no data. A week strip that always read one week was replaced for this reason.
 
 The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: one day is reachable by Tab, and the arrow, Home and End keys move from it. On a phone the focused element is the day's button inside its `gridcell`, which carries `aria-selected`.
 

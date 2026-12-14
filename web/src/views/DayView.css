@@ -38,13 +38,6 @@
   min-width: 0;
 }
 
-.day-view__category {
-  flex: none;
-  width: var(--day-category-width);
-  font-size: var(--font-sm);
-  color: var(--text-muted);
-}
-
 .day-view__by {
   display: flex;
   flex: 0 1 var(--day-editor-basis);
