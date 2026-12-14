@@ -35,16 +35,28 @@ function editOf(version: number, overrides: Record<string, unknown> = {}) {
   });
 }
 
-const create = (db: Db, input = newEvent()) => createEvent(db, input, "alice", { clock });
+/** The ids of the names that `setup` adds. */
+const ALICE = 1;
+const BOB = 2;
+
+const create = (db: Db, input = newEvent()) => createEvent(db, input, ALICE, { clock });
 
 const update = (db: Db, id: number, input: ReturnType<typeof editOf>, options = { clock }) =>
-  updateEvent(db, id, input, "bob", options);
+  updateEvent(db, id, input, BOB, options);
 
 const remove = (db: Db, id: number, version: number) =>
-  deleteEvent(db, id, eventDeleteSchema.parse({ version }), "bob", { clock });
+  deleteEvent(db, id, eventDeleteSchema.parse({ version }), BOB, { clock });
 
+function addName(db: Db, name: string): number {
+  return Number(db.prepare("INSERT INTO names (name) VALUES (?)").run(name).lastInsertRowid);
+}
+
+/** A database holding the names alice and bob. */
 function setup(): Db {
-  return openDatabase(":memory:");
+  const db = openDatabase(":memory:");
+  addName(db, "alice");
+  addName(db, "bob");
+  return db;
 }
 
 describe("createEvent", () => {
@@ -103,7 +115,7 @@ describe("updateEvent", () => {
   it("writes an edited log row with the editor and new title", () => {
     const db = setup();
     create(db);
-    updateEvent(db, 1, editOf(1), "alice", { clock });
+    updateEvent(db, 1, editOf(1), ALICE, { clock });
     expect(listChangeLog(db)[0]).toMatchObject({
       action: "edited",
       editor: "alice",
@@ -132,11 +144,17 @@ describe("updateEvent", () => {
     expect(() => update(db, 99, editOf(1))).toThrow(NotFoundError);
   });
 
-  it("stores the editor name it is given on each log row", () => {
+  it("refers each log row to the editor's stored name and returns that name", () => {
     const db = setup();
-    createEvent(db, newEvent(), "x".repeat(60), { clock });
-    updateEvent(db, 1, editOf(1), "carol", { clock });
+    const longId = addName(db, "x".repeat(60));
+    const carolId = addName(db, "carol");
+    createEvent(db, newEvent(), longId, { clock });
+    updateEvent(db, 1, editOf(1), carolId, { clock });
+
+    const ids = db.prepare("SELECT editor_id FROM change_log ORDER BY id").pluck().all();
     const names = listChangeLog(db).map((entry) => entry.editor);
+
+    expect(ids).toEqual([longId, carolId]);
     expect(names).toEqual(["carol", "x".repeat(60)]);
   });
 });

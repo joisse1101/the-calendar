@@ -18,6 +18,7 @@ The repo is an npm workspaces monorepo with three packages. `shared/` holds the 
 Inside `server/src/`:
 
 - `db.ts` opens the database and applies the schema.
+- `upgradeToIds.ts` is the schema step that is written in code.
 - `events.ts` holds the event and change-log operations, each in one transaction.
 - `devices.ts` holds device tokens, security codes, device state and the checks of who may do what.
 - `names.ts` holds the admin changes, the admin overview and the count of wrong codes.
@@ -36,19 +37,46 @@ Without `WEB_DIR` nothing changes, so development keeps using the Vite dev serve
 
 ### Schema
 
-Five tables hold everything. `events` has the fields in the [reference](reference.md#event-fields) with columns named in snake case, such as `all_day`, and an index on `start`. `change_log` has `event_id`, `editor`, `action`, `event_title` and `at`, with an index on its id in descending order.
-
-The other three came with the second schema step, which only adds tables, so stored events and log rows stay as they were.
+Five tables hold everything. `events` has the fields in the [reference](reference.md#event-fields) with columns named in snake case, such as `all_day`, and an index on `start`. The other four are below, and `change_log` also has an index on its id in descending order.
 
 | Table | Columns |
 | --- | --- |
 | `names` | `id`, `name` (unique, ignoring case), `is_admin`, `is_disabled`, `created_at` |
-| `devices` | `id`, `token_hash` (unique), `name_id`, `label`, `code` (unique), `code_expires_at`, `last_seen_at`, `created_at` |
-| `admin_log` | `id`, `actor`, `action`, `target`, `at` |
+| `devices` | `id`, `token_hash` (unique), `name_id`, `label`, `code` (unique), `code_expires_at`, `last_seen_at`, `created_at`, `removed_at` |
+| `change_log` | `id`, `event_id`, `editor_id`, `action`, `event_title`, `at` |
+| `admin_log` | `id`, `actor_id`, `action`, `target_name_id`, `target_device_id`, `at` |
 
-A `devices` row is either waiting, with a code and no name, or registered, with a name and a label and no code, and a table check enforces this. One table for both was chosen over a separate table of codes, because registering would then have to copy the token hash between tables, which makes SQL written by hand error-prone. The `created_at` columns default to the same text form as the times the server writes, so SQL written by hand supplies no times. The unique rule on `names` ignores case only for ASCII letters, so the server also compares lower-cased names before an insert. `admin_log.actor` and `target` are text, because an entry must outlive what it names.
+A `devices` row is waiting, registered or removed, and a table check enforces the shape of each.
 
-The schema is a list of steps, and the database's `user_version` setting records how many have run. A later change adds a step instead of editing an old one. Times are stored as ISO text so they sort correctly across time zones. The database refuses an empty or over-long title, an end before the start and an unknown action. `change_log.event_id` has no foreign key because a delete removes the event but must keep its history.
+| State | Has | Has not |
+| --- | --- | --- |
+| Waiting | a code and its expiry | a name, a label, `removed_at` |
+| Registered | a name and a label | a code, `removed_at` |
+| Removed | `removed_at` and a label, and a name when one is known | a code |
+
+One table for waiting and registered devices was chosen over a separate table of codes, because registering would then have to copy the token hash between tables, which makes SQL written by hand error-prone. The `created_at` columns default to the same text form as the times the server writes, so SQL written by hand supplies no times. The unique rule on `names` ignores case only for ASCII letters, so the server also compares lower-cased names before an insert.
+
+The schema is a list of steps, and the database's `user_version` setting records how many have run. A later change adds a step instead of editing an old one. A step is SQL text or, where SQL alone would be hard to read or test, a function, and each runs in one transaction with its version number. Times are stored as ISO text so they sort correctly across time zones. The database refuses an empty or over-long title, an end before the start and an unknown action. `change_log.event_id` has no foreign key because a delete removes the event but must keep its history.
+
+### Names and devices are stored once
+
+Each name and each device label is stored in one row, and both logs refer to it by id. The server looks the text up when it reads a log, so the API answers hold text and `shared/` and `web/` know nothing of the ids. `listChangeLog` in `events.ts` returns the stored name as `editor`, and `readOverview` in `names.ts` returns `actor` and `target`, building the target of a registration from the device's label and name. An entry therefore shows a name with the capitals of its stored form.
+
+The change log refers to a name and not to a device, because the device already determines the name and recording both would store it twice. An admin-log entry has one column for a target name and one for a target device, and a table check requires the right one for the action. One id whose meaning depends on the action was passed over, because only a real column can carry a foreign key. The event title in the change log stays as text, because it records the title at that time.
+
+An entry must outlive what it names. Names are never deleted or renamed, and a removed device keeps its row.
+
+### A removed device keeps its row
+
+Removing a device sets `removed_at` and replaces `token_hash` with `removed-<id>`, which no SHA-256 hash can equal. Every query that means a live device also requires `removed_at IS NULL`: the lookup by token, the second read of the acting device, the list for the admin page, removal itself and the limit on waiting devices. The last one matters most, because without it the limit would try to delete a removed device that has no name. A separate table of removed devices was passed over, because a log entry would then have to say which table it points into.
+
+### The upgrade to ids
+
+The third step, `upgradeToIds`, turns the text in both logs of an earlier database into ids. It adds each editor in the change log that matches no stored name as a disabled name. It recreates the devices removed earlier from the admin log: a removal is paired with the registration of the same label before it, after the devices that still exist have claimed theirs. A removal without a registration gets a removed device with no name, and a registration whose device was deleted by hand gets a removed device dated at the upgrade. Two removed devices with the same label can be paired the wrong way round, and both entries read the same either way.
+
+A row that cannot be converted without guessing stops the step. That is a name or label outside 1 to 60 characters, a device that is neither waiting nor registered, a device that points at no name, an admin-log actor or name target that is not stored, a log row with an unknown action, or a registration target that does not end in exactly one stored name. Nothing changes, the server does not start, and the error lists every such row by table, id and reason, without names or labels, so the log holds no personal data. Guessing or dropping a row was rejected by the project owner.
+
+Assumed: a release from before this step cannot use an upgraded database, because it reads and writes columns that no longer exist, so going back needs the backup made before the update.
 
 ### Stale-version rule
 
@@ -74,8 +102,8 @@ Wrong codes are counted per admin device in memory, like the rate limit. A store
 
 ### Editor name
 
-The editor name is the name of the device that sends the change, taken from the device check, and an `editor` field in a request is ignored. The log stores it as text, so it stays when the name is disabled or the device removed.
+The editor name is the name of the device that sends the change, taken from the device check, and an `editor` field in a request is ignored. The log stores the id of that name, so the entry keeps showing it when the name is disabled or the device removed.
 
 ## Checked and unchecked
 
-Checked against the code in `server/src/` and `shared/src/`. Assumed: better-sqlite3 installs a prebuilt binary on the Node version in use, because the install worked here but other machines were not tried.
+Checked against the code in `server/src/` and `shared/src/`. Assumed: better-sqlite3 installs a prebuilt binary on the Node version in use, because the install worked here but other machines were not tried. The upgrade to ids is checked by tests on made-up databases. Unchecked: the upgrade on a database from a real installation.

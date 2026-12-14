@@ -232,19 +232,19 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
 
   app.post("/api/events", async (c) => {
     const input = parseOrThrow(eventInputSchema, await readJsonBody(c));
-    return c.json(createEvent(db, input, c.get("device").name, eventOptions), 201);
+    return c.json(createEvent(db, input, c.get("device").nameId, eventOptions), 201);
   });
 
   app.put("/api/events/:id", async (c) => {
     const id = readPathId(c);
     const input = parseOrThrow(eventUpdateSchema, await readJsonBody(c));
-    return c.json(updateEvent(db, id, input, c.get("device").name, eventOptions));
+    return c.json(updateEvent(db, id, input, c.get("device").nameId, eventOptions));
   });
 
   app.delete("/api/events/:id", async (c) => {
     const id = readPathId(c);
     const input = parseOrThrow(eventDeleteSchema, await readJsonBody(c));
-    deleteEvent(db, id, input, c.get("device").name, eventOptions);
+    deleteEvent(db, id, input, c.get("device").nameId, eventOptions);
     return c.body(null, 204);
   });
 

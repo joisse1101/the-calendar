@@ -14,6 +14,7 @@ Welcome. This wiki holds the docs for this project, one page per topic.
 - [Responsive layout overview](responsive-layout/overview.md): the phone, tablet and desktop widths, the two routes and what shows where
 - [Deployment on a Raspberry Pi](deployment/overview.md): installing, updating, backing up and reaching the calendar on the Pi
 - [Adding an admin](deployment/adding-an-admin.md): the first admin, promoting a name and getting back in after a lockout
+- [Fixing a stopped upgrade](deployment/fixing-a-stopped-upgrade.md): when the calendar does not start after an update, because a row cannot be converted
 
 ## Contributing
 

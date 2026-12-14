@@ -281,7 +281,10 @@ describe("error shape", () => {
 
 function logRows(db: ReturnType<typeof openDatabase>) {
   return db
-    .prepare("SELECT editor, action, event_title AS title FROM change_log ORDER BY id")
+    .prepare(
+      `SELECT n.name AS editor, c.action, c.event_title AS title
+       FROM change_log c JOIN names n ON n.id = c.editor_id ORDER BY c.id`,
+    )
     .all() as { editor: string; action: string; title: string }[];
 }
 
@@ -338,13 +341,19 @@ describe("editor name in the change log", () => {
     expect(logRows(db)).toHaveLength(before);
   });
 
-  it("keeps the name on the row after the device is removed", async () => {
-    const { db, bob, bobDevice } = setupTwoDevices();
+  it("still shows the name after the device is removed and the name disabled", async () => {
+    const { db, alice, bob, bobDevice } = setupTwoDevices();
     await create(bob);
+    db.prepare("UPDATE names SET is_admin = 1 WHERE name = 'alice'").run();
 
-    db.prepare("DELETE FROM devices WHERE id = ?").run(bobDevice.deviceId);
+    const removed = await send(alice, "DELETE", `/api/admin/devices/${bobDevice.deviceId}`);
+    await send(alice, "PATCH", `/api/admin/names/${bobDevice.nameId}`, { isDisabled: true });
+    const log = (await (await alice.request("/api/change-log")).json()) as {
+      entries: { editor: string }[];
+    };
 
-    expect(logRows(db).map((row) => row.editor)).toEqual(["bob"]);
+    expect(removed.status).toBe(204);
+    expect(log.entries.map((entry) => entry.editor)).toEqual(["bob"]);
   });
 });
 
@@ -634,6 +643,18 @@ describe("admin routes", () => {
       "device_registered",
       "name_added",
     ]);
+  });
+
+  it("answers 404 to removing a removed device again and logs nothing", async () => {
+    const { admin, bob, stored } = setupAdmin();
+    await send(admin, "DELETE", `/api/admin/devices/${bob.deviceId}`);
+    const before = stored();
+
+    const res = await send(admin, "DELETE", `/api/admin/devices/${bob.deviceId}`);
+
+    expect(res.status).toBe(404);
+    expect(await errorCodeOf(res)).toBe("not_found");
+    expect(stored()).toEqual(before);
   });
 
   it("answers an empty overview log before any admin action", async () => {

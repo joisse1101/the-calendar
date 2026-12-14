@@ -12,6 +12,7 @@ import type { Db } from "./db.js";
 import {
   claimWaitingDevice,
   readRegisteredDevice,
+  removedTokenHash,
   requireAdmin,
   type DeviceOptions,
   type RegisteredDevice,
@@ -140,18 +141,37 @@ function listNames(db: Db): NameRow[] {
 function listRegisteredDevices(db: Db): DeviceRow[] {
   return db
     .prepare(
-      "SELECT id, name_id, label, last_seen_at FROM devices WHERE name_id IS NOT NULL ORDER BY id",
+      `SELECT id, name_id, label, last_seen_at FROM devices
+       WHERE name_id IS NOT NULL AND removed_at IS NULL ORDER BY id`,
     )
     .all() as DeviceRow[];
+}
+
+/** The newest entries, with `actor` and `target` as text looked up from their ids. */
+function listAdminLog(db: Db): AdminLogEntry[] {
+  return db
+    .prepare(
+      `SELECT l.id, actor.name AS actor, l.action,
+         CASE l.action
+           WHEN 'device_registered' THEN device.label || ' to ' || owner.name
+           WHEN 'device_removed' THEN device.label
+           ELSE target.name
+         END AS target,
+         l.at
+       FROM admin_log l
+       JOIN names actor ON actor.id = l.actor_id
+       LEFT JOIN names target ON target.id = l.target_name_id
+       LEFT JOIN devices device ON device.id = l.target_device_id
+       LEFT JOIN names owner ON owner.id = device.name_id
+       ORDER BY l.id DESC LIMIT ?`,
+    )
+    .all(ADMIN_LOG_LIMIT) as AdminLogEntry[];
 }
 
 /** Every name with its devices, and the newest admin log entries. */
 export function readOverview(db: Db): AdminOverview {
   const devices = listRegisteredDevices(db);
-  const log = db
-    .prepare("SELECT id, actor, action, target, at FROM admin_log ORDER BY id DESC LIMIT ?")
-    .all(ADMIN_LOG_LIMIT) as AdminLogEntry[];
-  return { names: listNames(db).map((row) => toName(row, devices)), log };
+  return { names: listNames(db).map((row) => toName(row, devices)), log: listAdminLog(db) };
 }
 
 /**
@@ -168,13 +188,19 @@ function changeAsAdmin<T>(
   return db.transaction(() => change(requireAdmin(readRegisteredDevice(db, actorDeviceId)), now))();
 }
 
-function writeLogRow(db: Db, entry: Omit<AdminLogEntry, "id">): void {
-  db.prepare("INSERT INTO admin_log (actor, action, target, at) VALUES (?, ?, ?, ?)").run(
-    entry.actor,
-    entry.action,
-    entry.target,
-    entry.at,
-  );
+/** What an admin action was done to: a device for the two device actions, else a name. */
+type LogTarget = { nameId: number } | { deviceId: number };
+
+function writeLogRow(
+  db: Db,
+  entry: { actorId: number; action: AdminAction; target: LogTarget; at: string },
+): void {
+  const targetNameId = "nameId" in entry.target ? entry.target.nameId : null;
+  const targetDeviceId = "deviceId" in entry.target ? entry.target.deviceId : null;
+  db.prepare(
+    `INSERT INTO admin_log (actor_id, action, target_name_id, target_device_id, at)
+     VALUES (?, ?, ?, ?, ?)`,
+  ).run(entry.actorId, entry.action, targetNameId, targetDeviceId, entry.at);
 }
 
 /** Adds a name. Throws NameTakenError when a stored name is the same apart from case. */
@@ -192,8 +218,9 @@ export function addName(
     const result = db
       .prepare("INSERT INTO names (name, is_admin, created_at) VALUES (?, ?, ?)")
       .run(input.name, input.isAdmin ? 1 : 0, now);
-    writeLogRow(db, { actor: actor.name, action: "name_added", target: input.name, at: now });
-    return toName(findName(db, Number(result.lastInsertRowid)) as NameRow, []);
+    const id = Number(result.lastInsertRowid);
+    writeLogRow(db, { actorId: actor.nameId, action: "name_added", target: { nameId: id }, at: now });
+    return toName(findName(db, id) as NameRow, []);
   });
 }
 
@@ -237,7 +264,7 @@ export function updateName(
     const { column, value, action } = toFlagChange(update);
     if (row[column] !== value) {
       db.prepare(`UPDATE names SET ${column} = ? WHERE id = ?`).run(value, id);
-      writeLogRow(db, { actor: actor.name, action, target: row.name, at: now });
+      writeLogRow(db, { actorId: actor.nameId, action, target: { nameId: id }, at: now });
     }
     return toName(findName(db, id) as NameRow, listRegisteredDevices(db));
   });
@@ -268,13 +295,16 @@ export function registerDevice(
       attempts.recordWrongCode(actor.id, now);
       throw new CodeInvalidError();
     }
-    const target = `${device.label} to ${owner.name}`;
-    writeLogRow(db, { actor: actor.name, action: "device_registered", target, at: now });
+    const target = { deviceId: device.id };
+    writeLogRow(db, { actorId: actor.nameId, action: "device_registered", target, at: now });
     return device;
   });
 }
 
-/** Removes a registered device; it is a new device from its next request. */
+/**
+ * Removes a registered device; it is a new device from its next request. The row is kept, marked
+ * as removed, for the log entries that name it.
+ */
 export function removeDevice(
   db: Db,
   actorDeviceId: number,
@@ -283,11 +313,15 @@ export function removeDevice(
 ): void {
   changeAsAdmin(db, actorDeviceId, options, (actor, now) => {
     const removed = db
-      .prepare("DELETE FROM devices WHERE id = ? AND name_id IS NOT NULL RETURNING label")
-      .get(id) as { label: string } | undefined;
-    if (!removed) {
+      .prepare(
+        `UPDATE devices SET removed_at = ?, token_hash = ?
+         WHERE id = ? AND name_id IS NOT NULL AND removed_at IS NULL`,
+      )
+      .run(now, removedTokenHash(id), id);
+    if (removed.changes === 0) {
       throw new RecordNotFoundError("Device", id);
     }
-    writeLogRow(db, { actor: actor.name, action: "device_removed", target: removed.label, at: now });
+    const target = { deviceId: id };
+    writeLogRow(db, { actorId: actor.nameId, action: "device_removed", target, at: now });
   });
 }

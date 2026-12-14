@@ -9,6 +9,7 @@ This page says how to install the calendar on a 64-bit Raspberry Pi that already
 | Know which address to type | [The four names](#the-four-names) |
 | Let in the first admin, or get back in when no admin can | [Adding an admin](adding-an-admin.md) |
 | Move to a newer release | [Update](#update) |
+| Start the calendar after an update stopped on the database | [Fixing a stopped upgrade](fixing-a-stopped-upgrade.md) |
 | Return to an earlier release | [Go back to an earlier release](#go-back-to-an-earlier-release) |
 | Save or restore the events | [Back up and restore](#back-up-and-restore) |
 | Fix a name after the Pi got a new address | [When the Pi's address changes](#when-the-pis-address-changes) |
@@ -205,11 +206,17 @@ sudo systemctl restart avahi-alias@calendar avahi-alias@omv
 ```
 
 6. When the update is the one that brings device registration, every device starts unregistered and nobody can use the calendar until you [add the first admin](adding-an-admin.md#add-the-first-admin). The events and the change log are unchanged.
+7. When the update is the one that makes the change log and the admin log refer to names by id, the database is upgraded as the calendar starts. Check that it started with `sudo docker compose logs --tail 40 calendar`. If the log lists rows that cannot be converted, follow [Fixing a stopped upgrade](fixing-a-stopped-upgrade.md). After the upgrade, an earlier release cannot save changes to this database, so [going back](#go-back-to-an-earlier-release) needs the backup from step 1. Names found only in the change log appear on the admin page as disabled names.
 
 ## Go back to an earlier release
 
 1. Set `CALENDAR_VERSION` in `.env` to the earlier tag, such as `v1.0.0`.
-2. If the newer release changed the database in a way the earlier one cannot read, [restore](#back-up-and-restore) the backup made before you updated to it. Events changed since that backup are lost. Going back to a release from before device registration needs no restore, because registration only added tables, which the earlier release ignores. **That release opens the calendar to everyone who can reach it**, to read and change every event. The registrations stay in the database and apply again when you update.
+2. If the newer release changed the database in a way the earlier one cannot read, [restore](#back-up-and-restore) the backup made before you updated to it. Events changed since that backup are lost.
+   - A database upgraded so that the logs refer to names by id needs the restore, because an earlier release cannot save changes to it.
+   - A [stopped upgrade](fixing-a-stopped-upgrade.md) needs no restore, because it changed nothing that the earlier release reads.
+   - Going back from device registration to a release from before it needs no restore while the logs still hold names as text, because registration only added tables, which the earlier release ignores.
+
+   **A release from before device registration opens the calendar to everyone who can reach it**, to read and change every event. Without a restore, the registrations stay in the database and apply again when you update.
 3. Run the earlier release:
 
 ```sh
@@ -291,4 +298,4 @@ The data folder stays until you delete it. The service account can be removed wi
 
 Checked by running the start-up check, as it was before device registration, on a development machine with Docker, with a stand-in for OMV: the proxy serves the calendar and passes on to port 8080 under the four names, closes other names without a response, replaces a forged client address, keeps the request limit per device, and the name server answers the two `.home.arpa` names. Checked against the files in `deploy/pi/`: the settings and file names.
 
-Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Checked: the workflow built, tested and ran the start-up check on a pull request on GitHub, before device registration. Unchecked: the start-up check that registers a device has not run. Unchecked: publishing a release has not been run.
+Checked in the code, not on a Pi: the upgrade to ids runs when the calendar starts. Assumed: a release from before it starts on an upgraded database and fails when it saves a change, because it writes the old columns. Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Checked: the workflow built, tested and ran the start-up check on a pull request on GitHub, before device registration. Unchecked: the start-up check that registers a device has not run. Unchecked: publishing a release has not been run.

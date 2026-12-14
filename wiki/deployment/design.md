@@ -57,8 +57,6 @@ Only an admin can register a device, so the first one is added from outside the 
 
 `sqlite3` runs on the Pi rather than in the calendar's image, which does not have it. It runs with `sudo`, because the database belongs to the calendar's service account. Writing to the database does not change its owner. Assumed: SQLite, run as `root`, gives the journal file it makes during a write the database's owner, as its source code does.
 
-Device registration only added tables, so an earlier release runs on the same database and needs no restore. It ignores the registrations and is open to everyone again.
-
 ### Names
 
 On the home network a small script, run by one `avahi-alias@<name>` unit per name, announces `<name>.local` with the address of the network that holds the default route. A name server for the home network was passed over because the router cannot hand it out.
@@ -68,6 +66,8 @@ On the home network a small script, run by one `avahi-alias@<name>` unit per nam
 ### Settings and data
 
 The bundle holds `.env.example`, which the owner copies once, so a newer bundle never overwrites settings. The database sits in a folder on the Pi that is mounted into the calendar, so replacing or removing containers keeps it. The version changes only when the owner pulls and restarts.
+
+A release can change the database as it starts, and going back to an earlier one depends on what changed. Once the database has been upgraded so that the logs refer to names by id, [going back](overview.md#go-back-to-an-earlier-release) needs the backup made before the update. Assumed: an earlier release starts on such a database and fails when it saves a change, because it writes the old columns. After a [stopped upgrade](fixing-a-stopped-upgrade.md) there is nothing to restore. Device registration only added tables, so while the logs still hold names as text, a release from before it runs on the same database, ignores the registrations and is open to everyone again.
 
 ## Checked and unchecked
 

@@ -1,5 +1,6 @@
+import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
-import { openDatabase, type Db } from "./db.js";
+import { MIGRATIONS, applySchema, openDatabase, type Db } from "./db.js";
 import {
   AdminRequiredError,
   DeviceBlockedError,
@@ -218,6 +219,58 @@ describe("remove a device", () => {
   });
 });
 
+describe("a removed device", () => {
+  /** Bob with the phone from `setup` and a removed kitchen tablet. */
+  function setupRemoved() {
+    const fixture = setup();
+    const { token, code } = fixture.waitingDevice();
+    const tablet = fixture.register(code, fixture.bob.nameId);
+    const remove = () =>
+      removeDevice(fixture.db, fixture.alice.deviceId, tablet.id, fixture.options);
+    remove();
+    return { ...fixture, token, tablet, remove };
+  }
+
+  it("is not listed or counted under its name", () => {
+    const { db } = setupRemoved();
+
+    const [, bob] = readOverview(db).names;
+
+    expect(bob.devices.map((device) => device.label)).toEqual(["Bob's phone"]);
+  });
+
+  it("is not found when removed again, and no entry is stored", () => {
+    const { db, remove } = setupRemoved();
+    const before = readOverview(db).log;
+
+    expect(remove).toThrow(RecordNotFoundError);
+
+    expect(readOverview(db).log).toEqual(before);
+  });
+
+  it("is kept with its label and a token hash that no token has", () => {
+    const { db, tablet, bob } = setupRemoved();
+
+    const row = db.prepare("SELECT * FROM devices WHERE id = ?").get(tablet.id);
+
+    expect(row).toMatchObject({
+      name_id: bob.nameId,
+      label: "Kitchen tablet",
+      token_hash: `removed-${tablet.id}`,
+      removed_at: START,
+    });
+  });
+
+  it("gives its browser a new identity and a code", () => {
+    const { db, token, options } = setupRemoved();
+
+    const next = readDeviceSession(db, token, options);
+
+    expect(next.token).not.toBe(token);
+    expect(next.session.status).toBe("pending");
+  });
+});
+
 describe("wrong codes", () => {
   function guess(fixture: ReturnType<typeof setup>, times: number) {
     for (let i = 0; i < times; i += 1) {
@@ -303,6 +356,38 @@ describe("admin log", () => {
       ["alice", "name_added", "carol"],
     ]);
     expect(readOverview(db).log[0].at).toBe("2026-05-01T09:00:00.000Z");
+  });
+
+  it("reads a registration and removal the same after the device and name are gone", () => {
+    const { db, alice, bob, options, register, waitingDevice, update } = setup();
+    const device = register(waitingDevice().code, bob.nameId);
+    const [registration] = readOverview(db).log;
+
+    removeDevice(db, alice.deviceId, device.id, options);
+    update(bob.nameId, { isDisabled: true });
+
+    expect(logOf(db)).toEqual([
+      ["alice", "name_disabled", "bob"],
+      ["alice", "device_removed", "Kitchen tablet"],
+      ["alice", "device_registered", "Kitchen tablet to bob"],
+    ]);
+    expect(readOverview(db).log[2]).toEqual(registration);
+  });
+
+  it("reads entries from before the upgrade as they were", () => {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, 2));
+    db.exec("INSERT INTO names (name) VALUES ('alice'), ('bob')");
+    const insert = db.prepare("INSERT INTO admin_log (actor, action, target, at) VALUES (?, ?, ?, ?)");
+    insert.run("alice", "device_registered", "Kitchen tablet to bob", START);
+    insert.run("alice", "device_removed", "Kitchen tablet", START);
+    insert.run("alice", "device_removed", "Old laptop", START);
+    const before = db.prepare("SELECT * FROM admin_log ORDER BY id DESC").all();
+
+    applySchema(db);
+
+    expect(readOverview(db).log).toEqual(before);
+    expect(readOverview(db).names.flatMap((name) => name.devices)).toEqual([]);
   });
 
   it("stores nothing for a change to the state a name already has", () => {
