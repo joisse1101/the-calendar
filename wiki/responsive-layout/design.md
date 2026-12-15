@@ -65,9 +65,13 @@ Each theme in `web/src/styles/tokens.css` sets `color-scheme`, so the browser dr
 
 One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form, the people filter and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. Wider widths keep the dialog. A sheet library was passed over to avoid a new dependency.
 
+### The repeat fields in the sheet and the dialog
+
+`web/src/editing/RepeatFields.tsx` is one component for every width, drawn in the form's own column, so a sheet and a dialog differ only in their frame. The dialog's maximum height is the token `--form-max-height` and it scrolls inside, so a form with the custom box open is reachable on a short screen. The weekday toggles are a seven-column grid, and under the coarse pointer the grid becomes `auto-fit` columns of at least `--tap`, so they wrap instead of shrinking below the tap size or widening the sheet. The fixed widths of the number and date fields are the tokens `--field-short` and `--field-medium`. The summary line has a one-line `min-height` and the pressed state of a toggle changes colour and outline but not weight, so neither moves anything. Unchecked: the wrapping of the toggles at 320 px in a real browser, since jsdom does not lay the page out.
+
 ### Touch targets and no sideways scroll
 
-The token `--tap` is 44 px. Each interactive class sets it as a minimum height and width inside `@media (pointer: coarse)`, and `web/src/components/touch-targets.test.ts` lists the classes and fails when one is missing. The day grid runs to both edges of the screen, so its seven columns stay at least 44 px wide down to 320 px. The page sets a maximum width of 100% and hides horizontal overflow, grid columns use `minmax(0, ...)` and long words wrap, so nothing widens the page. The tokens `--tabbar-h` and `--footer-h` are the heights of the fixed bars, and at phone width the page adds that much room at the foot.
+The token `--tap` is 44 px. Each interactive class sets it as a minimum height and width inside `@media (pointer: coarse)`, and `web/src/components/touch-targets.test.ts` lists the classes and fails when one is missing, the form's weekday toggles and radio choices among them. The day grid runs to both edges of the screen, so its seven columns stay at least 44 px wide down to 320 px. The page sets a maximum width of 100% and hides horizontal overflow, grid columns use `minmax(0, ...)` and long words wrap, so nothing widens the page. The tokens `--tabbar-h` and `--footer-h` are the heights of the fixed bars, and at phone width the page adds that much room at the foot.
 
 ### Contrast
 

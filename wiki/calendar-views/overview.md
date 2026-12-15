@@ -9,6 +9,8 @@ The web app shows events in a month, a week and a day view, and lets every regis
 | Follow an event over several days | Look for its bar, or "day n of m", see [Events over several days](#events-over-several-days) |
 | Tell who an event is for | Look at its colour and marks, see [Who an event is for](#who-an-event-is-for) |
 | Say who an event is for | Use "Who is it for" in the form, see [Choose who it is for](#choose-who-it-is-for) |
+| Make an event repeat | Use "Repeats" in the form, see [Repeat fields](#repeat-fields) |
+| Change or delete one date of a series, or more | Use the choice at the top of the form, see [Change part of a series](#change-part-of-a-series) |
 | See only some people's events | Use "Showing", see [Show only some people](#show-only-some-people) |
 | Move to another period | Use Previous, Next or Today, see [Header](#header) |
 | Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
@@ -75,7 +77,7 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, starting at 12:00 with no end, for Everyone. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the event says who changed it last. It has a Title, an "All day" switch, the date and time fields and the "Who is it for" choice, in that order. With All day off the fields are "Date", "Starts" and "Ends (optional)". With All day on they are "Start date" and "End date (optional)", and there is no time field.
+An Add event button opens a form for the chosen day, starting at 12:00 with no end, for Everyone. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the event says who changed it last. It has a Title, an "All day" switch, the date and time fields, "Repeats" and the "Who is it for" choice, in that order. The form of a date in a repeating series starts with one more choice, see [Change part of a series](#change-part-of-a-series). With All day off the fields are "Date", "Starts" and "Ends (optional)". With All day on they are "Start date" and "End date (optional)", and there is no time field.
 
 The end is what the fields say. Changing the date or the start leaves "Ends" and "End date" as they are. A "Clear" button beside an optional field empties it and moves the cursor there. The button is hidden while the field is empty and keeps its place, so nothing moves.
 
@@ -90,8 +92,32 @@ The form checks the input before it sends anything, and shows each message under
 | "Pick a start time." | A timed event has no start time |
 | "The end date is before the start date." | An all-day event ends before it starts |
 | "The end time must be after the start time." | "Ends" is the same as or before "Starts" |
+| "Say how often it repeats, 1 or more." | "Repeat every" is empty, below 1 or not a whole number |
+| "Say how often it repeats, 999 at most." | "Repeat every" is above 999 |
+| "Pick at least one day to repeat on." | A weekly custom rule has no weekday chosen |
+| "Pick a repeat end date on or after the first day." | The end date is empty or before the first day, or the rule gives no date from the first day on, such as a Monday-only rule that starts on a Wednesday and ends the next day |
+| "Say how many times it happens, 1 or more." | "After" has a count that is empty, below 1 or not a whole number |
+| "Say how many times it happens, 999 at most." | "After" has a count above 999 |
+
+The five messages about the repeat show under the repeat fields and are linked to the field they are about: the number, the weekday group, the end date or the count. A save that the server refuses because the rule gives no date shows the end date message too.
 
 "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
+
+## Repeat fields
+
+"Repeats" sits between the date and time fields and "Who is it for". It offers "Does not repeat", "Every day", "Every week", "Every month", "Every year" and "Custom…", and a line below it says the chosen rule in words, such as "Every week on Sat" for Saturday 12 December. The line keeps its height while it is empty, so choosing "Does not repeat" does not move the fields under it. It is announced politely when it changes. An event that is saved with a rule becomes a series, whether it is new or was a single event before.
+
+"Custom…" opens a box with "Repeat every", a number and a unit (days, weeks, months or years). For weeks the box shows a toggle for each weekday, Mo to Su, and the weekday of the first day starts chosen. For months a "Repeats on" choice offers "Day 12" or the weekday of the month such as "The second Saturday", and for years the box says "Repeats on 12 December. Change the date above to move it." "Ends" has "Never", "On date" with a date field and "After" with a number of times. Typing in the date or the number chooses its own end. A repeating event's rule opens as a plain choice, such as "Every week", only when it is nothing more than that choice, and otherwise as "Custom…".
+
+On a touch screen the weekday toggles and the end choices are at least 44 px, and the weekday row wraps to a second line when seven of them do not fit the width.
+
+For a monthly rule by weekday, the words use the weekday number the series stored while the date is still the one the form opened on, and the date's own number once the date changes. So a series made on "the last Saturday" that falls on a date which is also the fourth Saturday still reads "last" until the date is changed.
+
+A series keeps the time zone it was made in. When the form is opened from a browser in another zone, its dates and weekdays are the browser's, and the form moves a rule's weekdays and end date to the series' zone when it saves. A change of a London Saturday series from New York therefore still happens on Saturdays in London. See the [design](design.md#repeat-fields-in-the-form).
+
+## Change part of a series
+
+The form of one date in a repeating series starts, above the Title, with "This event repeats. Change or delete" and three choices: "This event", "This and following" and "All events". "This event" is chosen when the form opens. Then the date is that date's, the repeat fields are replaced by "Only this date changes. Pick another choice above to change how it repeats.", and a save changes that date alone. With "This and following" or "All events" the repeat fields show the series' rule, and a save changes the series from that date on or the whole series. A series changed for all events keeps its first date unless the date is moved, and a date removed earlier stays removed unless the date is moved.
 
 ## Choose who it is for
 
@@ -101,13 +127,13 @@ A disabled name is not offered. The form of an event that already names it still
 
 ## Delete an event
 
-The edit form has a "Delete event" button ("Delete" on a phone). It opens "Delete this event?", which names the event and the person the change is recorded under. Cancel has the focus, and Cancel, Escape or a press outside closes the question without deleting. While the request runs the dialog shows "Deleting…". After success the dialog closes and the views reload.
+The edit form has a "Delete event" button ("Delete" on a phone). It opens "Delete this event?", which names the event and the person the change is recorded under. For a date of a repeating series the question also says what goes, using the choice made at the top of the form, and asks nothing more about it: "Only the one on 12 Dec.", "The one on 12 Dec and every one after it." or "Every event in the series." So the question for one date reads `This removes "Pottery class" for everyone. Only the one on 12 Dec. The change is recorded under alice.` If the series changed meanwhile, the dialog says so and nothing is removed. Cancel has the focus, and Cancel, Escape or a press outside closes the question without deleting. While the request runs the dialog shows "Deleting…". After success the dialog closes and the views reload.
 
 ## When something goes wrong
 
 Every message keeps the form or dialog open, so nothing typed is lost.
 
-- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying. Dates and times are written in words, with any end, such as "Saturday 12 December" and "09:00 to 10:00", and who it was for is written as "For:" and the names. A delete says the event changed and offers Reload.
+- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying. Dates and times are written in words, with any end, such as "Saturday 12 December" and "09:00 to 10:00", and who it was for is written as "For:" and the names. A delete says the event changed and offers Reload. For a date of a series the reload fetches that date, and the form opens on "This event". If that date was removed meanwhile, the form says the event was deleted and keeps the text. When the text typed before differs in its repeat from the saved one, the earlier text lists it as "Repeats:" with the rule in words.
 - Too many requests: the message says to try again shortly.
 - Any other failure: the form says `Couldn't save "<title>". Check your connection and try again.` and the delete dialog says the same with "delete".
 
@@ -117,4 +143,4 @@ Every change is saved under the name the device is registered to. The page sends
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the repeat mark and the rule line in any real browser, because they were checked only under jsdom. Unchecked: the look of the form's date and time fields and their "Clear" buttons in any real browser. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).
+Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the repeat mark and the rule line in any real browser, because they were checked only under jsdom. Unchecked: the look of the form's date and time fields and their "Clear" buttons in any real browser. Unchecked: the repeat fields, the custom box and the choice of what to change in any real browser, at any width, and whether nothing moves while typing in them, because they were checked only under jsdom. Unchecked: the wrapping of the weekday toggles at 320 px. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).

@@ -51,6 +51,14 @@ The Changes tab shows "Recent changes" as its title, the same strip with the "Da
 
 Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. The "Showing" button opens its sheet the same way. A sheet closes with Escape or its own button, Cancel on the form and "Done" on the filter, and focus goes back to the control that opened it.
 
+## The event form at each width
+
+The form has the same fields at every width, see [Add or edit an event](../calendar-views/overview.md#add-or-edit-an-event): the choice of what a change applies to for a date of a repeating series, the Title, the "All day" switch, the date and time fields, "Repeats" with its custom box and its line in words, and "Who is it for". On a phone it is a sheet that scrolls with the screen. On a tablet and a desktop it is a dialog of a fixed width, and a form that is taller than the screen, such as one with the custom box open, scrolls inside the dialog instead of leaving the screen.
+
+The number fields, the unit and monthly choices, the end date, the weekday toggles and the radio choices of "Ends" are at least 44 px tall on touch screens. The seven weekday toggles share a row where they fit and wrap to a second row where they do not, so the sheet never scrolls sideways. The line that says the rule in words keeps one line of height while it is empty, so no field moves when "Does not repeat" is chosen or a number is typed. The phone's Delete button is labelled "Delete", and it asks the same question as the wider "Delete event", with the sentence for the chosen part of a series.
+
+Unchecked: the form at 320, 390 and 768 px and at desktop width in a real browser, with the custom box open and the weekday toggles wrapped.
+
 ## The admin page
 
 Only admins see this page. It has no tab bar and no dark mode control, and uses the chosen theme. What it does is described in [Device access](../device-access/overview.md#the-admin-page).

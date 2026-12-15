@@ -22,9 +22,9 @@
 
 ## 4. Repeats in the form and delete dialog
 
-- [ ] 4.1 `EventForm.tsx` and `validateForm.ts`: "Repeats", the custom fields, summary, messages and scope selector of design.md "Form", with the markup and styles of `app/calendar.js` and `app/app.css`, keeping tap targets and no movement of other controls on typing; the earlier text and reload read the occurrence. Verify with `validateForm.test.ts`, `EventForm.test.tsx`, `sheets.test.tsx`, `CalendarApp.test.tsx` and `touch-targets.test.ts`: every scenario of the event-editing delta, and design.md "Another time zone": an unchanged save, a rule change and a time change from a zone on the other side of midnight, for a timed and an all-day series.
-- [ ] 4.2 `DeleteDialog.tsx`: the chosen scope and its sentence. Verify with `CalendarApp.test.tsx`: the event-deletion delta.
-- [ ] 4.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/responsive-layout/overview.md` modified and `wiki/responsive-layout/design.md` modified (the form at each width); update `CLAUDE.md` "Current state" and "Open design points" for repeats. Verify: `python scripts/check_docs.py`.
+- [x] 4.1 `EventForm.tsx` and `validateForm.ts`: "Repeats", the custom fields, summary, messages and scope selector of design.md "Form", with the markup and styles of `app/calendar.js` and `app/app.css`, keeping tap targets and no movement of other controls on typing; the earlier text and reload read the occurrence. Verify with `validateForm.test.ts`, `EventForm.test.tsx`, `sheets.test.tsx`, `CalendarApp.test.tsx` and `touch-targets.test.ts`: every scenario of the event-editing delta, and design.md "Another time zone": an unchanged save, a rule change and a time change from a zone on the other side of midnight, for a timed and an all-day series.
+- [x] 4.2 `DeleteDialog.tsx`: the chosen scope and its sentence. Verify with `CalendarApp.test.tsx`: the event-deletion delta.
+- [x] 4.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/responsive-layout/overview.md` modified and `wiki/responsive-layout/design.md` modified (the form at each width); update `CLAUDE.md` "Current state" and "Open design points" for repeats. Verify: `python scripts/check_docs.py`.
 
 ## 5. Final checks
 
