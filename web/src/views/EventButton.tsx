@@ -52,13 +52,14 @@ export function EventButton(props: EventButtonProps) {
   const { item, run, tabIndex, onSelect } = props;
   const { event } = item;
   const names = peopleText(event.people, useSessionNames());
+  const isRepeating = event.repeat !== null;
   const style = run && run.span > 1 ? ({ "--run-days": run.span } as CSSProperties) : undefined;
   return (
     <button
       type="button"
       className={buttonClasses(run)}
       style={style}
-      aria-label={[event.title, formatTimeText(item), names].join(", ")}
+      aria-label={[event.title, formatTimeText(item), names, ...(isRepeating ? ["repeats"] : [])].join(", ")}
       // A covered day lies under the run's bar, which is the one tab stop for it.
       tabIndex={run?.isCovered ? -1 : tabIndex}
       onClick={(e) => {
@@ -66,7 +67,7 @@ export function EventButton(props: EventButtonProps) {
         onSelect(event);
       }}
     >
-      <EventChip title={event.title} people={event.people} {...chipForm(props, names)} />
+      <EventChip title={event.title} people={event.people} repeats={isRepeating} {...chipForm(props, names)} />
     </button>
   );
 }
@@ -79,7 +80,13 @@ export function EventGap({ item }: { item?: DayItem }) {
   return (
     <span aria-hidden="true" className="event-button event-button--gap">
       {item ? (
-        <EventChip title={item.event.title} people={item.event.people} time={formatWeekChipTime(item)} stacked />
+        <EventChip
+          title={item.event.title}
+          people={item.event.people}
+          time={formatWeekChipTime(item)}
+          repeats={item.event.repeat !== null}
+          stacked
+        />
       ) : (
         <EventChip title="" people={[]} isBlank />
       )}

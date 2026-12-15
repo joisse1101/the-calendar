@@ -8,6 +8,11 @@ export function toDayKey(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** The key of an event or occurrence: `id@occurrenceDate` for an occurrence of a series, else `id`. */
+export function eventKey(event: Pick<CalendarEvent, "id" | "occurrenceDate">): string {
+  return event.occurrenceDate ? `${event.id}@${event.occurrenceDate}` : String(event.id);
+}
+
 /** One event on one of the days it covers. */
 export interface DayItem {
   event: CalendarEvent;
@@ -47,7 +52,8 @@ export function groupByDay(events: readonly CalendarEvent[]): Map<string, DayIte
       (a, b) =>
         rank(a.event, a.days) - rank(b.event, b.days) ||
         Date.parse(a.event.start) - Date.parse(b.event.start) ||
-        a.event.id - b.event.id,
+        a.event.id - b.event.id ||
+        (a.event.occurrenceDate ?? "").localeCompare(b.event.occurrenceDate ?? ""),
     );
   const groups = new Map<string, DayItem[]>();
   for (const { event, days } of ordered) {

@@ -1,6 +1,6 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { describe, expect, it } from "vitest";
-import { groupByDay } from "./groupByDay";
+import { eventKey, groupByDay } from "./groupByDay";
 
 /** Builds a timed event from local date-times so the tests hold in any time zone. */
 function makeEvent(id: number, start: Date, end: Date | null, title = `Event ${id}`): CalendarEvent {
@@ -91,5 +91,22 @@ describe("groupByDay", () => {
     const day = groupByDay(events).get("2030-03-05");
 
     expect(day?.map((item) => item.event.id)).toEqual([5, 4, 3, 2, 6, 1]);
+  });
+});
+
+describe("eventKey", () => {
+  it("is the id, or the id and the occurrence date for an occurrence of a series", () => {
+    const one = makeEvent(7, new Date(2030, 2, 4, 9), null);
+    expect(eventKey(one)).toBe("7");
+    expect(eventKey({ ...one, occurrenceDate: "2030-03-04" })).toBe("7@2030-03-04");
+  });
+});
+
+describe("groupByDay with a series", () => {
+  it("keeps two occurrences of one series apart, earlier date first, on their own days", () => {
+    const first = { ...makeEvent(7, new Date(2030, 2, 4, 9), null), occurrenceDate: "2030-03-04" };
+    const second = { ...makeEvent(7, new Date(2030, 2, 4, 9), null), occurrenceDate: "2030-03-03" };
+    const groups = groupByDay([first, second]);
+    expect(groups.get("2030-03-04")?.map((item) => item.event.occurrenceDate)).toEqual(["2030-03-03", "2030-03-04"]);
   });
 });

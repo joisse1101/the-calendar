@@ -2,7 +2,7 @@ import type { CalendarEvent } from "@calendar/shared";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
-import { mockAllDay, mockEvent } from "./fixtures";
+import { mockAllDay, mockEvent, mockOccurrence } from "./fixtures";
 import { MonthView } from "./MonthView";
 
 const MARCH_4 = new Date(2030, 2, 4);
@@ -148,5 +148,21 @@ describe("MonthView", () => {
     await userEvent.click(screen.getByRole("button", { name: /Standup with alice/ }));
     expect(onSelectEvent).toHaveBeenCalledWith(events[0]);
     expect(onSelectDate).not.toHaveBeenCalled();
+  });
+
+  test("a weekly two-day all-day series is one bar over two days for each occurrence", () => {
+    const weekly = (day: number) => ({
+      ...mockAllDay("Retreat", new Date(2030, 2, day), new Date(2030, 2, day + 1)),
+      ...mockOccurrence(5, "Retreat", new Date(2030, 2, day), 0),
+      allDay: true,
+      end: new Date(2030, 2, day + 1, 23, 59).toISOString(),
+    });
+    render(<MonthView events={[weekly(4), weekly(11)]} date={MARCH_4} onSelectDate={vi.fn()} onSelectEvent={vi.fn()} onOpenDay={vi.fn()} />);
+    const bars = screen.getAllByRole("button", { name: "Retreat, All day, day 1 of 2, Everyone, repeats" });
+    expect(bars).toHaveLength(2);
+    for (const bar of bars) {
+      expect(bar).toHaveClass("event-button--run");
+      expect(bar.querySelector(".event-chip__repeat")).not.toBeNull();
+    }
   });
 });

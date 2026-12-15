@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { readComponentCss } from "../components/cssRules";
 import { TestSession } from "../test/session";
-import { mockAllDay, mockEvent } from "./fixtures";
+import { mockAllDay, mockEvent, mockOccurrence } from "./fixtures";
 import { WeekView } from "./WeekView";
 
 const MARCH_4 = new Date(2030, 2, 4);
@@ -92,5 +92,13 @@ describe("WeekView", () => {
   test("makes the copy that holds a lane open as wide as a joined chip, so both wrap alike", () => {
     const css = readComponentCss("../views/WeekView");
     expect(css).toMatch(/\.event-button--gap \{\s*flex: none;\s*width: calc\(100% \+ var\(--gap-tight\)\);/);
+  });
+
+  test("shows two occurrences of one series in a week, each with the repeat mark and repeats in its name", () => {
+    const events = [mockOccurrence(9, "Choir", MARCH_4, 18), mockOccurrence(9, "Choir", new Date(2030, 2, 6), 18)];
+    render(<WeekView events={events} date={MARCH_4} onSelectDate={vi.fn()} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />);
+    const buttons = screen.getAllByRole("button", { name: "Choir, 18:00 to 19:00, Everyone, repeats" });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button.querySelector(".event-chip__repeat")).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@calendar/shared";
+import type { CalendarEvent, RepeatRule } from "@calendar/shared";
 import { describe, expect, it } from "vitest";
 import { groupByDay } from "./groupByDay";
 import { inLanes, monthRun, weekLanes, weekRun } from "./lanes";
@@ -98,5 +98,23 @@ describe("runs", () => {
 
   it("leaves a single day alone", () => {
     expect(monthRun(item(1, 1), 2)).toEqual({ isCovered: false, span: 1, fromPrevious: false, toNext: false });
+  });
+});
+
+describe("weekLanes with a repeating multi-day event", () => {
+  it("places two occurrences of one series in a week as two segments with a lane each", () => {
+    const rule: RepeatRule = { freq: "day", every: 1, days: [], monthBy: "date", ends: "never" };
+    const first = { ...allDay(1, 25, 26), repeat: rule, occurrenceDate: "2030-03-25" };
+    const second = { ...allDay(1, 27, 28), repeat: rule, occurrenceDate: "2030-03-27" };
+    const byDay = groupByDay([first, second]);
+
+    const segments = weekLanes(byDay, MONDAY);
+
+    expect(segments.map(({ item, lane, column, span }) => [item.event.occurrenceDate, lane, column, span])).toEqual([
+      ["2030-03-25", 0, 0, 2],
+      ["2030-03-27", 0, 2, 2],
+    ]);
+    const wednesday = inLanes(byDay.get("2030-03-27") ?? [], segments);
+    expect(wednesday.map((entry) => entry?.event.occurrenceDate)).toEqual(["2030-03-27"]);
   });
 });

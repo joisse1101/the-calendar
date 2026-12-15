@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { formatDate, formatMonth, isSameDay, monthGridDays } from "../lib/calendarDates";
-import { groupByDay, toDayKey } from "../lib/groupByDay";
+import { eventKey, groupByDay, toDayKey } from "../lib/groupByDay";
 import { inLanes, monthRun, weekLanes } from "../lib/lanes";
 import { EventButton, EventGap } from "./EventButton";
 import type { ViewProps } from "./types";
@@ -80,7 +80,7 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
                 <ul className="month-view__events">
                   {rowsOfDay.slice(0, CELL_ROW_LIMIT).map((item, lane) =>
                     item ? (
-                      <li key={item.event.id} className="month-view__event">
+                      <li key={eventKey(item.event)} className="month-view__event">
                         <EventButton
                           item={item}
                           place="month"

@@ -3,7 +3,7 @@
  * week, Monday to Sunday, so it stays on one line from day to day.
  */
 import { addDays } from "./calendarDates";
-import { toDayKey, type DayItem } from "./groupByDay";
+import { eventKey, toDayKey, type DayItem } from "./groupByDay";
 
 const WEEK_DAYS = 7;
 
@@ -22,11 +22,11 @@ export interface LaneSegment {
 export function weekLanes(byDay: ReadonlyMap<string, readonly DayItem[]>, monday: Date): LaneSegment[] {
   const segments: LaneSegment[] = [];
   const laneEnds: number[] = [];
-  const placed = new Set<number>();
+  const placed = new Set<string>();
   for (let column = 0; column < WEEK_DAYS; column += 1) {
     for (const item of byDay.get(toDayKey(addDays(monday, column))) ?? []) {
-      if (item.days === 1 || placed.has(item.event.id)) continue;
-      placed.add(item.event.id);
+      if (item.days === 1 || placed.has(eventKey(item.event))) continue;
+      placed.add(eventKey(item.event));
       let lane = 0;
       while (laneEnds[lane] >= column) lane += 1;
       const span = Math.min(item.days - item.day + 1, WEEK_DAYS - column);
@@ -42,7 +42,7 @@ export function inLanes(items: readonly DayItem[], segments: readonly LaneSegmen
   const rows: (DayItem | null)[] = [];
   const rest: DayItem[] = [];
   for (const item of items) {
-    const segment = segments.find((entry) => entry.item.event.id === item.event.id);
+    const segment = segments.find((entry) => eventKey(entry.item.event) === eventKey(item.event));
     if (segment) rows[segment.lane] = item;
     else rest.push(item);
   }

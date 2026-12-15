@@ -67,3 +67,9 @@
 .day-view__empty-message {
   margin: 0;
 }
+
+.day-view__repeat {
+  margin-top: var(--space-1);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}

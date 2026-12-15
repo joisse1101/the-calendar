@@ -75,3 +75,11 @@ export function ClockIcon() {
     </Icon>
   );
 }
+
+export function RepeatIcon() {
+  return (
+    <Icon>
+      <path d="M17 2l4 4-4 4M3 11V10a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />
+    </Icon>
+  );
+}

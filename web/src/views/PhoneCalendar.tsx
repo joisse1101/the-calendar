@@ -2,7 +2,7 @@ import type { CalendarEvent, SessionName } from "@calendar/shared";
 import { Button } from "../components";
 import { formatDate, formatMonth, formatShortDay, formatWeekTitle, isSameDay, monthGridDays, weekDays } from "../lib/calendarDates";
 import { countFittingDots, dotColourClasses, peopleWords, type ColourClass } from "../lib/eventPeople";
-import { groupByDay, toDayKey, type DayItem } from "../lib/groupByDay";
+import { eventKey, groupByDay, toDayKey, type DayItem } from "../lib/groupByDay";
 import { weekLanes, type LaneSegment } from "../lib/lanes";
 import { useSessionNames } from "../session/SessionContext";
 import { EventButton } from "./EventButton";
@@ -46,7 +46,7 @@ function DayDots({ events, names }: { events: readonly CalendarEvent[]; names: r
   return (
     <span aria-hidden="true" className="phone-calendar__dots">
       {events.slice(0, shown).map((event) => (
-        <EventDot key={event.id} people={event.people} names={names} />
+        <EventDot key={eventKey(event)} people={event.people} names={names} />
       ))}
       {hiddenCount > 0 && <span className="phone-calendar__more">+{hiddenCount}</span>}
     </span>
@@ -91,13 +91,13 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
         </div>
         {rows.map((row) => {
           const bands = weekLanes(byDay, row[0]).filter((segment) => segment.lane < BAND_LANES);
-          const bandedIds = new Set(bands.map((band) => band.item.event.id));
+          const bandedIds = new Set(bands.map((band) => eventKey(band.item.event)));
           return (
             <div role="row" key={toDayKey(row[0])} className="phone-calendar__row phone-calendar__week">
               {row.map((day, column) => {
                 const key = toDayKey(day);
                 const items = byDay.get(key) ?? [];
-                const dotted = items.map((item) => item.event).filter((event) => !bandedIds.has(event.id));
+                const dotted = items.map((item) => item.event).filter((event) => !bandedIds.has(eventKey(event)));
                 const isOutside = view === "month" && day.getMonth() !== date.getMonth();
                 const bandRows = bandRowsUnder(bands, column);
                 const classes = ["phone-calendar__cell"];
@@ -134,7 +134,7 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
                 );
               })}
               {bands.map((band) => (
-                <PhoneBand key={band.item.event.id} segment={band} names={names} />
+                <PhoneBand key={eventKey(band.item.event)} segment={band} names={names} />
               ))}
             </div>
           );
@@ -147,7 +147,7 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
         ) : (
           <ul aria-label={`Events on ${formatDate(date)}`} className="phone-calendar__list">
             {dayEvents.map((item) => (
-              <li key={item.event.id} className="phone-calendar__event">
+              <li key={eventKey(item.event)} className="phone-calendar__event">
                 <EventButton item={item} place="list" onSelect={onSelectEvent} />
               </li>
             ))}

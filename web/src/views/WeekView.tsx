@@ -1,6 +1,6 @@
 import { Button } from "../components";
 import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
-import { groupByDay, toDayKey } from "../lib/groupByDay";
+import { eventKey, groupByDay, toDayKey } from "../lib/groupByDay";
 import { inLanes, weekLanes, weekRun } from "../lib/lanes";
 import { EventButton, EventGap } from "./EventButton";
 import type { ViewProps } from "./types";
@@ -54,7 +54,7 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
               <ul aria-label={`Events on ${label}`} className="week-view__events">
                 {inLanes(byDay.get(toDayKey(day)) ?? [], segments).map((item, lane) =>
                   item ? (
-                    <li key={item.event.id} className="week-view__event">
+                    <li key={eventKey(item.event)} className="week-view__event">
                       <EventButton item={item} place="week" run={weekRun(item, column)} onSelect={onSelectEvent} />
                     </li>
                   ) : (

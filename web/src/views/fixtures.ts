@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@calendar/shared";
+import type { CalendarEvent, RepeatRule } from "@calendar/shared";
 
 let nextId = 1;
 
@@ -28,4 +28,15 @@ export function mockEvent(title: string, day: Date, h: number): CalendarEvent {
 export function mockAllDay(title: string, firstDay: Date, lastDay: Date = firstDay): CalendarEvent {
   const end = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate(), 23, 59);
   return { ...mockEvent(title, firstDay, 0), end: end.toISOString(), allDay: true };
+}
+
+const WEEKLY: RepeatRule = { freq: "week", every: 1, days: [0], monthBy: "date", ends: "never" };
+
+/**
+ * One occurrence of a weekly series on a local day, as the server answers it: the series' id and
+ * version, the occurrence's own date and the rule. Pass the same `id` for each occurrence.
+ */
+export function mockOccurrence(id: number, title: string, day: Date, h: number): CalendarEvent {
+  const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  return { ...mockEvent(title, day, h), id, repeat: WEEKLY, occurrenceDate: date };
 }
