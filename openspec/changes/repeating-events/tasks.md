@@ -28,4 +28,4 @@
 
 ## 5. Final checks
 
-- [ ] 5.1 Run `npm run build`, `npm test` and `python scripts/check_docs.py` from the repo root and verify each exits with code 0.
+- [x] 5.1 Run `npm run build`, `npm test` and `python scripts/check_docs.py` from the repo root and verify each exits with code 0.
