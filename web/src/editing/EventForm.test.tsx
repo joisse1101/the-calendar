@@ -172,9 +172,14 @@ describe("EventForm layout and fields", () => {
   });
 
   test("a rename sends the stored start, end and time zone of a two-hour event", async () => {
-    const timeZone = TEST_TIME_ZONE === "Pacific/Auckland" ? "America/Lima" : "Pacific/Auckland";
     const start = at(4, 9);
     const end = new Date(Date.parse(start) + 2 * 3_600_000).toISOString();
+    // A zone other than the one the tests run in, where the event still starts and ends on one day
+    // (a fixed zone put it across midnight when the tests ran in UTC).
+    const day = (instant: string, zone: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(instant));
+    const timeZone = ["Pacific/Auckland", "America/Lima", "Europe/Paris", "Asia/Kolkata", "America/Denver"].find(
+      (zone) => zone !== TEST_TIME_ZONE && day(start, zone) === day(end, zone),
+    )!;
     renderEdit(server.seed({ title: "Workshop", start, end, timeZone }));
     await userEvent.type(titleInput(), " two");
     expect(await savedEvent()).toMatchObject({ title: "Workshop two", start, end, timeZone });
