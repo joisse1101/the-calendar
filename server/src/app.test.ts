@@ -4,6 +4,8 @@ import {
   adminOverviewSchema,
   deviceSessionSchema,
   errorBodySchema,
+  eventListBodySchema,
+  eventSchema,
 } from "@calendar/shared";
 import { serve, type ServerType } from "@hono/node-server";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -34,6 +36,7 @@ function eventBody(overrides: Record<string, unknown> = {}) {
     end: "2026-05-02T11:00:00.000Z",
     timeZone: "UTC",
     people: [],
+    repeat: null,
     ...overrides,
   };
 }
@@ -171,6 +174,7 @@ describe("POST /api/events", () => {
 
   it.each([
     ["end", undefined],
+    ["repeat", undefined],
     ["timeZone", undefined],
     ["timeZone", "Mars/Olympus"],
   ])("returns 400 naming %s when it is %j and stores nothing", async (field, value) => {
@@ -297,6 +301,155 @@ describe("DELETE /api/events/:id", () => {
 
     expect(res.status).toBe(409);
     expect(after.status).toBe(200);
+  });
+});
+
+describe("repeating events", () => {
+  /** Saturdays; 2 May 2026 is one. */
+  const weekly = { freq: "week", every: 1, days: [5], monthBy: "date", ends: "never" };
+  const FOUR_WEEKS = "from=2026-05-01T00:00:00.000Z&to=2026-05-28T00:00:00.000Z";
+
+  async function setupSeries() {
+    const { app, db } = setup();
+    await create(app, { repeat: weekly });
+    return { app, db };
+  }
+
+  const listed = async (app: TestApp) =>
+    eventListBodySchema.parse(await (await app.request(`/api/events?${FOUR_WEEKS}`)).json()).events;
+
+  it("lists four occurrences of a weekly series over four weeks", async () => {
+    const { app } = await setupSeries();
+
+    const events = await listed(app);
+
+    expect(events.map((event) => [event.id, event.version, event.occurrenceDate])).toEqual([
+      [1, 1, "2026-05-02"],
+      [1, 1, "2026-05-09"],
+      [1, 1, "2026-05-16"],
+      [1, 1, "2026-05-23"],
+    ]);
+  });
+
+  it.each([
+    [200, "100 days", "2026-08-09T00:00:00.000Z"],
+    [400, "longer than 100 days", "2026-08-09T00:00:00.001Z"],
+  ])("answers %i for a range of %s", async (status, _case, to) => {
+    const { app } = setup();
+
+    const res = await app.request(`/api/events?from=2026-05-01T00:00:00.000Z&to=${to}`);
+
+    expect(res.status).toBe(status);
+  });
+
+  it("answers repeat, occurrenceDate and updatedBy for a one-off", async () => {
+    const { app } = setup();
+
+    const res = await send(app, "POST", "/api/events", eventBody());
+
+    expect(eventSchema.parse(await res.json())).toMatchObject({ repeat: null, occurrenceDate: null, updatedBy: 1 });
+  });
+
+  it("answers the stored series without occurrenceDate and one occurrence with it", async () => {
+    const { app } = await setupSeries();
+
+    const stored = await (await app.request("/api/events/1")).json();
+    const occurrence = await (await app.request("/api/events/1?occurrenceDate=2026-05-09")).json();
+
+    expect(stored).toMatchObject({ repeat: weekly, occurrenceDate: null, start: "2026-05-02T10:00:00.000Z" });
+    expect(occurrence).toMatchObject({ occurrenceDate: "2026-05-09", start: "2026-05-09T10:00:00.000Z" });
+  });
+
+  it("answers 404 for a deleted occurrence", async () => {
+    const { app } = await setupSeries();
+    const target = { version: 1, scope: "one", occurrenceDate: "2026-05-09" };
+
+    const deleted = await send(app, "DELETE", "/api/events/1", target);
+    const res = await app.request("/api/events/1?occurrenceDate=2026-05-09");
+
+    expect(deleted.status).toBe(204);
+    expect(res.status).toBe(404);
+  });
+
+  it("answers 400 for an occurrenceDate that is no date", async () => {
+    const { app } = await setupSeries();
+
+    const res = await app.request("/api/events/1?occurrenceDate=soon");
+
+    expect(res.status).toBe(400);
+    expect(errorBodySchema.parse(await res.json()).error.message).toMatch(/^occurrenceDate: /);
+  });
+
+  it("answers 400 naming repeat for a rule with no date and stores nothing", async () => {
+    const { app, db } = setup();
+    const repeat = { ...weekly, days: [0], ends: "date", until: "2026-05-03" };
+
+    const res = await send(app, "POST", "/api/events", eventBody({ repeat }));
+
+    expect(res.status).toBe(400);
+    expect(errorBodySchema.parse(await res.json()).error.message).toMatch(/^repeat: /);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM events").get()).toEqual({ n: 0 });
+  });
+
+  it.each([
+    ["timeZone", "a change of all events in another zone", { scope: "all", timeZone: "Europe/London" }],
+    ["timeZone", "a change of following events in another zone", { scope: "following", timeZone: "Europe/London" }],
+    ["scope", "a change without a scope", { scope: undefined }],
+    ["occurrenceDate", "a change on a date the series does not have", { occurrenceDate: "2026-05-10" }],
+  ])("answers 400 naming %s to %s and changes nothing", async (field, _case, overrides) => {
+    const { app } = await setupSeries();
+    const body = { version: 1, repeat: weekly, scope: "all", occurrenceDate: "2026-05-09", ...overrides };
+
+    const res = await send(app, "PUT", "/api/events/1", eventBody(body));
+
+    expect(res.status).toBe(400);
+    expect(errorBodySchema.parse(await res.json()).error.message).toMatch(new RegExp(`^${field}: `));
+    expect(await (await app.request("/api/events/1")).json()).toMatchObject({ version: 1 });
+  });
+
+  it("answers 400 to a delete of a series with only its version", async () => {
+    const { app } = await setupSeries();
+
+    const res = await send(app, "DELETE", "/api/events/1", { version: 1 });
+
+    expect(res.status).toBe(400);
+    expect(await listed(app)).toHaveLength(4);
+  });
+
+  it("answers 400 to a change of a one-off that names a scope", async () => {
+    const { app } = setup();
+    await create(app);
+
+    const res = await send(app, "PUT", "/api/events/1", eventBody({ version: 1, scope: "all" }));
+
+    expect(res.status).toBe(400);
+    expect(await (await app.request("/api/events/1")).json()).toMatchObject({ version: 1 });
+  });
+
+  it("refuses the second save of two people who opened different occurrences", async () => {
+    const { app } = await setupSeries();
+    const save = (date: string) =>
+      send(
+        app,
+        "PUT",
+        "/api/events/1",
+        eventBody({
+          start: `${date}T10:00:00.000Z`,
+          end: `${date}T11:00:00.000Z`,
+          version: 1,
+          scope: "one",
+          occurrenceDate: date,
+        }),
+      );
+
+    const first = await save("2026-05-09");
+    const second = await save("2026-05-16");
+    const body = (await second.json()) as { error: { code: string }; current: unknown };
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(409);
+    expect(body.error.code).toBe("version_conflict");
+    expect(eventSchema.parse(body.current)).toMatchObject({ version: 2, occurrenceDate: null, repeat: weekly });
   });
 });
 

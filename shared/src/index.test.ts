@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  changeLogEntrySchema,
   deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
+  eventRangeSchema,
+  eventSchema,
   eventUpdateSchema,
   nameInputSchema,
   nameUpdateSchema,
@@ -16,7 +19,11 @@ const eventBody = {
   timeZone: "UTC",
   editor: "alice",
   people: [],
+  repeat: null,
 };
+
+/** Every Saturday; 2 May 2026 is one. */
+const weekly = { freq: "week", every: 1, days: [5], monthBy: "date", ends: "never" };
 
 describe.each([
   ["create", eventInputSchema, eventBody],
@@ -148,6 +155,114 @@ describe("normalisePeople", () => {
 
   it("keeps all enabled names plus a disabled one the event had", () => {
     expect(normalisePeople([1, 2, 3, 4], [4], names)).toEqual({ ok: true, people: [1, 2, 3, 4] });
+  });
+});
+
+describe("repeat in a write body", () => {
+  const refusedFields = (schema: typeof eventInputSchema | typeof eventUpdateSchema, body: object) =>
+    schema.safeParse(body).error?.issues.map((issue) => issue.path.join(".")) ?? [];
+
+  it.each([
+    ["create", eventInputSchema, eventBody],
+    ["edit", eventUpdateSchema, { ...eventBody, version: 1 }],
+  ])("is required in a %s body, and may be null or a rule", (_kind, schema, body) => {
+    expect(refusedFields(schema, { ...body, repeat: undefined })).toEqual(["repeat"]);
+    expect(refusedFields(schema, body)).toEqual([]);
+    expect(refusedFields(schema, { ...body, repeat: weekly })).toEqual([]);
+  });
+
+  it("refuses a new event whose rule ends before its first occurrence", () => {
+    const repeat = { ...weekly, days: [0], ends: "date", until: "2026-05-03" };
+
+    expect(refusedFields(eventInputSchema, { ...eventBody, repeat })).toEqual(["repeat"]);
+  });
+
+  it("reads the rule's dates from the start date in the body's zone", () => {
+    // 22:00 UTC on Friday 1 May is Saturday 2 May in Auckland.
+    const range = { start: "2026-05-01T22:00:00.000Z", end: null, timeZone: "Pacific/Auckland" };
+    const repeat = { ...weekly, ends: "date", until: "2026-05-02" };
+
+    expect(refusedFields(eventInputSchema, { ...eventBody, ...range, repeat })).toEqual([]);
+  });
+
+  it("leaves the date check of a change for after its version", () => {
+    const repeat = { ...weekly, days: [0], ends: "date", until: "2026-05-03" };
+
+    expect(refusedFields(eventUpdateSchema, { ...eventBody, repeat, version: 1 })).toEqual([]);
+  });
+
+  it.each([
+    ["a start that is no date-time", { start: "nope" }, ["start"]],
+    ["a weekly rule without days", { repeat: { ...weekly, days: [] } }, ["repeat.days"]],
+    ["an interval of 0", { repeat: { ...weekly, every: 0 } }, ["repeat.every"]],
+  ])("reports %s under its own field only", (_case, overrides, fields) => {
+    expect(refusedFields(eventInputSchema, { ...eventBody, repeat: weekly, ...overrides })).toEqual(fields);
+  });
+});
+
+describe.each([
+  ["edit", eventUpdateSchema, { ...eventBody, version: 1 }],
+  ["delete", eventDeleteSchema, { version: 1 }],
+])("part of a series in a %s body", (_kind, schema, body) => {
+  it("takes a scope and an occurrence date, and neither", () => {
+    const target = { scope: "following", occurrenceDate: "2026-05-02" };
+
+    expect(schema.parse({ ...body, ...target })).toMatchObject(target);
+    expect(schema.parse(body)).not.toHaveProperty("scope");
+  });
+
+  it.each([
+    ["scope", "some"],
+    ["occurrenceDate", "2 May"],
+  ])("refuses the %s %j", (field, value) => {
+    expect(schema.safeParse({ ...body, [field]: value }).error?.issues[0].path).toEqual([field]);
+  });
+});
+
+describe("answer schemas", () => {
+  const event = {
+    id: 1,
+    title: "Pottery",
+    start: "2026-05-02T10:00:00.000Z",
+    end: null,
+    allDay: false,
+    timeZone: "UTC",
+    people: [],
+    repeat: weekly,
+    occurrenceDate: "2026-05-02",
+    updatedBy: 1,
+    version: 1,
+    createdAt: "2026-05-01T08:00:00.000Z",
+    updatedAt: "2026-05-01T08:00:00.000Z",
+  };
+  const entry = {
+    id: 1,
+    eventId: 1,
+    editor: "alice",
+    action: "edited",
+    eventTitle: "Pottery",
+    at: "2026-05-01T08:00:00.000Z",
+    scope: "one",
+    occurrenceDate: "2026-05-02",
+  };
+
+  it.each(["repeat", "occurrenceDate", "updatedBy"])("requires %s on an event, which may be null", (field) => {
+    expect(eventSchema.safeParse({ ...event, [field]: undefined }).success).toBe(false);
+    expect(eventSchema.safeParse({ ...event, [field]: null }).success).toBe(true);
+  });
+
+  it.each(["scope", "occurrenceDate"])("requires %s on a change-log entry, which may be null", (field) => {
+    expect(changeLogEntrySchema.safeParse({ ...entry, [field]: undefined }).success).toBe(false);
+    expect(changeLogEntrySchema.safeParse({ ...entry, [field]: null }).success).toBe(true);
+  });
+});
+
+describe("eventRangeSchema", () => {
+  const from = "2026-05-01T00:00:00.000Z";
+
+  it("takes a range of 100 days and refuses a longer one", () => {
+    expect(eventRangeSchema.safeParse({ from, to: "2026-08-09T00:00:00.000Z" }).success).toBe(true);
+    expect(eventRangeSchema.safeParse({ from, to: "2026-08-09T00:00:00.001Z" }).success).toBe(false);
   });
 });
 

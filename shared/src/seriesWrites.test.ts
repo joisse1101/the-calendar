@@ -332,6 +332,27 @@ describe("changing all events", () => {
   });
 });
 
+describe("changing one time of a shifted occurrence", () => {
+  /** Daily 01:30 to 02:30 in London; 28 March 2027 skips 01:00 to 02:00, so it shows 02:30 to 03:30. */
+  const stored = series(rule({ freq: "day" }), "2027-03-26", { time: 1.5 * HOUR, timeZone: "Europe/London" });
+  const occurrence = occurrenceTimes(stored, "2027-03-28");
+
+  it.each([
+    ["all", "end", toInstant("2027-03-28", 4 * HOUR, "Europe/London"), [1.5, 4]],
+    ["following", "end", toInstant("2027-03-28", 4 * HOUR, "Europe/London"), [1.5, 4]],
+    ["all", "start", toInstant("2027-03-28", 0.5 * HOUR, "Europe/London"), [0.5, 2.5]],
+    ["following", "start", toInstant("2027-03-28", 0.5 * HOUR, "Europe/London"), [0.5, 2.5]],
+  ] as const)("keeps the series' other time for %s events when only the %s changes", (scope, field, instant, hours) => {
+    const changes = { ...occurrence, [field]: instant };
+
+    const plan = planned(stored, update(stored, scope, "2027-03-28", changes));
+
+    const changed = scope === "all" ? plan.series : plan.added;
+    // 00:30 on 30 March is still 29 March in UTC, so only the first of the range is compared.
+    expect(shownHours(changed, "2027-03-29", "2027-03-29")[0]).toEqual(hours);
+  });
+});
+
 describe("refused changes", () => {
   const stored = series(saturdays(), "2026-12-05", { removed: ["2026-12-12"] });
   const body = update(stored, "all", "2026-12-19");

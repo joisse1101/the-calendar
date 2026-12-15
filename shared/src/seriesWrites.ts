@@ -47,8 +47,11 @@ export interface SeriesTarget {
   occurrenceDate?: string | undefined;
 }
 
+/** The fields of an event that a write body names. */
+export type EventBody = Omit<EventRecord, "removed" | "localStart" | "localEnd">;
+
 /** The body of a change to a series. */
-export interface SeriesUpdate extends SeriesTarget, Omit<EventRecord, "removed" | "localStart" | "localEnd"> {}
+export interface SeriesUpdate extends SeriesTarget, EventBody {}
 
 export type PlanField = "scope" | "occurrenceDate" | "timeZone" | "repeat";
 
@@ -129,7 +132,7 @@ function endedBefore(series: SeriesRecord, date: string): SeriesRecord {
 
 /** The event a change stores. `times` are the series' local times, which only a rule keeps. */
 function recordOf(
-  update: SeriesUpdate,
+  update: EventBody,
   repeat: RepeatRule | null,
   removed: string[],
   times: LocalTimes,
@@ -140,19 +143,45 @@ function recordOf(
   return { title, start, end, allDay, timeZone, people, repeat, removed, localStart, localEnd };
 }
 
+/**
+ * What to store for a new event, or a one-off given a rule: the rule normalised on the start date,
+ * with the series' local times. Null when the rule gives no date.
+ */
+export function recordOfNew(fields: EventBody): EventRecord | null {
+  const startDate = toLocal(fields.start, fields.timeZone).date;
+  const repeat = fields.repeat && normaliseRepeat(fields.repeat, startDate);
+  if (repeat !== null && !ruleGivesDate(repeat, startDate)) return null;
+  return recordOf(fields, repeat, [], localTimesOf(fields));
+}
+
 function isSameInstant(a: string | null, b: string | null): boolean {
   if (a === null || b === null) return a === b;
   return Date.parse(a) === Date.parse(b);
 }
 
-/** Whether a change leaves the occurrence on `date` when it was. */
-function keepsTimes(series: SeriesRecord, update: SeriesUpdate, date: string): boolean {
+/** A change to more than one date, as far as its times go. */
+interface SentTimes {
+  /** Whether the start is still that of the occurrence that was changed. */
+  isStartKept: boolean;
+  /** What gives the series its times: the stored series when neither time changed. */
+  source: SeriesRecord | (SeriesUpdate & LocalTimes);
+}
+
+/**
+ * A start or an end the body leaves as the occurrence's stays the series' own local time, though a
+ * clock change may have shifted the occurrence's.
+ */
+function sentTimes(series: SeriesRecord, update: SeriesUpdate, date: string): SentTimes {
   const occurrence = occurrenceTimes(series, date);
-  return (
-    update.allDay === series.allDay &&
-    isSameInstant(update.start, occurrence.start) &&
-    isSameInstant(update.end, occurrence.end)
-  );
+  const isSameKind = update.allDay === series.allDay;
+  const isStartKept = isSameKind && isSameInstant(update.start, occurrence.start);
+  const isEndKept = isSameKind && isSameInstant(update.end, occurrence.end);
+  if (isStartKept && isEndKept) return { isStartKept, source: series };
+
+  const typed = localTimesOf(update);
+  const localStart = isStartKept ? series.localStart : typed.localStart;
+  const localEnd = isEndKept ? series.localEnd : typed.localEnd;
+  return { isStartKept, source: { ...update, localStart, localEnd } };
 }
 
 function isLastOfMonth(date: string): boolean {
@@ -214,7 +243,7 @@ function movedAnchor(series: SeriesRecord, rule: RepeatRule, move: Move): string
 const NO_DATE = "the rule gives no date";
 
 /** A change to the whole series. */
-function changeAll(series: SeriesRecord, update: SeriesUpdate, move: Move, isUnmoved: boolean): UpdatedSeries | PlanFailure {
+function changeAll(series: SeriesRecord, update: SeriesUpdate, move: Move, source: SentTimes["source"]): UpdatedSeries | PlanFailure {
   const repeat = update.repeat && movedRule(series.repeat, update.repeat, move.moved, move.newDate);
   let anchorDate: string | undefined;
   if (repeat === null) {
@@ -225,15 +254,13 @@ function changeAll(series: SeriesRecord, update: SeriesUpdate, move: Move, isUnm
   if (anchorDate === undefined || (repeat !== null && !ruleGivesDate(repeat, anchorDate))) {
     return fail("repeat", NO_DATE);
   }
-  // Unchanged times stay the series' own, though a clock change may have shifted the occurrence's.
-  const source = isUnmoved ? series : { ...update, ...localTimesOf(update) };
   const removed = repeat !== null && move.moved === 0 ? series.removed : [];
   const changed = { ...recordOf(update, repeat, removed, source), ...occurrenceTimes(source, anchorDate) };
   return { ok: true, series: keepIfDated(changed), isSeriesEdited: true, added: null };
 }
 
 /** A change to one date and those after it, when there are dates before it. */
-function split(series: SeriesRecord, update: SeriesUpdate, move: Move, isUnmoved: boolean): UpdatedSeries | PlanFailure {
+function split(series: SeriesRecord, update: SeriesUpdate, move: Move, source: SentTimes["source"]): UpdatedSeries | PlanFailure {
   const { occurrenceDate, newDate, moved } = move;
   const repeat = update.repeat && movedRule(series.repeat, update.repeat, moved, newDate);
   const isCountUnchanged = repeat?.ends === "count" && repeat.count === series.repeat.count;
@@ -245,12 +272,11 @@ function split(series: SeriesRecord, update: SeriesUpdate, move: Move, isUnmoved
   if (repeat !== null && !ruleGivesDate(repeat, newDate)) return fail("repeat", NO_DATE);
 
   const carried = repeat !== null && moved === 0 ? series.removed.filter((date) => date >= occurrenceDate) : [];
-  const times = isUnmoved ? series : localTimesOf(update);
   return {
     ok: true,
     series: keepIfDated(endedBefore(series, occurrenceDate)),
     isSeriesEdited: false,
-    added: keepIfDated(recordOf(update, repeat, carried, times)),
+    added: keepIfDated(recordOf(update, repeat, carried, source)),
   };
 }
 
@@ -275,12 +301,12 @@ export function planUpdate(series: SeriesRecord, update: SeriesUpdate): UpdatedS
   }
 
   if (update.timeZone !== series.timeZone) return fail("timeZone", "must be the series' own zone");
-  const isUnmoved = keepsTimes(series, update, date);
-  const newDate = isUnmoved ? date : toLocal(update.start, update.timeZone).date;
+  const { isStartKept, source } = sentTimes(series, update, date);
+  const newDate = isStartKept ? date : toLocal(update.start, update.timeZone).date;
   const move = { occurrenceDate: date, newDate, moved: daysBetween(date, newDate) };
 
-  if (scope === "following" && hasEarlierDate(series, date)) return split(series, update, move, isUnmoved);
-  return changeAll(series, update, move, isUnmoved);
+  if (scope === "following" && hasEarlierDate(series, date)) return split(series, update, move, source);
+  return changeAll(series, update, move, source);
 }
 
 /** What a delete of part of a series leaves stored. */

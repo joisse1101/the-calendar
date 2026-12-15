@@ -1,4 +1,17 @@
 import { z } from "zod";
+import { isSeriesDate, occurrencesInRange, occurrenceTimes, repeatRuleSchema, toLocal } from "./repeat.js";
+import {
+  planDelete,
+  planUpdate,
+  recordOfNew,
+  seriesScopeSchema,
+  type EventBody,
+  type EventRecord,
+  type PlanField,
+  type SeriesRecord,
+  type SeriesTarget,
+  type UpdatedSeries,
+} from "./seriesWrites.js";
 
 export * from "./repeat.js";
 export * from "./seriesWrites.js";
@@ -37,6 +50,14 @@ const eventFieldsShape = {
   timeZone: z.string().refine(isTimeZone, { message: "must be an IANA time zone name", abort: true }),
   /** Name ids; empty means Everyone. Required, so that leaving it out cannot mean Everyone. */
   people: z.array(nameIdSchema).max(PEOPLE_MAX_COUNT),
+  /** Required, so that leaving it out cannot mean "does not repeat". */
+  repeat: repeatRuleSchema.nullable(),
+};
+
+/** Which part of a series a change or a delete is for; a one-off takes neither. */
+const seriesTargetShape = {
+  scope: seriesScopeSchema.optional(),
+  occurrenceDate: z.iso.date().optional(),
 };
 
 const endRule = {
@@ -67,13 +88,29 @@ function isEndValid({ start, end, allDay, timeZone }: EventRange): boolean {
   return endTime > startTime && dayInZone(startTime, timeZone) === dayInZone(endTime, timeZone);
 }
 
-/** Body of POST /api/events. */
-export const eventInputSchema = z.object(eventFieldsShape).refine(isEndValid, endRule);
+/** Whether a new event's rule, if it has one, gives a date from its local start date on. */
+function doesRuleGiveDate(body: Parameters<typeof recordOfNew>[0]): boolean {
+  // A value another field refuses is reported by that field.
+  const isReadable = !Number.isNaN(Date.parse(body.start)) && repeatRuleSchema.safeParse(body.repeat).success;
+  return !isReadable || recordOfNew(body) !== null;
+}
 
-/** Body of PUT /api/events/:id. */
+const noDateRule = { message: "the rule gives no date", path: ["repeat"] };
+
+/** Body of POST /api/events. */
+export const eventInputSchema = z
+  .object(eventFieldsShape)
+  .refine(isEndValid, endRule)
+  .refine(doesRuleGiveDate, noDateRule);
+
+/**
+ * Body of PUT /api/events/:id. Whether its rule gives a date is checked by `planEventUpdate`, after
+ * the version, so that a stale change is a clash whatever its rule.
+ */
 export const eventUpdateSchema = z
   .object({
     ...eventFieldsShape,
+    ...seriesTargetShape,
     version: z.number().int().min(1),
   })
   .refine(isEndValid, endRule);
@@ -81,6 +118,7 @@ export const eventUpdateSchema = z
 /** Body of DELETE /api/events/:id. */
 export const eventDeleteSchema = z.object({
   version: z.number().int().min(1),
+  ...seriesTargetShape,
 });
 
 export const eventSchema = z.object({
@@ -93,10 +131,32 @@ export const eventSchema = z.object({
   timeZone: z.string().nullable(),
   /** Name ids in ascending order; empty means Everyone. */
   people: z.array(nameIdSchema),
+  /** The rule of a series, or null for an event that does not repeat. */
+  repeat: repeatRuleSchema.nullable(),
+  /** The date of the series this is, in its zone; null when the answer is not one occurrence. */
+  occurrenceDate: z.string().nullable(),
+  /** Name id of the last editor; null when no log entry told who it was. */
+  updatedBy: nameIdSchema.nullable(),
+  /** The series' version on each of its occurrences. */
   version: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
+
+/** The longest range GET /api/events answers. The page asks for at most 42 days. */
+export const RANGE_MAX_DAYS = 100;
+const RANGE_MAX_MS = RANGE_MAX_DAYS * 86_400_000;
+
+/** Query of GET /api/events. */
+export const eventRangeSchema = z
+  .object({ from: dateTimeSchema, to: dateTimeSchema })
+  .refine(({ from, to }) => !(Date.parse(to) - Date.parse(from) > RANGE_MAX_MS), {
+    message: `the range must be at most ${RANGE_MAX_DAYS} days`,
+    path: ["to"],
+  });
+
+/** Query of GET /api/events/:id. */
+export const occurrenceQuerySchema = z.object({ occurrenceDate: z.iso.date().optional() });
 
 /** Body of GET /api/events. */
 export const eventListBodySchema = z.object({ events: z.array(eventSchema) });
@@ -110,6 +170,9 @@ export const changeLogEntrySchema = z.object({
   action: changeActionSchema,
   eventTitle: z.string(),
   at: z.string(),
+  /** The part of a series the action was for; both null for a one-off. */
+  scope: seriesScopeSchema.nullable(),
+  occurrenceDate: z.string().nullable(),
 });
 
 /** A name as a registered device is told about it. */
@@ -271,4 +334,109 @@ export function normalisePeople(
   const enabled = names.filter((entry) => !entry.isDisabled).map((entry) => entry.id);
   const isEveryone = isSameList(people, enabled.sort((a, b) => a - b));
   return { ok: true, people: isEveryone ? [] : people };
+}
+
+/*
+ * What a write stores, shared by the server and the browser's mock server. The caller checks that
+ * the event exists and that the version is current, then writes what is returned.
+ */
+
+/** What is stored of the event a write is for. A one-off's other fields play no part. */
+export type StoredEvent = SeriesRecord | { repeat: null; people: number[] };
+
+type Names = Parameters<typeof normalisePeople>[2];
+
+export interface WriteRefusal {
+  ok: false;
+  field: PlanField | "people";
+  reason: string;
+}
+
+function refusal(field: WriteRefusal["field"], reason: string): WriteRefusal {
+  return { ok: false, field, reason };
+}
+
+const NO_DATE_REASON = "the rule gives no date";
+
+/** What a new event stores. Refuses its people first, then its rule. */
+export function planEventCreate(input: EventBody, names: Names): { ok: true; record: EventRecord } | WriteRefusal {
+  const people = normalisePeople(input.people, [], names);
+  if (!people.ok) return refusal("people", people.reason);
+  const record = recordOfNew({ ...input, people: people.people });
+  return record ? { ok: true, record } : refusal("repeat", NO_DATE_REASON);
+}
+
+/** Why a one-off cannot take a scope or an occurrence date, or undefined when none is named. */
+function refuseTarget({ scope, occurrenceDate }: SeriesTarget): WriteRefusal | undefined {
+  if (scope !== undefined) return refusal("scope", "is only for a repeating event");
+  if (occurrenceDate !== undefined) return refusal("occurrenceDate", "is only for a repeating event");
+  return undefined;
+}
+
+/**
+ * What a change to a stored event stores. It refuses in the order scope, occurrence date (and the
+ * series' time zone), people, rule. For a one-off, `series` is the event as it becomes.
+ */
+export function planEventUpdate(stored: StoredEvent, update: EventUpdate, names: Names): UpdatedSeries | WriteRefusal {
+  if (stored.repeat === null) {
+    const refused = refuseTarget(update);
+    if (refused) return refused;
+    const people = normalisePeople(update.people, stored.people, names);
+    if (!people.ok) return refusal("people", people.reason);
+    const record = recordOfNew({ ...update, people: people.people });
+    if (!record) return refusal("repeat", NO_DATE_REASON);
+    return { ok: true, series: record, isSeriesEdited: true, added: null };
+  }
+
+  const plan = planUpdate(stored, update);
+  // A refused rule waits, so that refused people are reported before it.
+  if (!plan.ok && plan.field !== "repeat") return plan;
+  const people = normalisePeople(update.people, stored.people, names);
+  if (!people.ok) return refusal("people", people.reason);
+  if (!plan.ok) return plan;
+
+  const withPeople = (record: EventRecord | null): EventRecord | null => record && { ...record, people: people.people };
+  return {
+    ...plan,
+    series: plan.isSeriesEdited ? withPeople(plan.series) : plan.series,
+    added: withPeople(plan.added),
+  };
+}
+
+/** What a delete leaves stored: null when nothing of the event stays. */
+export function planEventDelete(
+  stored: StoredEvent,
+  sent: SeriesTarget,
+): { ok: true; series: SeriesRecord | null } | WriteRefusal {
+  if (stored.repeat === null) return refuseTarget(sent) ?? { ok: true, series: null };
+  return planDelete(stored, sent);
+}
+
+/* Occurrences as the API answers them. */
+
+/** Orders events and occurrences by the instant they start, then by id. */
+export function compareByStart(a: Pick<CalendarEvent, "id" | "start">, b: Pick<CalendarEvent, "id" | "start">): number {
+  return Date.parse(a.start) - Date.parse(b.start) || a.id - b.id;
+}
+
+/** The occurrences of a series that overlap `from` to `to`, each as an event of its own date. */
+export function occurrenceEventsInRange(
+  event: CalendarEvent,
+  series: SeriesRecord,
+  from: string,
+  to: string,
+): CalendarEvent[] {
+  return occurrencesInRange(series, from, to).map(({ date, start, end }) => ({
+    ...event,
+    start,
+    end,
+    occurrenceDate: date,
+  }));
+}
+
+/** The occurrence of a series on `date`, or undefined when it has none or the date was removed. */
+export function occurrenceEventOn(event: CalendarEvent, series: SeriesRecord, date: string): CalendarEvent | undefined {
+  const anchorDate = toLocal(series.start, series.timeZone).date;
+  if (!isSeriesDate(series.repeat, anchorDate, date) || series.removed.includes(date)) return undefined;
+  return { ...event, ...occurrenceTimes(series, date), occurrenceDate: date };
 }
