@@ -23,6 +23,40 @@
   outline-offset: var(--space-1);
 }
 
+/*
+ * A multi-day event reaches the side of its cell where it carries on, over the cell's padding
+ * of --gap-tight.
+ */
+.event-button--from-previous,
+.event-button--to-next {
+  flex: none;
+  width: calc(100% + var(--gap-tight));
+}
+
+.event-button--from-previous {
+  margin-left: calc(var(--gap-tight) * -1);
+}
+
+.event-button--from-previous.event-button--to-next {
+  width: calc(100% + var(--gap-tight) * 2);
+}
+
+.event-button--from-previous,
+.event-button--from-previous .event-chip {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.event-button--to-next,
+.event-button--to-next .event-chip {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.event-button--gap {
+  visibility: hidden;
+}
+
 @media (pointer: coarse) {
   .event-button {
     min-height: var(--tap);

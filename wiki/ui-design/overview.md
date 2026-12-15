@@ -32,7 +32,7 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | IconButton | All standard button attributes except `type` | A borderless button that holds one icon and needs a label |
 | ViewSelector | `value`, `onChange`, and optional `options`, `label`, `showLabel` | A row of choices as a radio group; Month, Week and Day unless `options` says otherwise, and the admin page uses it for its own choices |
 | Switch | `checked`, `onChange(checked)`, `label`, optional `size`, `disabled` | A track and thumb with the switch role; a disabled one shows its setting and cannot be moved |
-| EventChip | `title`, `people`, optional `time` and `stacked` | The marks, the time and the title on a tint of the colour of who it is for, on one line or with the marks and time above the title |
+| EventChip | `title`, `people`, optional `time`, `stacked` and `isBlank` | The marks, the time and the title on a tint of the colour of who it is for, on one line or with the marks and time above the title; a blank one is the tint alone, for a day under a month bar or an empty row |
 | PeopleMarks | `people` | A group icon for Everyone, or up to three circles with letters and "+N", announced with the full names |
 | PeoplePicker | `label`, `value`, `onChange(people)`, optional `alsoOffered`, `isStacked` | Everyone, Just me and a toggle for each enabled name; `alsoOffered` adds disabled names an event already has, and `isStacked` puts the label on its own row without the divider, as in the event form |
 | EditorBadge | `name`, optional `size` | Initials in a ring of that name's colour, with the full name for screen readers |
@@ -65,6 +65,8 @@ Token names are the design system's names and say what a value is for. They are 
 | Shape and size | `--tap` (the 2.75rem touch target), `--radius-md`, `--radius`, `--header-h`, `--tabbar-h`, `--shadow-sm` to `--shadow-lg` |
 | Type | `--font-family-display` (Newsreader), `--font-family-body` (Inter), `--font-family-mono` (JetBrains Mono), `--font-xs`, `--font-sm` |
 
+The bars of the phone's day grid have their own sizes, the `--band-*` and `--dots-under-*` names, and `--band-mix` and `--band-ink-mix` say how much of a person's colour a bar's tint and initials take in each theme.
+
 The design system has no spacing scale or larger type steps, so the file also holds the app's own `--space-1` to `--space-6` (4 px to 32 px), `--font-size-md`, `--font-size-lg`, `--font-size-xl` and a few layout sizes. The dark values sit under `:root[data-theme="dark"]` in the same file.
 
 The fonts load from Google Fonts through the link in `web/index.html`, and each font token ends in system fallbacks.
@@ -81,10 +83,10 @@ The toggle sets a `data-theme` attribute of `light` or `dark` on the root elemen
 2. Run `npm test` from the repo root.
 3. Fix any contrast failure the test names, which lists the theme, the pair and the ratio.
 
-A design value changes only when a listed text pair would fall below 4.5:1, by the smallest step that passes, with the design value noted in a comment beside it. Every listed pair passes with the design values today. No component changes, because components use token names only.
+A design value changes only when a listed text pair would fall below 4.5:1, by the smallest step that passes, with the design value noted in a comment beside it. One value differs from the design: in the light theme the initials on a phone bar take 59% of the person's colour and not 68%, which reached only 3.8 to 1 on another person's tint. No component changes, because components use token names only.
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/`: the contrast of every listed token pair and of the title and time text on each of the six chip tints, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
+Checked by the tests in `web/src/`: the contrast of every listed token pair of the title and time text on each of the six chip tints, of the title and initials on the tints of the phone's bars, that the stylesheets hold no literal colour or size, that each interactive component sets the `--tap` target under the coarse-pointer rule, and the keyboard and screen-reader behaviour of each component under jsdom (a simulated browser).
 
 Unchecked: tap size measured on a real device, because jsdom does no layout. The responsive-layout change covers that. Unchecked: the dialog's focus behaviour in every real browser, because the tests run it under jsdom with stubbed methods. Assumed: no content security policy blocks the inline theme script, because the foundations change sets none.

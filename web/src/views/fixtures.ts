@@ -20,3 +20,9 @@ export function mockEvent(title: string, day: Date, h: number): CalendarEvent {
     updatedAt: "2030-01-01T00:00:00.000Z",
   };
 }
+
+/** A mock all-day event from one local day to the last, ending at 23:59 as the form stores it. */
+export function mockAllDay(title: string, firstDay: Date, lastDay: Date = firstDay): CalendarEvent {
+  const end = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate(), 23, 59);
+  return { ...mockEvent(title, firstDay, 0), end: end.toISOString(), allDay: true };
+}

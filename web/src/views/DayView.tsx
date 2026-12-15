@@ -1,5 +1,5 @@
 import { Button, EditorBadge } from "../components";
-import { formatDate, formatEventTime } from "../lib/calendarDates";
+import { formatDate, formatTimeText } from "../lib/calendarDates";
 import { peopleText } from "../lib/eventPeople";
 import { groupByDay, toDayKey } from "../lib/groupByDay";
 import { firstName } from "../lib/people";
@@ -30,13 +30,14 @@ export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors, 
         </div>
       ) : (
         <ul aria-label={`Events on ${label}`} className="day-view__events">
-          {dayEvents.map((event) => {
+          {dayEvents.map((item) => {
+            const { event } = item;
             const editor = lastEditors?.get(event.id);
             return (
               <li key={event.id} className="day-view__row">
-                <span className="day-view__time">{formatEventTime(event)}</span>
+                <span className="day-view__time">{formatTimeText(item)}</span>
                 <div className="day-view__chip">
-                  <EventButton event={event} place="day" onSelect={onSelectEvent} />
+                  <EventButton item={item} place="day" onSelect={onSelectEvent} />
                 </div>
                 <span className="day-view__who">{peopleText(event.people, names)}</span>
                 {editor && (

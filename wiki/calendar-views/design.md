@@ -18,13 +18,21 @@ The functions listEvents, createEvent, updateEvent and deleteEvent in `web/src/a
 
 ### Grouping by day
 
-`web/src/lib/groupByDay.ts` groups events by the local date of their start, and the three views all call it. A single function means a day boundary bug has one place to live, and local dates keep an event near midnight on the day the visitor expects. The tests cover events near midnight.
+`web/src/lib/groupByDay.ts` groups events by local date, and every view calls it. It returns for each day the items `{ event, day, days }`, ordered multi-day first, then all-day, then timed, each kind by start and then id. An all-day event covers its start day to its end day, and an end at local midnight belongs to the day before. A timed event covers its start day only, because its end is on the same day in the zone it was written in, and an older one that runs over days is not drawn across them. A single function means a day boundary bug has one place to live, and local dates keep an event near midnight on the day the visitor expects.
+
+The time written for an item comes from `web/src/lib/calendarDates.ts`. An end is written only when it is later than the start on the same local day, so a viewer in another zone never reads an end that belongs to the next day.
+
+### Rows for events over several days
+
+`web/src/lib/lanes.ts` is a pure module that gives each multi-day event one row, called a lane, for each Monday to Sunday week: the first lane free on the day it starts in that week. A day's list is returned in lane order, with a gap where another day of the week uses a lane, so an event stays on one line from day to day. A gap counts as one of a month cell's three rows but not as a hidden event. A lane per week, not per month, was chosen because each week is its own row of the grid.
+
+In the month the first chip of a run in each week is sized to the days it covers and lies over their chips, so the title has the whole run. The covered chips have no text and are not tab stops, but keep their name and open the same event. One element spanning grid columns was passed over because each day is a gridcell that holds its own list. The week repeats the title on each day, and because a title wraps there, a gap is an unseen copy of the chip in that lane, so the rows line up. A lane used twice in one week by events with titles of different heights can still be a line out.
 
 ### Who an event is for
 
 `web/src/lib/eventPeople.ts` turns a list of name ids into the colour class, the marks, the words and the full names, and counts how many dots fit a phone day. It is pure, so every rule is tested without a page, and the chip, the day view and the phone grid cannot disagree. The colour follows a name's place among all names in id order, disabled ones included, which is also how a badge gets its colour. The marks are told apart against every name, disabled ones included, so disabling a name does not change another person's mark.
 
-`web/src/views/EventButton.tsx` is the one place that knows which form of chip each view uses, and it gives the button its accessible name. It takes a `place` (month, week, day or list) instead of separate switches for time and stacking, so a view cannot pick a mix the design does not have.
+`web/src/views/EventButton.tsx` is the one place that knows which form of chip each view uses, and it gives the button its accessible name. It takes a day's item and a `place` (month, week, day or list) instead of separate switches for time and stacking, so a view cannot pick a mix the design does not have.
 
 The session is read once, so an event can name someone added since. `web/src/hooks/useUnknownNames.ts` asks for the session again once for each such id, over all the events the page has read. Asking once stops a loop when the answer still lacks the id.
 
@@ -56,7 +64,7 @@ While a range with nothing to show loads after the first success, the page lays 
 
 The form and the delete dialog map 409 to a stale message, 429 to a try-again message and anything else to a "Couldn't save" or "Couldn't delete" message, and they stay open on any failure. After a 409 the form reads the change log once to name who changed the event.
 
-The form asks only for a date and a time, so `web/src/editing/validateForm.ts` derives the end: one hour for a new event, the old length for an edit, and whole days for an all-day event. An end field was passed over because the design canvas has none. Keeping the input after a failure means a rate limit costs nothing but a second press.
+The form asks only for a date and a time, so `web/src/editing/validateForm.ts` derives the end: none for a new event, the old length for an edit that stays on one day, and the old number of days for an all-day event. Keeping the input after a failure means a rate limit costs nothing but a second press.
 
 ### Offline state
 

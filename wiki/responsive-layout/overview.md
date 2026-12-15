@@ -29,7 +29,7 @@ Every width shows the same events, because one page holds the same data and only
 | --- | --- | --- | --- |
 | View selector | Month and Week, under the header | Month, Week and Day, in the header | Month, Week and Day, in the header |
 | Month grid | hidden | shown | shown |
-| Day grid with dots and day list | shown | hidden | hidden |
+| Day grid with bars and dots, and day list | shown | hidden | hidden |
 | Tab bar | shown | hidden | hidden |
 | Recent changes panel | hidden (the Changes tab) | under the calendar | beside the calendar |
 | "This device" name | a strip under the header | in the header | in the header |
@@ -43,9 +43,9 @@ Assumed: this table matches the Who sees what board, which is not supplied. It m
 
 The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Under the header, a strip says "This device: alice" with the device's own name, and nothing there changes the name. The strip also has the "Dark" switch, and an admin's strip the Admin link.
 
-The Calendar tab starts with a Month or Week choice and a "Showing: <names>" button with the marks of the chosen people. The button opens a "Whose calendar" sheet, see [Show only some people](../calendar-views/overview.md#show-only-some-people). Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number and a dot for each event in the colour of who it is for. A dot is split between the colours of several people and drawn long for Everyone, and "+N" counts the events that have no room. Today's number is filled and the chosen day is outlined. A screen reader hears how many events a day has and who they are for. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
+The Calendar tab starts with a Month or Week choice and a "Showing: <names>" button with the marks of the chosen people. The button opens a "Whose calendar" sheet, see [Show only some people](../calendar-views/overview.md#show-only-some-people). Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number, and an event over several days is a bar across its days with the initials of who it is for, or the group icon, and its title. A week holds at most two bars over one day. Every other event, a third one over several days included, is a dot in the colour of who it is for. A dot is split between the colours of several people and drawn long for Everyone, and "+N" counts the events that have no room. Today's number is filled and the chosen day is outlined. A tap on a bar picks the day under it. A screen reader hears how many events a day has, who they are for, and the title and "day n of m" of each event over several days. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
 
-Tapping a day lists its events under the grid, in time order, under the date and the event count. Each shows its marks, its start time and the names, then the title. A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
+Tapping a day lists its events under the grid, under the date and the event count: events over several days first, then all-day events, then timed events by start time. Each shows its marks, its time and the names, then the title. The time reads like "10:00 to 11:00", or "All day, day 2 of 3". A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
 
 The Changes tab shows "Recent changes" as its title, the same strip with the "Dark" switch, and the change list.
 
@@ -67,7 +67,7 @@ Every calendar screen has a control for the dark theme: the moon icon in the hea
 
 ## On a tablet
 
-The "Showing" choice, the month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells pack the marks closer to fit. The day view still shows who last changed each event. A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
+The "Showing" choice, the month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells pack the marks closer to fit. The day view still shows who last changed each event, on the same row at 768 px. A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
 
 ## Empty, offline and clash states
 
@@ -94,6 +94,8 @@ Where the main pointer is a finger, buttons, tabs, days and form fields are at l
 Checked by the tests in `web/src/views/`, `web/src/components/`, `web/src/styles/`, `web/src/editing/` and `web/src/admin/`, which run under jsdom (a simulated browser) with a mocked screen width and server.
 
 Checked once by a script in Chrome at 390 and 320 px with touch emulation: the phone layout in the month, week, sheet, Changes and dark states, compared by eye with the design canvas at 390 px, with no sideways scroll and no button, link or field under 44 px on the month screen.
+
+Checked once in headless Chrome at 390 px, with the built stylesheet and mock data in the light theme: the phone month with its bars and dots. Unchecked: the bars in the dark theme and in the phone's week view in a real browser.
 
 Unchecked: the "Showing" choice, the "Showing" button and its sheet, and the "Dark" switch in the name strip in any real browser, also at 320 px. The Chrome check above was made before they were built.
 

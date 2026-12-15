@@ -1,4 +1,5 @@
 import type { CalendarEvent } from "@calendar/shared";
+import { addDays, daysBetween, startOfDay } from "./calendarDates";
 
 /** Local date as `YYYY-MM-DD`; the key of each group. */
 export function toDayKey(date: Date): string {
@@ -7,39 +8,53 @@ export function toDayKey(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function startOfNextDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+/** One event on one of the days it covers. */
+export interface DayItem {
+  event: CalendarEvent;
+  /** Which of the event's days this is, counted from 1. */
+  day: number;
+  /** How many days the event covers. */
+  days: number;
+}
+
+/** How many days the range reaches past its first one; an end at local midnight belongs to the day before. */
+export function daySpan(startIso: string, endIso: string): number {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  const isMidnightEnd = end > start && end.getHours() === 0 && end.getMinutes() === 0;
+  return Math.max(0, daysBetween(start, isMidnightEnd ? addDays(end, -1) : end));
+}
+
+/** An all-day event covers its start day to its end day; a timed event its start day only. */
+function daysCovered(event: CalendarEvent): number {
+  return event.allDay && event.end !== null ? daySpan(event.start, event.end) + 1 : 1;
+}
+
+/** Multi-day first, then all-day, then timed. */
+function rank(event: CalendarEvent, days: number): number {
+  if (days > 1) return 0;
+  return event.allDay ? 1 : 2;
 }
 
 /**
- * Local days an event touches. An event that ends exactly at local midnight does not
- * touch the day that starts there. No end, or an end before the start, counts as the start day.
+ * Groups events by local day. Each list has the multi-day events first, then the all-day ones,
+ * then the timed ones, each kind ordered by start time then id.
  */
-function dayKeysOf(event: CalendarEvent): string[] {
-  const start = new Date(event.start);
-  const end = event.end === null ? start : new Date(event.end);
-  const lastInstant = end > start ? new Date(end.getTime() - 1) : start;
-  const keys: string[] = [];
-  let day = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  while (day <= lastInstant) {
-    keys.push(toDayKey(day));
-    day = startOfNextDay(day);
-  }
-  return keys;
-}
-
-/**
- * Groups events by local day, each list ordered by start time then id.
- * An event spanning several days appears under each of them.
- */
-export function groupByDay(events: readonly CalendarEvent[]): Map<string, CalendarEvent[]> {
-  const groups = new Map<string, CalendarEvent[]>();
-  const ordered = [...events].sort(
-    (a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id - b.id,
-  );
-  for (const event of ordered) {
-    for (const key of dayKeysOf(event)) {
-      groups.set(key, [...(groups.get(key) ?? []), event]);
+export function groupByDay(events: readonly CalendarEvent[]): Map<string, DayItem[]> {
+  const ordered = events
+    .map((event) => ({ event, days: daysCovered(event) }))
+    .sort(
+      (a, b) =>
+        rank(a.event, a.days) - rank(b.event, b.days) ||
+        Date.parse(a.event.start) - Date.parse(b.event.start) ||
+        a.event.id - b.event.id,
+    );
+  const groups = new Map<string, DayItem[]>();
+  for (const { event, days } of ordered) {
+    const first = startOfDay(new Date(event.start));
+    for (let day = 1; day <= days; day += 1) {
+      const key = toDayKey(addDays(first, day - 1));
+      groups.set(key, [...(groups.get(key) ?? []), { event, day, days }]);
     }
   }
   return groups;

@@ -4,6 +4,7 @@ import { createEvent } from "../api/client";
 import { createMockServer } from "../api/mockServer";
 import { readComponentCss } from "../components/cssRules";
 import { CalendarApp } from "../editing/CalendarApp";
+import { readTokens } from "../styles/tokens-parse";
 import { setViewportWidth } from "../test/mockViewport";
 import { TestSession } from "../test/session";
 import { TEST_TIME_ZONE } from "../test/timeZone";
@@ -29,7 +30,7 @@ describe("tablet month cells", () => {
   test.each([1280, 768])("at %i px a month cell event shows its time, title and people, and no editor badge", async (width) => {
     setViewportWidth(width);
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
-    const event = await screen.findByRole("button", { name: "Standup, 09:00, Everyone" });
+    const event = await screen.findByRole("button", { name: "Standup, 09:00 to 10:00, Everyone" });
     expect(event).toHaveTextContent(/09:00.*Standup/);
     expect(within(event).getByRole("img", { name: "Everyone" })).toBeInTheDocument();
     // The change panel has loaded its badge, so the log that would feed a cell badge is in.
@@ -43,6 +44,17 @@ describe("tablet month cells", () => {
     const picker = screen.getByRole("group", { name: "Showing" });
     const heading = await screen.findByRole("heading", { level: 2, name: "Monday 4 March" });
     expect(picker.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test("at 768 px the day view's row has room for Last changed by", () => {
+    // jsdom has no layout, so the row's flex bases are added up from the tokens.
+    const tokens = readTokens().light;
+    const px = (name: string) => parseFloat(tokens[name]) * (tokens[name].endsWith("rem") ? 16 : 1);
+    const bases = ["--day-time-width", "--day-chip-basis", "--day-who-width", "--day-editor-basis"];
+    const row = bases.reduce((sum, name) => sum + px(name), 3 * px("--space-4"));
+    const pageGutter = 0.03 * 768; // the 3vw of --page-gutter-x
+    const dayBoxBorder = 2;
+    expect(row).toBeLessThanOrEqual(768 - 2 * pageGutter - 2 * px("--panel-pad") - dayBoxBorder);
   });
 
   test("the stylesheet packs the marks closer in the media block that ends at the tablet edge", () => {

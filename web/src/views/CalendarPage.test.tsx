@@ -355,13 +355,13 @@ describe("CalendarPage unknown people", () => {
         <CalendarPage initialDate={new Date(2030, 2, 4)} />
       </TestSession>,
     );
-    expect(await screen.findByRole("button", { name: "First, 09:00, Someone" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "First, 09:00 to 10:00, Someone" })).toBeInTheDocument();
     expect(refresh).toHaveBeenCalledTimes(1);
 
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByRole("grid", { name: "April 2030" });
     await userEvent.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByRole("button", { name: "Second, 09:00, alice, Someone" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Second, 09:00 to 10:00, alice, Someone" })).toBeInTheDocument();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 

@@ -6,6 +6,7 @@ The web app shows events in a month, a week and a day view, and lets every regis
 | --- | --- |
 | See a whole month | Choose Month in the view selector, see [The three views](#the-three-views) |
 | See one week or one day | Choose Week or Day, see [The three views](#the-three-views) |
+| Follow an event over several days | Look for its bar, or "day n of m", see [Events over several days](#events-over-several-days) |
 | Tell who an event is for | Look at its colour and marks, see [Who an event is for](#who-an-event-is-for) |
 | Say who an event is for | Use "Who is it for" in the form, see [Choose who it is for](#choose-who-it-is-for) |
 | See only some people's events | Use "Showing", see [Show only some people](#show-only-some-people) |
@@ -24,15 +25,23 @@ The header at the top holds the name The Calendar, the Previous and Next arrows,
 
 All three views show the same events for the period on screen, so a change made in one is visible in the others. A line above the view names the selected day and counts its events, such as "Saturday 12 December" and "2 events". Each event shows who it is for, see [Who an event is for](#who-an-event-is-for).
 
-Month shows a grid of days. A cell holds at most three events, and a "+N more" button opens the Day view for the rest. A timed event shows its marks and start time on a row above the title, and an all-day event is one line without a time. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
+Month shows a grid of days. A cell holds at most three rows of events, and a "+N more" button counts the events not shown and opens the Day view. A timed event shows its marks and start time on a row above the title, without its end, and an all-day event is one line without a time. Arrow keys move between days, Home and End jump to the start or end of the week row, and Enter selects the day. Selecting a day makes it the current date.
 
-Week shows one column per day with a date button that selects the day. Each event shows its marks and its start time, or "All day", above the title, and a long title wraps. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
+Week shows one column per day with a date button that selects the day. Each event shows its marks and its time above the title: the start, such as "10:00", the start and end, such as "10:00–11:00", "All day", or "Day 2 of 3". A long title wraps. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
 
-Day shows the events of one date as rows with the time, the event, who it is for in words and "Last changed by" with the editor's first name beside the editor's badge. Month and Week show no editor badge. A day with no events says "Nothing planned for this day." and offers Add event.
+Day shows the events of one date as rows with the time, such as "10:00 to 11:00", the event, who it is for in words and "Last changed by" with the editor's first name beside the editor's badge. Month and Week show no editor badge. A day with no events says "Nothing planned for this day." and offers Add event.
+
+In Week and Day, multi-day events come first, then all-day events, then timed events by start time. Month keeps that order, except that a multi-day event holds its row.
 
 The first time events load, the page shows "Loading events…" in place of the view. From then on the view stays on screen when you move to another period or view. Until the events arrive it shows no events and no count, and does not call the period empty. A thin bar along its top edge marks a load that takes more than a moment (about 300 ms), so a fast answer does not flash one. The bar takes no room, and it carries the text "Loading events…" for screen readers.
 
 A period you have already seen shows its events straight away, with no bar, while they are read again in the background. A change another person made appears when that read answers. After a save or delete the page forgets the periods it is not showing, so they load like new ones. When the server answers with an error the page shows an alert with the reason and a Retry button; events already on screen for that period stay.
+
+## Events over several days
+
+An all-day event with an end date shows on every day from its start to its end. It keeps one row across the days of a week, so a day can have an empty row where another day's event runs. In Month the days are joined into one bar with the title written once in each week, and pressing any part of the bar opens the event. Week joins the days too and repeats the title on each. The Day view, the phone's day list and a screen reader say which day it is, such as "All day, day 2 of 3".
+
+A timed event shows on its start day only. This includes an older one that ends on a later day, which shows its start time and no end.
 
 ## Who an event is for
 
@@ -40,7 +49,7 @@ An event is for Everyone or for some of the names an admin manages. Its chip is 
 
 The marks on the chip repeat this without colour. Everyone has a group icon, and other events have one circle per name, up to three, then "+N" for the rest. A circle holds the first letter of the name. When another name starts with the same letter it holds as many letters as it takes to tell them apart, so "Jane" and "John" show "Ja" and "Jo". Pointing at the marks shows the full names.
 
-Where there is room the names are written out: in the Day view's own column and in the phone's day list. They are first names, or full names where two people share a first name. A screen reader hears each event as its title, its start time or "All day", and the names. A name added while the page was open reads "Someone" until the page has asked for the names again, which it does by itself.
+Where there is room the names are written out: in the Day view's own column and in the phone's day list. They are first names, or full names where two people share a first name. A screen reader hears each event as its title, its time and the names. The time is "All day", the start, or the start and end as "10:00 to 11:00", with "day n of m" for an event over several days. A name added while the page was open reads "Someone" until the page has asked for the names again, which it does by itself.
 
 The event form sets who an event is for, see [Choose who it is for](#choose-who-it-is-for).
 
@@ -58,7 +67,7 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, at 12:00. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the change log tells. It has a Title, an "All day" switch, a Date, a Time and the "Who is it for" choice, in that order. Time is off while All day is on. There is no end field: a new timed event lasts one hour, and an edit keeps the event's length.
+An Add event button opens a form for the chosen day, at 12:00. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the change log tells. It has a Title, an "All day" switch, a Date, a Time and the "Who is it for" choice, in that order. Time is off while All day is on. There is no end field yet: a new event has no end, and an edit keeps the end the event already has.
 
 The form checks the input before it sends anything. It needs a title and a date, and says "Give the event a title." or "Pick a date."; typing clears the message. "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
 
@@ -86,4 +95,4 @@ Every change is saved under the name the device is registered to. The page sends
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).
+Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).

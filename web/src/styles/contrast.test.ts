@@ -84,6 +84,28 @@ const chipColours: Record<string, string> = {
 /** What a chip's tint lies over: a card or an outside-month cell. */
 const chipBases = ["--bg-surface", "--bg-main"];
 
+/**
+ * The colours a person's initial can have on a phone band. A band shared by several people is
+ * striped across, so an initial lies over every person's tint and not only its own.
+ */
+const bandPeople = ["p0", "p1", "p2", "p3", "p-many"];
+
+/** The opaque colour of `color-mix(in srgb, colour percent, base)`. */
+function mix(colour: string, percent: string, base: string): string {
+  const alpha = Math.round((parseFloat(percent) / 100) * 255).toString(16).padStart(2, "0");
+  return blend(`${colour}${alpha}`, base);
+}
+
+/** A band's tint over the surface, and the ink of an initial or the group icon in a colour. */
+function bandColours(theme: Theme) {
+  const token = (name: string) => resolve(tokens[theme], name);
+  const colour = (colourClass: string) => token(chipColours[colourClass]);
+  return {
+    tint: (colourClass: string) => mix(colour(colourClass), token("--band-mix"), token("--bg-surface")),
+    ink: (colourClass: string) => mix(colour(colourClass), token("--band-ink-mix"), token("--text-main")),
+  };
+}
+
 /** Large text and non-text parts (control borders, selected outlines) need 3:1. */
 const largePairs: Pair[] = [
   ["--input-border", "--bg-surface"],
@@ -159,6 +181,24 @@ describe("contrast", () => {
         }
       }
     }
+    for (const colourClass of Object.keys(chipColours)) {
+      test(`band title on the ${colourClass} tint >= 4.5:1 (${theme})`, () => {
+        const background = bandColours(theme).tint(colourClass);
+        expect(ratio(resolve(tokens[theme], "--text-main"), background)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+    for (const person of bandPeople) {
+      test(`band initial of ${person} on every person's tint >= 4.5:1 (${theme})`, () => {
+        const { tint, ink } = bandColours(theme);
+        for (const other of bandPeople) {
+          expect(ratio(ink(person), tint(other)), `over ${other}`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+    test(`band group icon on Everyone's tint >= 3:1 (${theme})`, () => {
+      const { tint, ink } = bandColours(theme);
+      expect(ratio(ink("p-all"), tint("p-all"))).toBeGreaterThanOrEqual(3);
+    });
     for (const pair of largePairs) {
       test(`large text and icons ${pair[0]} on ${pair[1]} >= 3:1 (${theme})`, () => check(theme, pair, 3));
     }

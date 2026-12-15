@@ -1,7 +1,7 @@
 import { eventInputSchema, isTimeZone, TITLE_MAX_LENGTH, type CalendarEvent } from "@calendar/shared";
 import type { EventFields } from "../api/client";
 import { addDays } from "../lib/calendarDates";
-import { toDayKey } from "../lib/groupByDay";
+import { daySpan, toDayKey } from "../lib/groupByDay";
 import { inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
 
 export interface FormValues {
@@ -23,27 +23,12 @@ export type FormErrors = Partial<Record<FormField, string>>;
 
 export type Validation = { ok: true; fields: EventFields } | { ok: false; errors: FormErrors };
 
-const DAY_MS = 24 * 3_600_000;
 /** Sent when the browser names no usable time zone. */
 const FALLBACK_TIME_ZONE = "UTC";
 
 const MISSING_TITLE = "Give the event a title.";
 const MISSING_DATE = "Pick a date.";
 const MISSING_TIME = "Pick a time.";
-
-/** Calendar days from one local day to another; counted in UTC so a clock change does not matter. */
-function daysBetween(from: Date, to: Date): number {
-  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  return Math.round((day(to) - day(from)) / DAY_MS);
-}
-
-/** How many days the event reaches past its first one; an end at midnight belongs to the day before. */
-function daySpan(originalStart: string, originalEnd: string): number {
-  const start = new Date(originalStart);
-  const end = new Date(originalEnd);
-  const isMidnightEnd = end > start && end.getHours() === 0 && end.getMinutes() === 0;
-  return Math.max(0, daysBetween(start, isMidnightEnd ? addDays(end, -1) : end));
-}
 
 /**
  * All day starts at 00:00 of the date and ends at 23:59 of the last day, keeping the number of days

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { TestSession } from "../test/session";
 import { DayView } from "./DayView";
-import { mockEvent } from "./fixtures";
+import { mockAllDay, mockEvent } from "./fixtures";
 
 const MARCH_4 = new Date(2030, 2, 4);
 
@@ -42,9 +42,18 @@ describe("DayView", () => {
     const [market, pottery] = screen.getAllByRole("listitem");
     expect(market.querySelector(".day-view__who")).toHaveTextContent("Everyone");
     expect(pottery.querySelector(".day-view__who")).toHaveTextContent("alice, bob");
-    const button = within(pottery).getByRole("button", { name: "Pottery, 15:00, alice, bob" });
+    const button = within(pottery).getByRole("button", { name: "Pottery, 15:00 to 16:00, alice, bob" });
     expect(button.querySelector(".event-chip--stacked")).toBeNull();
     expect(button.querySelector(".event-chip__time")).toBeNull();
+  });
+
+  test("says day n of m for a multi-day event and lists it first", () => {
+    const trip = mockAllDay("Lisbon trip", new Date(2030, 2, 3), new Date(2030, 2, 5));
+    render(<DayView events={[mockEvent("Market day", MARCH_4, 10), trip]} date={MARCH_4} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />);
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(first.querySelector(".day-view__time")).toHaveTextContent("All day, day 2 of 3");
+    expect(within(first).getByRole("button")).toHaveAccessibleName("Lisbon trip, All day, day 2 of 3, Everyone");
+    expect(second.querySelector(".day-view__time")).toHaveTextContent("10:00 to 11:00");
   });
 
   test("selects an event", async () => {

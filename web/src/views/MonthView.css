@@ -89,12 +89,36 @@
 }
 
 /* The title gives way with an ellipsis; a narrow cell never grows or wraps for it. */
-.month-view__event .event-button {
-  flex: 1;
-}
-
 .month-view__event .event-chip {
   overflow: hidden;
+}
+
+/*
+ * The first chip of a run is as wide as the days it covers: that many cell contents (100%), the
+ * padding of two cells and the line between them for each day more, and the padding it reaches
+ * over at a week's edge. It lies over the chips of those days, so its tint is opaque.
+ */
+.month-view__event .event-button.event-button--run {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  --run-bleed: 0%;
+  width: calc(
+    var(--run-days) * 100% + (var(--run-days) - 1) * (var(--gap-tight) * 2 + var(--hairline)) + var(--run-bleed)
+  );
+}
+
+.month-view__event .event-button--run.event-button--from-previous,
+.month-view__event .event-button--run.event-button--to-next {
+  --run-bleed: var(--gap-tight);
+}
+
+.month-view__event .event-button--run.event-button--from-previous.event-button--to-next {
+  --run-bleed: calc(var(--gap-tight) * 2);
+}
+
+.month-view__event .event-button--run .event-chip {
+  background: color-mix(in srgb, var(--pc) 18%, var(--bg-surface));
 }
 
 .month-view__more {

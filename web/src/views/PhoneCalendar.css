@@ -16,10 +16,24 @@
   border-bottom: thin solid var(--border-subtle);
 }
 
+/* No line between columns, so a band runs unbroken from day to day. */
 .phone-calendar__row {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--hairline);
+}
+
+/* The day cells and the bands share one grid row. */
+.phone-calendar__week > * {
+  grid-row: 1;
+}
+
+/* The dots move down past the bands that cross their day. */
+.phone-calendar__cell--under-1 .phone-calendar__dots {
+  margin-top: var(--dots-under-1);
+}
+
+.phone-calendar__cell--under-2 .phone-calendar__dots {
+  margin-top: var(--dots-under-2);
 }
 
 .phone-calendar__weekday {
@@ -57,11 +71,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--switch-track-pad);
+  gap: var(--day-gap);
   width: 100%;
   min-width: 0;
   height: var(--day-row-h);
-  padding: var(--space-1) 0;
+  padding: var(--switch-track-pad) 0;
   font-family: var(--font-family-body);
   color: var(--text-main);
   background: transparent;

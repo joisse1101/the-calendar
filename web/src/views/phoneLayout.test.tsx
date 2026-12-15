@@ -169,20 +169,88 @@ describe("phone people", () => {
     expect(monday).toHaveAccessibleName("Monday, March 4, 2030, 5 events, for alice");
   });
 
-  test("a timed event that spans days keeps a dot on each of them", async () => {
+  test("a timed event that ends on a later day has a dot on its start day only", async () => {
     renderEvents([{ title: "Night shift", start: at(4, 22), end: at(5, 6), people: [2] }]);
-    for (const day of ["Monday, March 4, 2030", "Tuesday, March 5, 2030"]) {
-      const button = await screen.findByRole("button", { name: `${day}, 1 event, for bob` });
-      expect(button.querySelectorAll(".phone-calendar__dot")).toHaveLength(1);
-    }
+    const button = await screen.findByRole("button", { name: "Monday, March 4, 2030, 1 event, for bob" });
+    expect(button.querySelectorAll(".phone-calendar__dot")).toHaveLength(1);
+    expect(dayButton("Tuesday, March 5, 2030")).toHaveAccessibleName("Tuesday, March 5, 2030");
   });
 
   test("the day list stacks each chip with the time and names, and shows no editor badge", async () => {
     renderEvents([{ title: "Lunch", start: at(4, 12), end: at(4, 13), people: [1, 2] }]);
     const list = await screen.findByRole("list", { name: "Events on Monday, March 4, 2030" });
-    const button = within(list).getByRole("button", { name: "Lunch, 12:00, alice, bob" });
-    expect(button.querySelector(".event-chip--stacked .event-chip__time")).toHaveTextContent("12:00 · alice, bob");
+    const button = within(list).getByRole("button", { name: "Lunch, 12:00 to 13:00, alice, bob" });
+    expect(button.querySelector(".event-chip--stacked .event-chip__time")).toHaveTextContent("12:00 to 13:00 · alice, bob");
     expect(list.querySelector(".editor-badge")).toBeNull();
+  });
+});
+
+describe("phone multi-day bands", () => {
+  /** An all-day event over March days, as the form stores it. */
+  function allDay(title: string, firstDay: number, lastDay: number, people: number[] = []) {
+    const end = new Date(2030, 2, lastDay, 23, 59).toISOString();
+    return { title, start: at(firstDay, 0), end, allDay: true, people };
+  }
+
+  async function renderGrid(events: Parameters<typeof createMockServer>[0]) {
+    vi.stubGlobal("fetch", createMockServer(events).fetch);
+    renderPhone();
+    await screen.findByRole("button", { name: /^Monday, March 4, 2030, / });
+    return [...screen.getByRole("grid").querySelectorAll<HTMLElement>(".phone-band")];
+  }
+
+  test("draws one band over the days, hidden from screen readers, and names it on each day", async () => {
+    const [band, ...others] = await renderGrid([allDay("Lisbon trip", 4, 5, [2])]);
+
+    expect(others).toHaveLength(0);
+    expect(band.style.gridColumn).toBe("1 / span 2");
+    expect(band).toHaveAttribute("aria-hidden", "true");
+    expect(band.querySelector(".phone-band__title")).toHaveTextContent("Lisbon trip");
+    expect(band.querySelector(".phone-band__person.p1")).toHaveTextContent("b");
+    for (const [day, place] of [["Monday, March 4, 2030", "day 1 of 2"], ["Tuesday, March 5, 2030", "day 2 of 2"]]) {
+      const button = dayButton(day);
+      expect(button).toHaveAccessibleName(`${day}, 1 event, for bob, Lisbon trip, ${place}`);
+      expect(button.querySelectorAll(".phone-calendar__dot")).toHaveLength(0);
+    }
+    const listed = screen.getByRole("button", { name: "Lisbon trip, All day, day 1 of 2, bob" });
+    expect(listed.querySelector(".event-chip__time")).toHaveTextContent("All day, day 1 of 2 · bob");
+  });
+
+  test("starts a band again in the next week, square where it carries on", async () => {
+    const bands = await renderGrid([allDay("Visit", 4, 4), allDay("Trip", 10, 11)]);
+
+    expect(bands.map((band) => [band.style.gridColumn, band.className])).toEqual([
+      ["7 / span 1", "phone-band phone-band--to-next phone-band--single"],
+      ["1 / span 1", "phone-band phone-band--from-previous phone-band--single"],
+    ]);
+  });
+
+  test("holds two bands over a day and shows a third multi-day event as a dot", async () => {
+    const bands = await renderGrid([allDay("First", 4, 5), allDay("Second", 4, 6), allDay("Third", 4, 5, [1])]);
+
+    expect(bands.map((band) => band.classList.contains("phone-band--second"))).toEqual([false, true]);
+    expect(bands.map((band) => band.textContent)).toEqual(["First", "Second"]);
+    const monday = dayButton("Monday, March 4, 2030");
+    expect(monday.querySelectorAll(".phone-calendar__dot")).toHaveLength(1);
+    expect(cellOf(monday)).toHaveClass("phone-calendar__cell--under-2");
+    expect(monday).toHaveAccessibleName(
+      "Monday, March 4, 2030, 3 events, for Everyone, alice, First, day 1 of 2, Second, day 1 of 3, Third, day 1 of 2",
+    );
+  });
+
+  test("stripes a shared band's tint between its people", async () => {
+    const [band] = await renderGrid([allDay("Trip", 4, 5, [1, 2])]);
+
+    expect(band.querySelector<HTMLElement>(".phone-band__fill")?.style.background).toContain("linear-gradient(180deg");
+    expect([...band.querySelectorAll(".phone-band__person")].map((person) => person.textContent)).toEqual(["a", "b"]);
+  });
+
+  test("draws the bands in the week view too", async () => {
+    await renderGrid([allDay("Trip", 4, 6)]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Week" }));
+
+    expect(screen.getByRole("grid").querySelector<HTMLElement>(".phone-band")?.style.gridColumn).toBe("1 / span 3");
   });
 });
 

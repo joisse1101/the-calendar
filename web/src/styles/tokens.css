@@ -170,17 +170,32 @@
   --form-title-size: 1.40625rem;
   /* Phone day grid and the footer above the tab bar */
   --day-row-h: 4.75rem;
-  --day-circle: 1.75rem;
+  --day-circle: 1.5rem;
+  --day-gap: 3px;
   --footer-h: 4.25rem;
+  /* The phone grid's bands: up to two under the day numbers, with the dots moved below them */
+  --band-top: 1.75rem;
+  --band-step: 1.1875rem;
+  --band-height: 1.125rem;
+  --band-inset: 3px;
+  --band-pad-x: 0.3125rem;
+  --band-radius: 0.5625rem;
+  --dots-under-1: 1.125rem;
+  --dots-under-2: 2.3125rem;
+  /* How much of a person's colour a band's tint and its initials take; the design's 68% for the
+     initials failed 4.5:1 over another person's tint, so it is 59% */
+  --band-mix: 26%;
+  --band-ink-mix: 59%;
   /* The Month or Week choice beside the filter button */
   --view-choice-w: 10.5rem;
   --caps-tracking: 0.04em;
   --week-column-min-h: 26rem;
   --day-box-min-h: 24rem;
-  --day-time-width: 5rem;
+  --day-time-width: 10.5rem; /* "All day, day 10 of 14" on one line */
   /* The day view's column that names who an event is for */
   --day-who-width: 8rem;
-  --day-chip-basis: 14rem;
+  /* The chip grows from here; the design's 14rem would push the last editor off the row at 768 px */
+  --day-chip-basis: 7rem;
   --day-editor-basis: 12rem;
   /* Width of the event dialog, so it does not resize as messages come and go */
   --form-width: 30rem;
@@ -285,4 +300,7 @@
   --shadow-hover-glow: 0 0 8px #ffffff26;
   --shadow-text-sm: 0 1px 2px #00000066;
   --shadow-text: 0 2px 3px #00000080;
+
+  --band-mix: 42%;
+  --band-ink-mix: 35%;
 }

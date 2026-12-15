@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { TestSession } from "../test/session";
-import { mockEvent } from "./fixtures";
+import { mockAllDay, mockEvent } from "./fixtures";
 import { WeekView } from "./WeekView";
 
 const MARCH_4 = new Date(2030, 2, 4);
@@ -29,6 +29,31 @@ describe("WeekView", () => {
     expect(within(tuesday).getAllByRole("listitem")).toHaveLength(1);
     expect(within(screen.getByRole("list", { name: "Events on Sunday, March 10, 2030" })).queryByRole("listitem")).toBeNull();
     expect(screen.queryByText("Nothing planned this week.")).toBeNull();
+  });
+
+  test("shows the start and end of a timed event, and the start only when it has no end", () => {
+    const events = [mockEvent("Class", MARCH_4, 15), { ...mockEvent("Market", MARCH_4, 10), end: null }];
+    render(<WeekView events={events} date={MARCH_4} onSelectDate={vi.fn()} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />);
+    const times = [...document.querySelectorAll(".event-chip__time")].map((time) => time.textContent);
+    expect(times).toEqual(["10:00", "15:00–16:00"]);
+  });
+
+  test("repeats a multi-day title on each day in one row, joined, with the day of the run", () => {
+    const events = [
+      mockAllDay("Visit", MARCH_4, new Date(2030, 2, 5)),
+      mockAllDay("Trip", new Date(2030, 2, 5), new Date(2030, 2, 6)),
+    ];
+    render(<WeekView events={events} date={MARCH_4} onSelectDate={vi.fn()} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />);
+
+    const first = screen.getByRole("button", { name: "Visit, All day, day 1 of 2, Everyone" });
+    expect(first).toHaveClass("event-button--to-next");
+    expect(first).not.toHaveClass("event-button--from-previous");
+    expect(first.querySelector(".event-chip__time")).toHaveTextContent("Day 1 of 2");
+    expect(screen.getByRole("button", { name: "Visit, All day, day 2 of 2, Everyone" })).toHaveClass("event-button--from-previous");
+
+    const wednesday = screen.getByRole("list", { name: "Events on Wednesday, March 6, 2030" });
+    expect(wednesday.firstElementChild?.querySelector(".event-button--gap")).toHaveTextContent("Visit");
+    expect(within(wednesday).getAllByRole("listitem")).toHaveLength(1);
   });
 
   test("selects a date and an event", async () => {

@@ -18,7 +18,7 @@ Headings use Newsreader and body text uses Inter, set once on the page in `web/s
 
 ### Contrast rule
 
-A test holds a list of text and background pairs, reads the real values from the token file for each theme, computes the WCAG contrast ratio and fails below 4.5:1. The tint of an event chip is mostly transparent, so the test first mixes each of its six colours over the card and page backgrounds and then checks the title and time text on the result. Control borders, accent outlines and the focus colour are checked at 3:1 on the card and page backgrounds. Reading the real file means a changed value is checked with no extra work, which is also why colours are written as hex. A browser-based contrast tool was passed over because it is slower and cannot run in the unit tests.
+A test holds a list of text and background pairs, reads the real values from the token file for each theme, computes the WCAG contrast ratio and fails below 4.5:1. The tint of an event chip is mostly transparent, so the test first mixes each of its six colours over the card and page backgrounds and then checks the title and time text on the result. A bar on the phone's day grid is mixed the same way, with the `--band-mix` share of a colour over the card background. A bar shared by several people is striped across, so each person's initials are checked over every person's tint and not only their own. The group icon is checked at 3:1 on Everyone's tint. Control borders, accent outlines and the focus colour are checked at 3:1 on the card and page backgrounds. Reading the real file means a changed value is checked with no extra work, which is also why colours are written as hex. A browser-based contrast tool was passed over because it is slower and cannot run in the unit tests.
 
 ### Semantic elements
 
@@ -34,7 +34,7 @@ The `--tap` token sets the minimum target to 2.75rem, which is 44 px, and each i
 
 ### Chip text
 
-EventChip shows the marks, an optional time and the title on a tint. The tint is the colour of who the event is for at 18%, mixed in the chip's stylesheet with `color-mix`. The colour comes from a class (`p0` to `p3`, `p-all` or `p-many`) that sets `--pc`, defined once in `web/src/components/PeopleMarks.css`, so marks, chips and phone dots cannot drift apart. The time is muted, except on Everyone's tint, where muted text falls below 4.5:1 over a month cell outside the month and the time uses the main text colour.
+EventChip shows the marks, an optional time and the title on a tint. The tint is the colour of who the event is for at 18%, mixed in the chip's stylesheet with `color-mix`. The colour comes from a class (`p0` to `p3`, `p-all` or `p-many`) that sets `--pc`, defined once in `web/src/components/PeopleMarks.css`, so marks, chips and phone dots cannot drift apart. A blank chip has the tint and no marks or text, for a day covered by a month bar and for an empty row. The time is muted, except on Everyone's tint, where muted text falls below 4.5:1 over a month cell outside the month and the time uses the main text colour.
 
 ## Checked and unchecked
 

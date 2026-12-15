@@ -2,13 +2,13 @@ import type { CalendarEvent } from "@calendar/shared";
 import { describe, expect, it } from "vitest";
 import { groupByDay } from "./groupByDay";
 
-/** Builds an event from local date-times so the tests hold in any time zone. */
-function makeEvent(id: number, start: Date, end: Date, title = `Event ${id}`): CalendarEvent {
+/** Builds a timed event from local date-times so the tests hold in any time zone. */
+function makeEvent(id: number, start: Date, end: Date | null, title = `Event ${id}`): CalendarEvent {
   return {
     id,
     title,
     start: start.toISOString(),
-    end: end.toISOString(),
+    end: end?.toISOString() ?? null,
     allDay: false,
     timeZone: null,
     people: [],
@@ -18,46 +18,75 @@ function makeEvent(id: number, start: Date, end: Date, title = `Event ${id}`): C
   };
 }
 
+/** An all-day event over March days, ending at 23:59 of the last one as the form stores it. */
+function makeAllDay(id: number, firstDay: number, lastDay: number): CalendarEvent {
+  return { ...makeEvent(id, new Date(2030, 2, firstDay), new Date(2030, 2, lastDay, 23, 59)), allDay: true };
+}
+
+function daysOf(event: CalendarEvent): [string, number, number][] {
+  return [...groupByDay([event])].map(([key, [item]]) => [key, item.day, item.days]);
+}
+
 describe("groupByDay", () => {
   it("returns no groups for an empty list", () => {
     expect(groupByDay([]).size).toBe(0);
   });
 
-  it("puts several events of one day in one group ordered by start", () => {
-    const late = makeEvent(1, new Date(2030, 2, 4, 15, 0), new Date(2030, 2, 4, 16, 0));
-    const early = makeEvent(2, new Date(2030, 2, 4, 9, 0), new Date(2030, 2, 4, 10, 0));
+  it("lists an all-day event on every day it covers, counted from 1", () => {
+    expect(daysOf(makeAllDay(1, 21, 23))).toEqual([
+      ["2030-03-21", 1, 3],
+      ["2030-03-22", 2, 3],
+      ["2030-03-23", 3, 3],
+    ]);
+  });
 
-    const groups = groupByDay([late, early]);
+  it("runs on into the next month", () => {
+    expect(daysOf(makeAllDay(1, 31, 32)).map(([key]) => key)).toEqual(["2030-03-31", "2030-04-01"]);
+  });
 
-    expect([...groups.keys()]).toEqual(["2030-03-04"]);
-    expect(groups.get("2030-03-04")?.map((e) => e.id)).toEqual([2, 1]);
+  it("counts an all-day end at local midnight to the day before", () => {
+    const event = { ...makeAllDay(1, 4, 4), end: new Date(2030, 2, 6).toISOString() };
+
+    expect(daysOf(event)).toEqual([
+      ["2030-03-04", 1, 2],
+      ["2030-03-05", 2, 2],
+    ]);
+  });
+
+  it("lists an all-day event without an end on its start day", () => {
+    const event = { ...makeAllDay(1, 4, 4), end: null };
+
+    expect(daysOf(event)).toEqual([["2030-03-04", 1, 1]]);
+  });
+
+  it("lists a timed event that ends on a later day on its start day only", () => {
+    const event = makeEvent(1, new Date(2030, 2, 4, 22, 0), new Date(2030, 2, 6, 2, 0));
+
+    expect(daysOf(event)).toEqual([["2030-03-04", 1, 1]]);
   });
 
   it("keeps an event at 23:30 on its own local day", () => {
-    const night = makeEvent(1, new Date(2030, 2, 4, 23, 30), new Date(2030, 2, 4, 23, 59));
-    const morning = makeEvent(2, new Date(2030, 2, 5, 0, 15), new Date(2030, 2, 5, 1, 0));
+    const night = makeEvent(1, new Date(2030, 2, 4, 23, 30), null);
+    const morning = makeEvent(2, new Date(2030, 2, 5, 0, 15), null);
 
     const groups = groupByDay([night, morning]);
 
-    expect(groups.get("2030-03-04")?.map((e) => e.id)).toEqual([1]);
-    expect(groups.get("2030-03-05")?.map((e) => e.id)).toEqual([2]);
+    expect(groups.get("2030-03-04")?.map((item) => item.event.id)).toEqual([1]);
+    expect(groups.get("2030-03-05")?.map((item) => item.event.id)).toEqual([2]);
   });
 
-  it("does not add the next day when an event ends exactly at midnight", () => {
-    const event = makeEvent(1, new Date(2030, 2, 4, 22, 0), new Date(2030, 2, 5, 0, 0));
+  it("orders multi-day events first, then all-day, then timed by start, with ties by id", () => {
+    const events = [
+      makeEvent(1, new Date(2030, 2, 5, 15, 0), null),
+      makeEvent(6, new Date(2030, 2, 5, 9, 0), null),
+      makeEvent(2, new Date(2030, 2, 5, 9, 0), null),
+      makeAllDay(3, 5, 5),
+      makeAllDay(4, 5, 6),
+      makeAllDay(5, 4, 5),
+    ];
 
-    expect([...groupByDay([event]).keys()]).toEqual(["2030-03-04"]);
-  });
+    const day = groupByDay(events).get("2030-03-05");
 
-  it("lists an event without an end under its start day only", () => {
-    const event = { ...makeEvent(1, new Date(2030, 2, 4, 22, 0), new Date(2030, 2, 4, 23, 0)), end: null };
-
-    expect([...groupByDay([event]).keys()]).toEqual(["2030-03-04"]);
-  });
-
-  it("lists an event that crosses midnight under both days", () => {
-    const event = makeEvent(1, new Date(2030, 2, 4, 22, 0), new Date(2030, 2, 5, 2, 0));
-
-    expect([...groupByDay([event]).keys()]).toEqual(["2030-03-04", "2030-03-05"]);
+    expect(day?.map((item) => item.event.id)).toEqual([5, 4, 3, 2, 6, 1]);
   });
 });

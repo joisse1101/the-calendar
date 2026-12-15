@@ -11,10 +11,10 @@
 
 ## 2. Multi-day events and end times in the views
 
-- [ ] 2.1 Make `groupByDay` return items with `day` and `days` in the order of design.md "Days, order and lanes", add the lane module in `web/src/lib/`, and the time text of "Words and chips". Verify with unit tests: all-day spans, timed events on the start day only, ordering, lane reuse, gaps, an all-day end at local midnight, a run across a week boundary and a month boundary, and each time text.
-- [ ] 2.2 Month, week, day view and phone list: chips and accessible names as design.md "Words and chips", bars with lanes and gaps as the design files draw them, "+N more" counting events only. In the day view keep "Last changed by" on the row at 768 px as `Tablet.dc.html` does. Verify with the view tests, `tabletLayout.test.tsx` and `visibility.test.tsx`.
-- [ ] 2.3 Phone grid bands as design.md "Phone grid", with band tint and initial colours added to `contrast.test.ts`. Verify with tests in `phoneLayout.test.tsx` (band spans, two lanes, third event as a dot, day names).
-- [ ] 2.4 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/ui-design/overview.md` modified, `wiki/ui-design/design.md` modified, `wiki/responsive-layout/overview.md` modified and `wiki/responsive-layout/design.md` modified. Verify: `python scripts/check_docs.py`.
+- [x] 2.1 Make `groupByDay` return items with `day` and `days` in the order of design.md "Days, order and lanes", add the lane module in `web/src/lib/`, and the time text of "Words and chips". Verify with unit tests: all-day spans, timed events on the start day only, ordering, lane reuse, gaps, an all-day end at local midnight, a run across a week boundary and a month boundary, and each time text.
+- [x] 2.2 Month, week, day view and phone list: chips and accessible names as design.md "Words and chips", bars with lanes and gaps as the design files draw them, "+N more" counting events only. In the day view keep "Last changed by" on the row at 768 px as `Tablet.dc.html` does. Verify with the view tests, `tabletLayout.test.tsx` and `visibility.test.tsx`.
+- [x] 2.3 Phone grid bands as design.md "Phone grid", with band tint and initial colours added to `contrast.test.ts`. Verify with tests in `phoneLayout.test.tsx` (band spans, two lanes, third event as a dot, day names).
+- [x] 2.4 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/ui-design/overview.md` modified, `wiki/ui-design/design.md` modified, `wiki/responsive-layout/overview.md` modified and `wiki/responsive-layout/design.md` modified. Verify: `python scripts/check_docs.py`.
 
 ## 3. End date and end time in the form
 

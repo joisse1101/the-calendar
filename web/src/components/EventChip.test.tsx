@@ -38,6 +38,14 @@ describe("EventChip", () => {
     expect(chip.textContent).toBe("Planning");
   });
 
+  test("writes nothing on a blank chip and keeps the colour", () => {
+    const chip = renderChip(<EventChip title="Planning" time="09:00" people={[1]} stacked isBlank />);
+    expect(classesOf(chip.children)).toEqual(["event-chip__title"]);
+    expect(chip.textContent).toBe(" ");
+    expect(chip).toHaveClass("p0");
+    expect(chip).not.toHaveClass("event-chip--stacked");
+  });
+
   test("names the person in its accessible text beside the title", () => {
     const chip = renderChip(<EventChip title="Planning" people={[1]} />);
     expect(chip).toHaveTextContent("Planning");

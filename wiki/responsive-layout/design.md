@@ -26,7 +26,7 @@ The routes are `/`, `/changes` and `/admin`, and an unknown path falls back to `
 | --- | --- | --- | --- | --- |
 | View selector | shown | shown | shown | not hidden |
 | Month grid | hidden | shown | shown | script |
-| Day grid with dots and day list | shown | hidden | hidden | script |
+| Day grid with bars and dots, and day list | shown | hidden | hidden | script |
 | Tab bar | shown | hidden | hidden | script |
 | People filter bar | hidden | shown | shown | script |
 | People filter button | shown | hidden | hidden | script |
@@ -41,7 +41,9 @@ Visitors at the same width see the same parts, except that only admins see the A
 
 `web/src/views/PhoneCalendar.tsx` draws the day grid, the day list and the footer button. The view a phone shows is the chosen view, except that the day view shows as the month, so widening the screen brings the day view back. A phone therefore reads the same range a desktop reads in month and week view, and width changes no data. A week strip that always read one week was replaced for this reason.
 
-A day's dots are counted in script, not clipped by CSS, so that "+N" can say how many are left out. The counting uses the design's fixed row width, and a timed event that spans days has a dot on each.
+A day's dots are counted in script, not clipped by CSS, so that "+N" can say how many are left out. The counting uses the design's fixed row width.
+
+An event over several days is a band, drawn by `web/src/views/PhoneBand.tsx` from the lanes of `web/src/lib/lanes.ts`, and the first two lanes of a week are banded. The bands share the week's grid row with the day cells, so each cell and band names its column. A band is hidden from screen readers and lets taps through, so the day's button stays the only control and its name carries the event. A day under one or two bands moves its dots below them.
 
 The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: one day is reachable by Tab, and the arrow, Home and End keys move from it. On a phone the focused element is the day's button inside its `gridcell`, which carries `aria-selected`.
 
@@ -53,7 +55,7 @@ The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: o
 
 ### Month cells
 
-A month cell is about 75 px wide on a tablet, so a chip's title is cut short with "..." instead of wrapping, and at tablet width the marks overlap further to keep the marks and time on one row. The grid columns are `minmax(0, 1fr)`, which stops a long title from widening its column.
+The bar of an event over several days is the first chip of its run, sized in `web/src/views/MonthView.css` from the cell's content width, its padding and the line between cells. A month cell is about 75 px wide on a tablet, so a chip's title is cut short with "..." instead of wrapping, and at tablet width the marks overlap further to keep the marks and time on one row. The grid columns are `minmax(0, 1fr)`, which stops a long title from widening its column.
 
 ### Theme and native controls
 

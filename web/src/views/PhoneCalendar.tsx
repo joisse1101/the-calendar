@@ -2,31 +2,31 @@ import type { CalendarEvent, SessionName } from "@calendar/shared";
 import { Button } from "../components";
 import { formatDate, formatMonth, formatShortDay, formatWeekTitle, isSameDay, monthGridDays, weekDays } from "../lib/calendarDates";
 import { countFittingDots, dotColourClasses, peopleWords, type ColourClass } from "../lib/eventPeople";
-import { groupByDay, toDayKey } from "../lib/groupByDay";
+import { groupByDay, toDayKey, type DayItem } from "../lib/groupByDay";
+import { weekLanes, type LaneSegment } from "../lib/lanes";
 import { useSessionNames } from "../session/SessionContext";
 import { EventButton } from "./EventButton";
+import { PhoneBand } from "./PhoneBand";
+import { hardStops, PEOPLE_COLOURS } from "./phoneColours";
 import { SelectedDay } from "./SelectedDay";
 import type { ViewProps } from "./types";
 import { useGridFocus } from "./useGridFocus";
 import "./PhoneCalendar.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-/** The colour token behind each colour class, for a dot split between people. */
-const DOT_COLOURS: Record<ColourClass, string> = {
-  p0: "var(--editor-0)",
-  p1: "var(--editor-1)",
-  p2: "var(--editor-2)",
-  p3: "var(--editor-3)",
-  "p-all": "var(--brand-accent)",
-  "p-many": "var(--muted-ink)",
-};
+/** A week holds this many bands over one day; a further multi-day event is a dot. */
+const BAND_LANES = 2;
 
 /** Equal slices of a circle, one colour each, with hard edges. */
 function splitFill(classes: readonly ColourClass[]): string {
-  const slice = 360 / classes.length;
-  const stops = classes.map((colourClass, index) => `${DOT_COLOURS[colourClass]} ${index * slice}deg ${(index + 1) * slice}deg`);
-  return `conic-gradient(${stops.join(", ")})`;
+  const colours = classes.map((colourClass) => PEOPLE_COLOURS[colourClass]);
+  return `conic-gradient(${hardStops(colours, 360, "deg")})`;
+}
+
+/** How many band rows cross a day; its dots move down past them. */
+function bandRowsUnder(bands: readonly LaneSegment[], column: number): number {
+  const crossing = bands.filter((band) => band.column <= column && column < band.column + band.span);
+  return Math.max(0, ...crossing.map((band) => band.lane + 1));
 }
 
 /** One event: a dot in its person's colour, split when shared and drawn long for Everyone. */
@@ -59,11 +59,13 @@ export interface PhoneCalendarProps extends ViewProps {
   isUnread?: boolean;
 }
 
-function dayLabel(day: Date, events: readonly CalendarEvent[], names: readonly SessionName[]): string {
-  if (events.length === 0) return formatDate(day);
-  const count = `${events.length} ${events.length === 1 ? "event" : "events"}`;
-  const who = new Set(events.flatMap((event) => peopleWords(event.people, names)));
-  return `${formatDate(day)}, ${count}, for ${[...who].join(", ")}`;
+/** The date, the number of events, who they are for and, for each multi-day one, its day. */
+function dayLabel(day: Date, items: readonly DayItem[], names: readonly SessionName[]): string {
+  if (items.length === 0) return formatDate(day);
+  const count = `${items.length} ${items.length === 1 ? "event" : "events"}`;
+  const who = new Set(items.flatMap(({ event }) => peopleWords(event.people, names)));
+  const runs = items.filter((item) => item.days > 1).map((item) => `, ${item.event.title}, day ${item.day} of ${item.days}`);
+  return `${formatDate(day)}, ${count}, for ${[...who].join(", ")}${runs.join("")}`;
 }
 
 /** The phone Calendar tab: a grid of the month or week, the chosen day's events and the add button. */
@@ -87,39 +89,56 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
             </div>
           ))}
         </div>
-        {rows.map((row) => (
-          <div role="row" key={toDayKey(row[0])} className="phone-calendar__row">
-            {row.map((day) => {
-              const key = toDayKey(day);
-              const eventsOfDay = byDay.get(key) ?? [];
-              const isOutside = view === "month" && day.getMonth() !== date.getMonth();
-              const classes = ["phone-calendar__cell"];
-              if (isOutside) classes.push("phone-calendar__cell--outside");
-              return (
-                <div key={key} role="gridcell" aria-selected={isSameDay(day, date)} className={classes.join(" ")}>
-                  <button
-                    type="button"
-                    className="phone-calendar__day"
-                    aria-label={dayLabel(day, eventsOfDay, names)}
-                    aria-current={isSameDay(day, today) ? "date" : undefined}
-                    tabIndex={key === activeKey ? 0 : -1}
-                    ref={registerDay(key)}
-                    onClick={() => {
-                      setFocusKey(key);
-                      onSelectDate(day);
-                    }}
-                    onKeyDown={(event) => moveByKey(event, keys.indexOf(key))}
+        {rows.map((row) => {
+          const bands = weekLanes(byDay, row[0]).filter((segment) => segment.lane < BAND_LANES);
+          const bandedIds = new Set(bands.map((band) => band.item.event.id));
+          return (
+            <div role="row" key={toDayKey(row[0])} className="phone-calendar__row phone-calendar__week">
+              {row.map((day, column) => {
+                const key = toDayKey(day);
+                const items = byDay.get(key) ?? [];
+                const dotted = items.map((item) => item.event).filter((event) => !bandedIds.has(event.id));
+                const isOutside = view === "month" && day.getMonth() !== date.getMonth();
+                const bandRows = bandRowsUnder(bands, column);
+                const classes = ["phone-calendar__cell"];
+                if (isOutside) classes.push("phone-calendar__cell--outside");
+                if (bandRows > 0) classes.push(`phone-calendar__cell--under-${bandRows}`);
+                return (
+                  <div
+                    key={key}
+                    role="gridcell"
+                    aria-selected={isSameDay(day, date)}
+                    className={classes.join(" ")}
+                    // Named, or the bands, which are placed first, would push the cells aside.
+                    style={{ gridColumn: column + 1 }}
                   >
-                    <span aria-hidden="true" className="phone-calendar__number">
-                      {day.getDate()}
-                    </span>
-                    <DayDots events={eventsOfDay} names={names} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        ))}
+                    <button
+                      type="button"
+                      className="phone-calendar__day"
+                      aria-label={dayLabel(day, items, names)}
+                      aria-current={isSameDay(day, today) ? "date" : undefined}
+                      tabIndex={key === activeKey ? 0 : -1}
+                      ref={registerDay(key)}
+                      onClick={() => {
+                        setFocusKey(key);
+                        onSelectDate(day);
+                      }}
+                      onKeyDown={(event) => moveByKey(event, keys.indexOf(key))}
+                    >
+                      <span aria-hidden="true" className="phone-calendar__number">
+                        {day.getDate()}
+                      </span>
+                      <DayDots events={dotted} names={names} />
+                    </button>
+                  </div>
+                );
+              })}
+              {bands.map((band) => (
+                <PhoneBand key={band.item.event.id} segment={band} names={names} />
+              ))}
+            </div>
+          );
+        })}
       </div>
       <section className="phone-calendar__section">
         <SelectedDay date={date} events={events} isUnread={isUnread} />
@@ -127,9 +146,9 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
           !isUnread && <p className="phone-calendar__empty">Nothing planned for this day.</p>
         ) : (
           <ul aria-label={`Events on ${formatDate(date)}`} className="phone-calendar__list">
-            {dayEvents.map((event) => (
-              <li key={event.id} className="phone-calendar__event">
-                <EventButton event={event} place="list" onSelect={onSelectEvent} />
+            {dayEvents.map((item) => (
+              <li key={item.event.id} className="phone-calendar__event">
+                <EventButton item={item} place="list" onSelect={onSelectEvent} />
               </li>
             ))}
           </ul>

@@ -1,0 +1,85 @@
+/* Shares the week's grid row with the day cells and lies under their day numbers. */
+.phone-band {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: var(--band-height);
+  margin: var(--band-top) var(--band-inset) 0;
+  padding: 0 var(--band-pad-x);
+  overflow: hidden;
+  border-radius: var(--band-radius);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-main);
+  pointer-events: none;
+}
+
+.phone-band--second {
+  margin-top: calc(var(--band-top) + var(--band-step));
+}
+
+.phone-band--from-previous {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.phone-band--to-next {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.phone-band__fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.phone-band__people {
+  display: inline-flex;
+  flex: none;
+  font-weight: 700;
+}
+
+/* --pc comes from the person's colour class. */
+.phone-band__person {
+  display: inline-flex;
+  color: color-mix(in srgb, var(--pc) var(--band-ink-mix), var(--text-main));
+}
+
+.phone-band__person .icon {
+  width: var(--mark-icon-size);
+  height: var(--mark-icon-size);
+}
+
+.phone-band__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+/*
+ * A single day of a run, at a week wrap, has room for the start of the title only; its
+ * initials are on the longer piece.
+ */
+.phone-band--single {
+  gap: var(--switch-track-pad);
+  padding: 0 var(--band-inset);
+}
+
+.phone-band--single .phone-band__title {
+  text-overflow: clip;
+}
+
+.phone-band--single.phone-band--from-previous .phone-band__people {
+  display: none;
+}
