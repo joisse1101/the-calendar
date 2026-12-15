@@ -36,4 +36,4 @@
 
 ## 6. Final checks
 
-- [ ] 6.1 Run `npm run build` and `npm test` from the repo root and verify both exit with code 0.
+- [x] 6.1 Run `npm run build` and `npm test` from the repo root and verify both exit with code 0.
