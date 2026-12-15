@@ -42,10 +42,6 @@ export interface CalendarPageProps {
   onViewChange?: (date: Date, view: View) => void;
   onAddEvent?: (date: Date) => void;
   onSelectEvent?: (event: CalendarEvent) => void;
-  /** Event id -> last editor name, shown in the day view. */
-  lastEditors?: ReadonlyMap<number, string>;
-  /** Called with the ids of the shown range's events whenever they change. */
-  onShownEventsChange?: (ids: readonly number[]) => void;
   /** The device's name indicator for the header. */
   account?: ReactNode;
   /** The panel beside the calendar. */
@@ -97,8 +93,6 @@ function CalendarPageBody({
   onViewChange,
   onAddEvent = NOOP,
   onSelectEvent = NOOP,
-  lastEditors,
-  onShownEventsChange,
   account,
   aside,
   changes,
@@ -124,9 +118,6 @@ function CalendarPageBody({
   const { events, status, error, hasLoaded, hasEverLoaded, reload, invalidate } = useEvents({ from, to });
   useImperativeHandle(ref, () => ({ reload, invalidate }), [reload, invalidate]);
   useUnknownNames(events);
-  useEffect(() => {
-    onShownEventsChange?.(events.map((event) => event.id));
-  }, [events, onShownEventsChange]);
   const { offline, reportRead } = useConnection();
 
   // A read that failed with no answer means offline; any answer from the server means online.
@@ -227,7 +218,7 @@ function CalendarPageBody({
           <WeekView {...viewProps} isUnread={isUnread} onSelectDate={setDate} onAddEvent={onAddEvent} />
         )}
         {showViews && !isPhone && view === "day" && (
-          <DayView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onAddEvent={onAddEvent} />
+          <DayView {...viewProps} isUnread={isUnread} onAddEvent={onAddEvent} />
         )}
         {/* A later load: laid over the top edge so nothing moves, and last so it paints over the view. */}
         {status === "loading" && !hasLoaded && hasEverLoaded && (

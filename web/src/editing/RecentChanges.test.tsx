@@ -28,6 +28,24 @@ describe("RecentChanges", () => {
     expect(screen.getByText("Every change is saved under the name on the device that made it.")).toBeInTheDocument();
   });
 
+  test("ends an entry for part of a series with its scope", () => {
+    const base = { eventId: 1, editor: "alice", eventTitle: "Pottery class", at: "2030-01-02T10:00:00.000Z" };
+    const entries = [
+      { ...base, id: 4, action: "removed" as const, scope: "all" as const, occurrenceDate: null },
+      { ...base, id: 3, action: "edited" as const, scope: "following" as const, occurrenceDate: "2030-12-12" },
+      { ...base, id: 2, action: "edited" as const, scope: "one" as const, occurrenceDate: "2030-12-12" },
+      { ...base, id: 1, action: "added" as const, scope: null, occurrenceDate: null },
+    ];
+    render(<RecentChanges log={log({ entries })} />);
+    const text = screen.getAllByRole("listitem").map((item) => item.querySelector(".change-list__text")?.textContent);
+    expect(text).toEqual([
+      "alice removed Pottery class (all events)",
+      "alice edited Pottery class (this and following, 12 Dec)",
+      "alice edited Pottery class (this event, 12 Dec)",
+      "alice added Pottery class",
+    ]);
+  });
+
   test("a removal a minute ago reads as a sentence with the time under it", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2030, 0, 1, 12, 1));

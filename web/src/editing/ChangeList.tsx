@@ -1,6 +1,7 @@
 import type { ChangeLogEntry } from "@calendar/shared";
 import { Button, EditorBadge, OfflineBanner } from "../components";
 import type { UseChangeLog } from "../hooks/useChangeLog";
+import { formatShortDay } from "../lib/calendarDates";
 import { formatChangeTime } from "../lib/changeTime";
 import { firstName } from "../lib/people";
 import "./ChangeList.css";
@@ -17,6 +18,15 @@ export interface ChangeListProps {
   entries: ChangeLogEntry[];
 }
 
+/** "(this event, 12 Dec)", "(this and following, 12 Dec)" or "(all events)"; nothing for a one-off. */
+export function scopeText({ scope, occurrenceDate }: Pick<ChangeLogEntry, "scope" | "occurrenceDate">): string {
+  if (scope === null) return "";
+  if (scope === "all") return "(all events)";
+  const [year, month, day] = (occurrenceDate ?? "").split("-").map(Number);
+  const when = occurrenceDate ? `, ${formatShortDay(new Date(year, month - 1, day))}` : "";
+  return `(${scope === "one" ? "this event" : "this and following"}${when})`;
+}
+
 /** The change log as a list, newest first (the order the server gives). Names and titles are plain text. */
 export function ChangeList({ label, entries }: ChangeListProps) {
   return (
@@ -29,6 +39,7 @@ export function ChangeList({ label, entries }: ChangeListProps) {
               <strong>{firstName(entry.editor)}</strong>{" "}
               <span className={`change-list__verb change-list__verb--${entry.action}`}>{entry.action}</span>{" "}
               <strong>{entry.eventTitle}</strong>
+              {entry.scope !== null && <> {scopeText(entry)}</>}
             </span>
             <time className="change-list__time" dateTime={entry.at}>
               {formatChangeTime(entry.at)}

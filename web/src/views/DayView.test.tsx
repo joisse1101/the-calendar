@@ -17,18 +17,14 @@ describe("DayView", () => {
   });
 
   test("a row shows the time, title and who last changed it", () => {
-    const event = mockEvent("Market day", MARCH_4, 10);
+    const event = { ...mockEvent("Market day", MARCH_4, 10), updatedBy: 2 };
     render(
-      <DayView
-        events={[event]}
-        date={MARCH_4}
-        onSelectEvent={vi.fn()}
-        onAddEvent={vi.fn()}
-        lastEditors={new Map([[event.id, "Bob Smith"]])}
-      />,
+      <TestSession>
+        <DayView events={[event]} date={MARCH_4} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />
+      </TestSession>,
     );
     const row = screen.getByRole("listitem");
-    for (const text of ["10:00", "Market day", "Everyone", "Last changed by Bob"]) expect(row).toHaveTextContent(text);
+    for (const text of ["10:00", "Market day", "Everyone", "Last changed by bob"]) expect(row).toHaveTextContent(text);
     expect(screen.queryByRole("button", { name: "Add event" })).toBeNull();
   });
 
@@ -54,6 +50,36 @@ describe("DayView", () => {
     expect(first.querySelector(".day-view__time")).toHaveTextContent("All day, day 2 of 3");
     expect(within(first).getByRole("button")).toHaveAccessibleName("Lisbon trip, All day, day 2 of 3, Everyone");
     expect(second.querySelector(".day-view__time")).toHaveTextContent("10:00 to 11:00");
+  });
+
+  test("shows nothing about the editor when updatedBy is null or not a known name", () => {
+    const events = [mockEvent("Market day", MARCH_4, 10), { ...mockEvent("Pottery", MARCH_4, 12), updatedBy: 99 }];
+    render(
+      <TestSession>
+        <DayView events={events} date={MARCH_4} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />
+      </TestSession>,
+    );
+    expect(screen.queryByText(/Last changed by/)).toBeNull();
+  });
+
+  test("an occurrence of a series has the repeat mark, says repeats and gives the rule in words", () => {
+    const march9 = new Date(2030, 2, 9);
+    const choir = {
+      ...mockEvent("Choir", march9, 10),
+      repeat: { freq: "week" as const, every: 1, days: [5], monthBy: "date" as const, ends: "count" as const, count: 6 },
+      occurrenceDate: "2030-03-09",
+    };
+    render(<DayView events={[choir]} date={march9} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />);
+    const row = screen.getByRole("listitem");
+    expect(within(row).getByRole("button")).toHaveAccessibleName("Choir, 10:00 to 11:00, Everyone, repeats");
+    expect(row.querySelector(".event-chip__repeat")).not.toBeNull();
+    expect(row.querySelector(".day-view__repeat")).toHaveTextContent("Every week on Sat, 6 times");
+  });
+
+  test("a one-off has no repeat mark or rule line", () => {
+    render(<DayView events={[mockEvent("Market day", MARCH_4, 10)]} date={MARCH_4} onSelectEvent={vi.fn()} onAddEvent={vi.fn()} />);
+    expect(document.querySelector(".event-chip__repeat")).toBeNull();
+    expect(document.querySelector(".day-view__repeat")).toBeNull();
   });
 
   test("selects an event", async () => {

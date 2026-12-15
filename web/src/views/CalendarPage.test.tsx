@@ -277,18 +277,16 @@ describe("CalendarPage people filter", () => {
     expect(screen.getByText("Nothing planned this week.")).toBeInTheDocument();
   });
 
-  test("changing the filter reads nothing, and the callback still gets every id", async () => {
+  test("changing the filter reads nothing", async () => {
     const requests = vi.fn(server.fetch);
     vi.stubGlobal("fetch", requests);
-    const onShownEventsChange = vi.fn();
-    renderFiltered({ onShownEventsChange });
+    renderFiltered();
     await loaded();
     const readsBefore = requests.mock.calls.length;
 
     await press("Just me");
 
     expect(requests).toHaveBeenCalledTimes(readsBefore);
-    expect(onShownEventsChange.mock.lastCall?.[0]).toHaveLength(4);
   });
 
   test("remembers the choice after a remount", async () => {

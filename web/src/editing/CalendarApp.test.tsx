@@ -349,74 +349,56 @@ describe("CalendarApp recent changes", () => {
   });
 });
 
-describe("CalendarApp last editor in a long log", () => {
-  async function addEvents(count: number, day: number, editor: string) {
-    for (let index = 0; index < count; index += 1) {
-      await server.fetchAs(editor)("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Filler ${index}`, start: at(day, 9), end: at(day, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null }),
-      });
-    }
-  }
-
-  /** The URLs of the reads of older pages the app has made. */
-  let olderReads: string[];
-
-  beforeEach(() => {
-    olderReads = [];
-    const answer = server.fetch;
-    vi.stubGlobal("fetch", (...args: Parameters<typeof fetch>) => {
-      if (String(args[0]).includes("before=")) olderReads.push(String(args[0]));
-      return answer(...args);
-    });
-  });
-
-  function renderDay() {
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
-  }
-
+describe("CalendarApp last editor", () => {
   function main() {
     return within(screen.getByRole("main"));
   }
 
-  test("the day view keeps the badge of an event followed by more than 50 newer changes", async () => {
-    await addEvents(1, 6, "carol");
-    await addEvents(300, 20, "bob");
-    renderDay();
-    // The seeded Standup has no log entry, so the day with carol's event is the one checked.
-    await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Next" })));
-    await userEvent.click(screen.getByRole("button", { name: "Next" }));
-
-    expect(await main().findByRole("img", { name: "carol" })).toBeInTheDocument();
-    expect(olderReads).toEqual(["/api/change-log?limit=200&before=252", "/api/change-log?limit=200&before=52"]);
+  test("is named from updatedBy, whatever the log holds", async () => {
+    server = createMockServer([{ title: "Standup", start: at(4, 9), end: at(4, 10), updatedBy: 3 }]);
+    vi.stubGlobal("fetch", server.fetch);
+    renderApp();
+    expect(await main().findByText("Last changed by carol")).toBeInTheDocument();
+    expect(main().getByRole("img", { name: "carol" })).toBeInTheDocument();
   });
 
-  test("a write after the older pages were read keeps the badges and reads no page again", async () => {
-    await server.fetchAs("carol")("/api/events/1", {
+  test("shows nothing for an event nobody is known to have changed", async () => {
+    renderApp();
+    expect(await main().findByText("Standup")).toBeInTheDocument();
+    expect(screen.getByRole("main").querySelector(".editor-badge")).toBeNull();
+  });
+
+  test("names each date of a series by who changed it", async () => {
+    const weekly = {
+      freq: "week" as const,
+      every: 1,
+      days: [0],
+      monthBy: "date" as const,
+      ends: "never" as const,
+    };
+    server = createMockServer([
+      { title: "Choir", start: at(4, 9), end: at(4, 10), timeZone: TEST_TIME_ZONE, repeat: weekly, updatedBy: 1 },
+    ]);
+    vi.stubGlobal("fetch", server.fetch);
+    await server.fetchAs("bob")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null, version: 1 }),
+      body: JSON.stringify({
+        title: "Choir",
+        start: at(11, 9),
+        end: at(11, 10),
+        allDay: false,
+        timeZone: TEST_TIME_ZONE,
+        people: [],
+        repeat: null,
+        scope: "one",
+        occurrenceDate: "2030-03-11",
+        version: 1,
+      }),
     });
-    await addEvents(60, 20, "bob");
-    renderDay();
-    expect(await afterEffects(main().findByRole("img", { name: "carol" }))).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Add event" }));
-    const dialog = screen.getByRole("dialog", { name: "New event" });
-    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
-
-    expect(await main().findByRole("img", { name: "alice" })).toBeInTheDocument();
-    expect(main().getByRole("img", { name: "carol" })).toBeInTheDocument();
-    expect(olderReads).toHaveLength(1);
-  });
-
-  test("an event with no log entry stops the search at the start of the log", async () => {
-    await addEvents(60, 20, "bob");
-    renderDay();
-    expect(await main().findByText("Standup")).toBeInTheDocument();
-    await waitFor(() => expect(olderReads).toHaveLength(1));
-    expect(screen.getByRole("main").querySelector(".editor-badge")).toBeNull();
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
+    expect(await main().findByText("Last changed by alice")).toBeInTheDocument();
+    for (let day = 0; day < 7; day += 1) await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await main().findByText("Last changed by bob")).toBeInTheDocument();
   });
 });

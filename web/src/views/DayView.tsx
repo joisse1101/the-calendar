@@ -1,7 +1,8 @@
 import { Button, EditorBadge } from "../components";
 import { formatDate, formatTimeText } from "../lib/calendarDates";
+import { describeRepeat } from "../lib/describeRepeat";
 import { peopleText } from "../lib/eventPeople";
-import { groupByDay, toDayKey } from "../lib/groupByDay";
+import { eventKey, groupByDay, toDayKey } from "../lib/groupByDay";
 import { firstName } from "../lib/people";
 import { useSessionNames } from "../session/SessionContext";
 import { EventButton } from "./EventButton";
@@ -9,13 +10,11 @@ import type { ViewProps } from "./types";
 import "./DayView.css";
 
 export type DayViewProps = Omit<ViewProps, "onSelectDate"> & {
-  /** Event id -> name of its last editor, named in each row. */
-  lastEditors?: ReadonlyMap<number, string>;
   /** True while the day was never read, so it is not called empty. */
   isUnread?: boolean;
 };
 
-export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors, isUnread = false }: DayViewProps) {
+export function DayView({ events, date, onSelectEvent, onAddEvent, isUnread = false }: DayViewProps) {
   const dayEvents = groupByDay(events).get(toDayKey(date)) ?? [];
   const label = formatDate(date);
   const names = useSessionNames();
@@ -32,12 +31,17 @@ export function DayView({ events, date, onSelectEvent, onAddEvent, lastEditors, 
         <ul aria-label={`Events on ${label}`} className="day-view__events">
           {dayEvents.map((item) => {
             const { event } = item;
-            const editor = lastEditors?.get(event.id);
+            const editor = names.find((entry) => entry.id === event.updatedBy)?.name;
             return (
-              <li key={event.id} className="day-view__row">
+              <li key={eventKey(event)} className="day-view__row">
                 <span className="day-view__time">{formatTimeText(item)}</span>
                 <div className="day-view__chip">
                   <EventButton item={item} place="day" onSelect={onSelectEvent} />
+                  {event.repeat && (
+                    <div className="day-view__repeat">
+                      {describeRepeat(event.repeat, event.occurrenceDate ?? toDayKey(new Date(event.start)))}
+                    </div>
+                  )}
                 </div>
                 <span className="day-view__who">{peopleText(event.people, names)}</span>
                 {editor && (
