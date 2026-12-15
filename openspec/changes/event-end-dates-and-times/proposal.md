@@ -10,7 +10,7 @@ A family calendar needs trips and visits that last several days, and events that
 - An all-day event takes an optional end date and can span several days. A timed event takes an optional end time. Each has a "Clear" link that keeps its space when the field is empty.
 - A multi-day event is drawn as one bar across its days in the month and week views, and says "day n of m" in the day view, the phone list and its accessible name. On the phone grid it is a titled bar.
 - A timed event shows on its start day only. Editing a start no longer moves the end along.
-- In the day view at tablet width, "Last changed by" sits as the design draws it.
+- In the day view at tablet width, "Last changed by" stays on the event's row. `Tablet.dc.html` as rendered wraps it to a second line; that is a recorded departure.
 
 Out of scope: repeating events, and the design's single form error message (messages stay linked to their field).
 
