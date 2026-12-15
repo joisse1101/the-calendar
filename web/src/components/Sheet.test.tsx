@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, test } from "vitest";
+import { readComponentCss } from "./cssRules";
 import { Sheet } from "./Sheet";
 
 function Harness() {
@@ -67,5 +68,9 @@ describe("Sheet", () => {
     );
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     expect(screen.getByRole("button", { name: "Only" })).toHaveFocus();
+  });
+
+  test("stops short of the top so the header shows behind the scrim, as the design draws it", () => {
+    expect(readComponentCss("Sheet")).toMatch(/\.sheet__panel\s*\{[^}]*max-height:\s*92%;/);
   });
 });

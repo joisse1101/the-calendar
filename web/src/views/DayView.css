@@ -1,5 +1,6 @@
 .day-view {
-  box-sizing: border-box;
+  /* The design's box is 24rem tall inside its padding and border. */
+  box-sizing: content-box;
   min-height: var(--day-box-min-h);
   padding: var(--space-2) var(--panel-pad);
   font-family: var(--font-family-body);

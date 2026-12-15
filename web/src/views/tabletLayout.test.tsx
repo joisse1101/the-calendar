@@ -46,7 +46,7 @@ describe("tablet month cells", () => {
     expect(picker.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test("at 768 px the day view's row has room for Last changed by", () => {
+  test("at 768 px the day view's Last changed by goes to a second line, as the design draws it", () => {
     // jsdom has no layout, so the row's flex bases are added up from the tokens.
     const tokens = readTokens().light;
     const px = (name: string) => parseFloat(tokens[name]) * (tokens[name].endsWith("rem") ? 16 : 1);
@@ -54,7 +54,11 @@ describe("tablet month cells", () => {
     const row = bases.reduce((sum, name) => sum + px(name), 3 * px("--space-4"));
     const pageGutter = 0.03 * 768; // the 3vw of --page-gutter-x
     const dayBoxBorder = 2;
-    expect(row).toBeLessThanOrEqual(768 - 2 * pageGutter - 2 * px("--panel-pad") - dayBoxBorder);
+    const available = 768 - 2 * pageGutter - 2 * px("--panel-pad") - dayBoxBorder;
+    expect(tokens["--day-chip-basis"]).toBe("14rem");
+    expect(row).toBeGreaterThan(available);
+    // Without the editor the other three still share one line.
+    expect(row - px("--day-editor-basis") - px("--space-4")).toBeLessThanOrEqual(available);
   });
 
   test("the stylesheet packs the marks closer in the media block that ends at the tablet edge", () => {

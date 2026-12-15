@@ -194,8 +194,9 @@
   --day-time-width: 10.5rem; /* "All day, day 10 of 14" on one line */
   /* The day view's column that names who an event is for */
   --day-who-width: 8rem;
-  /* The chip grows from here; the design's 14rem would push the last editor off the row at 768 px */
-  --day-chip-basis: 7rem;
+  /* The chip grows from here; at 768 px the design's 14rem leaves no room beside it, so the last
+     editor goes to a second line, as the design draws it */
+  --day-chip-basis: 14rem;
   --day-editor-basis: 12rem;
   /* Width of the event dialog, so it does not resize as messages come and go */
   --form-width: 30rem;

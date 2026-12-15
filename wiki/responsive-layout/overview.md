@@ -75,7 +75,7 @@ Every calendar screen has a control for the dark theme: the moon icon in the hea
 
 ## On a tablet
 
-The "Showing" choice, the month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells pack the marks closer to fit. The day view still shows who last changed each event, on the same row at 768 px. A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
+The "Showing" choice, the month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells pack the marks closer to fit. The day view still shows who last changed each event, on a second line under the time, the event and who it is for at 768 px, as the design draws it. A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
 
 ## Empty, offline and clash states
 
