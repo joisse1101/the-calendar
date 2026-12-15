@@ -52,9 +52,9 @@ describe("openDatabase", () => {
 
   it("records the schema version and does not reapply it", () => {
     const db = openDatabase(":memory:");
-    expect(getSchemaVersion(db)).toBe(7);
+    expect(getSchemaVersion(db)).toBe(9);
     expect(() => applySchema(db)).not.toThrow();
-    expect(getSchemaVersion(db)).toBe(7);
+    expect(getSchemaVersion(db)).toBe(9);
   });
 
   it("keeps events and log rows when it upgrades a step 1 database", () => {
@@ -72,7 +72,7 @@ describe("openDatabase", () => {
 
     applySchema(db);
 
-    expect(getSchemaVersion(db)).toBe(7);
+    expect(getSchemaVersion(db)).toBe(9);
     expect(readEvents()).toEqual(eventsBefore);
     const logAfter = db
       .prepare(
@@ -100,7 +100,7 @@ describe("openDatabase", () => {
     const readKept = () => ({
       events: db.prepare(`SELECT ${KEPT_EVENT_COLUMNS} FROM events`).all(),
       log: db.prepare(`SELECT ${KEPT_LOG_COLUMNS} FROM change_log`).all(),
-      names: db.prepare("SELECT * FROM names").all(),
+      names: db.prepare("SELECT id, name, is_admin, is_disabled, created_at FROM names").all(),
       devices: db.prepare("SELECT * FROM devices").all(),
     });
     const before = readKept();
@@ -199,14 +199,14 @@ describe("upgrade to optional ends", () => {
       events: db.prepare(`SELECT ${KEPT_EVENT_COLUMNS} FROM events`).all(),
       people: db.prepare("SELECT * FROM event_people").all(),
       log: db.prepare(`SELECT ${KEPT_LOG_COLUMNS} FROM change_log`).all(),
-      names: db.prepare("SELECT * FROM names").all(),
+      names: db.prepare("SELECT id, name, is_admin, is_disabled, created_at FROM names").all(),
       devices: db.prepare("SELECT * FROM devices").all(),
     });
     const before = readKept();
 
     applySchema(db);
 
-    expect(getSchemaVersion(db)).toBe(7);
+    expect(getSchemaVersion(db)).toBe(9);
     expect(readKept()).toEqual(before);
     expect(getEvent(db, 1)).toMatchObject({ timeZone: null, people: [2] });
   });
@@ -300,7 +300,7 @@ describe("upgrade for repeats", () => {
       events: db.prepare(`SELECT ${KEPT_EVENT_COLUMNS}, time_zone FROM events`).all(),
       people: db.prepare("SELECT * FROM event_people").all(),
       log: db.prepare(`SELECT ${KEPT_LOG_COLUMNS} FROM change_log`).all(),
-      names: db.prepare("SELECT * FROM names").all(),
+      names: db.prepare("SELECT id, name, is_admin, is_disabled, created_at FROM names").all(),
       devices: db.prepare("SELECT * FROM devices").all(),
     });
     const before = readKept();
@@ -369,3 +369,88 @@ describe("devices and names tables", () => {
     ).toThrow(/CHECK/);
   });
 });
+
+describe("name colours and the rename log", () => {
+  const COLOUR_STEP = MIGRATIONS.length - 2;
+
+  function databaseBeforeColours(nameCount: number): Database.Database {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, COLOUR_STEP));
+    for (let n = 1; n <= nameCount; n += 1) {
+      db.prepare("INSERT INTO names (name) VALUES (?)").run(`mock${n}`);
+    }
+    return db;
+  }
+
+  const readColours = (db: Database.Database) =>
+    db.prepare("SELECT colour FROM names ORDER BY id").pluck().all();
+
+  it("gives existing names colours in id order", () => {
+    const db = databaseBeforeColours(3);
+
+    applySchema(db);
+
+    expect(readColours(db)).toEqual(["blue", "purple", "coral"]);
+  });
+
+  it("leaves a name past the twelfth without a colour and holds each colour once", () => {
+    const db = databaseBeforeColours(13);
+
+    applySchema(db);
+
+    const colours = readColours(db);
+    expect(colours[12]).toBeNull();
+    expect(new Set(colours.slice(0, 12)).size).toBe(12);
+  });
+
+  it("refuses a second name with the same colour", () => {
+    const db = openDatabase(":memory:");
+    db.prepare("INSERT INTO names (name, colour) VALUES ('alice', 'teal')").run();
+
+    expect(() => db.prepare("INSERT INTO names (name, colour) VALUES ('bob', 'teal')").run()).toThrow(
+      /UNIQUE/,
+    );
+  });
+
+  it("refuses a colour outside the twelve", () => {
+    const db = openDatabase(":memory:");
+
+    expect(() => db.prepare("INSERT INTO names (name, colour) VALUES ('alice', 'mauve')").run()).toThrow(
+      /CHECK/,
+    );
+  });
+
+  it("keeps existing admin log rows and accepts a rename row", () => {
+    const db = databaseBeforeColours(1);
+    db.prepare(
+      `INSERT INTO admin_log (actor_id, action, target_name_id, at)
+       VALUES (1, 'name_added', 1, '2026-05-01T08:00:00.000Z')`,
+    ).run();
+
+    applySchema(db);
+    db.prepare(
+      `INSERT INTO admin_log (actor_id, action, target_name_id, at, old_name, new_name)
+       VALUES (1, 'name_renamed', 1, '2026-05-02T08:00:00.000Z', 'mock1', 'mock one')`,
+    ).run();
+
+    expect(db.prepare("SELECT id, action FROM admin_log ORDER BY id").all()).toEqual([
+      { id: 1, action: "name_added" },
+      { id: 2, action: "name_renamed" },
+    ]);
+  });
+
+  it("refuses a rename row without both names", () => {
+    const db = openDatabase(":memory:");
+    db.prepare("INSERT INTO names (name) VALUES ('alice')").run();
+
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO admin_log (actor_id, action, target_name_id, at)
+           VALUES (1, 'name_renamed', 1, '2026-05-02T08:00:00.000Z')`,
+        )
+        .run(),
+    ).toThrow(/CHECK/);
+  });
+});
+

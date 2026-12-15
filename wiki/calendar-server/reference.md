@@ -15,11 +15,12 @@ All API paths start with `/api`, API bodies are JSON, field names are camelCase,
 | `DELETE /api/events/:id` | `version`, and for a series `scope` and `occurrenceDate` | 204 and no body | 400, 404, 409 |
 | `GET /api/change-log` | query `limit` and `before`, both optional whole numbers | 200 `{ "entries": [...] }`, newest first | 400 |
 
-These requests manage devices and names. All but the first need an admin device.
+These requests manage devices and names. The first two need only a registered device, which can change its own name and colour with `PATCH /api/me`; the rest need an admin device.
 
 | Method and path | Body | Success | Errors |
 | --- | --- | --- | --- |
 | `POST /api/device/session` | none | 200 and the [device state](#device-state) | |
+| `PATCH /api/me` | at least one of `name` and `colour` | 200 and the new [device state](#device-state) | 400, 401, 403, 409 |
 | `GET /api/admin/overview` | none | 200 `{ "names": [...], "log": [...] }` | |
 | `POST /api/admin/names` | `name`, `isAdmin` (optional, defaults to false) | 201 and the name | 400, 409 |
 | `PATCH /api/admin/names/:id` | exactly one of `isAdmin` and `isDisabled` | 200 and the name | 400, 403, 404 |
@@ -47,7 +48,7 @@ The server keeps a removed device only for the logs. It is not listed under its 
 | --- | --- | --- |
 | `pending` | `code`, `expiresAt` | Waiting to be registered |
 | `blocked` | none | The device's name is disabled |
-| `registered` | `nameId`, `name`, `isAdmin`, `names` | `nameId` and `name` are the device's own name; `names` lists every name as `{ "id", "name", "isDisabled" }`, disabled ones included, in id order, which is the order added |
+| `registered` | `nameId`, `name`, `isAdmin`, `names` | `nameId` and `name` are the device's own name; `names` lists every name as `{ "id", "name", "isDisabled", "colour" }`, disabled ones included, in id order, which is the order added |
 
 A code is 6 capital letters and digits, without 0, O, 1, I and L, and it is sent without the hyphen. It works once and expires 10 minutes after it was made, and the next session request then gives a new one. A typed code may be in lower case and may hold a hyphen or spaces. At most 100 devices wait at a time, and the oldest is discarded to make room.
 
@@ -55,7 +56,7 @@ A code is 6 capital letters and digits, without 0, O, 1, I and L, and it is sent
 
 | Object | Fields |
 | --- | --- |
-| Name | `id`, `name`, `isAdmin`, `isDisabled`, `devices` |
+| Name | `id`, `name`, `isAdmin`, `isDisabled`, `colour`, `devices` |
 | Device | `id`, `label`, `lastSeenAt` (date-time or null) |
 | Admin log entry | `id`, `actor`, `action`, `target`, `at` |
 
@@ -68,6 +69,13 @@ A name is trimmed, 1 to 60 characters and unique without regard to case. A devic
 | `name_added`, `name_disabled`, `name_enabled`, `admin_given`, `admin_removed` | The name |
 | `device_registered` | The label, the word "to" and the name, such as "Kitchen tablet to bob" |
 | `device_removed` | The label |
+| `name_renamed` | The old name, the word "to" and the new name, such as "bob to Bobby"; both are kept as text, so the entry reads the same after a later rename |
+
+### Colours and renaming yourself
+
+`colour` is one of twelve ids, in the order they are handed out: `blue`, `purple`, `coral`, `lime`, `pink`, `teal`, `amber`, `green`, `red`, `indigo`, `brown`, `slate`. It is `null` for a name added after all twelve were held, so a client must draw a neutral colour for it. No two names hold the same colour. A name added by an admin gets the first colour in that order that nobody holds. When a database is upgraded, the first twelve names in id order get the colours in that order.
+
+`PATCH /api/me` acts on the name of the device that sends it, so no id is sent, and an admin is not needed. `name` follows the rules of a new name; the same name in another case, for the person's own name, is allowed. A request that changes both is all or nothing. The answer is the `registered` device state with the new name and colours. A colour held by another name answers 409 `colour_taken` with the body `{ "error": { "code": "colour_taken", "message": "..." }, "takenColours": ["blue", ...] }`, where `takenColours` lists the colours other names hold, in the order above, so a client can refresh its picker. Sending the name or colour the person already has succeeds; a rename to the same name writes no log entry. Changing a colour is not logged.
 
 A change to the state a name already has succeeds and writes no entry, and a refused request writes none.
 
@@ -198,6 +206,7 @@ Every error is JSON in the shape `{ "error": { "code": "...", "message": "..." }
 | `own_name` | 403 | An admin tried to disable their own name or remove their own admin right |
 | `not_found` | 404 | The event, occurrence, name, registered device or route does not exist |
 | `name_taken` | 409 | A name that differs only in case, or not at all, already exists |
+| `colour_taken` | 409 | Another name holds the colour; the body also holds `takenColours` |
 | `version_conflict` | 409 | The sent `version` is not current; the body also holds `current`, the event as it is now |
 | `rate_limited` | 429 | The client used up its requests in the window; the `Retry-After` header gives the seconds to wait |
 | `code_attempts` | 429 | The admin device sent too many wrong codes; the `Retry-After` header gives the seconds to wait |

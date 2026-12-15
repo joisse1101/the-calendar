@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
-import type { DeviceSession } from "@calendar/shared";
+import type { Colour, DeviceSession } from "@calendar/shared";
 import type { Db } from "./db.js";
 
 const TOKEN_BYTES = 32;
@@ -186,17 +186,23 @@ function toSession(db: Db, row: DeviceRow, now: string): DeviceSession {
   if (row.is_disabled === 1) {
     return { status: "blocked" };
   }
-  const names = db.prepare("SELECT id, name, is_disabled FROM names ORDER BY id").all() as {
+  const names = db.prepare("SELECT id, name, is_disabled, colour FROM names ORDER BY id").all() as {
     id: number;
     name: string;
     is_disabled: number;
+    colour: Colour | null;
   }[];
   return {
     status: "registered",
     nameId: row.name_id,
     name: row.name,
     isAdmin: row.is_admin === 1,
-    names: names.map((entry) => ({ id: entry.id, name: entry.name, isDisabled: entry.is_disabled === 1 })),
+    names: names.map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      isDisabled: entry.is_disabled === 1,
+      colour: entry.colour,
+    })),
   };
 }
 

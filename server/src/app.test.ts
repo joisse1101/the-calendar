@@ -790,7 +790,7 @@ describe("POST /api/device/session", () => {
       nameId: 1,
       name: "bob",
       isAdmin: true,
-      names: [{ id: 1, name: "bob", isDisabled: false }],
+      names: [{ id: 1, name: "bob", isDisabled: false, colour: null }],
     });
     db.exec("UPDATE names SET is_disabled = 1");
     expect(await (await ask(device.cookie)).json()).toEqual({ status: "blocked" });
@@ -948,6 +948,107 @@ describe("admin routes", () => {
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("600");
     expect(await errorCodeOf(res)).toBe("code_attempts");
+  });
+});
+
+describe("PATCH /api/me", () => {
+  const errorCodeOf = async (res: Response) => errorBodySchema.parse(await res.json()).error.code;
+
+  function setupMe() {
+    const db = openDatabase(":memory:");
+    const app = createApp(db, { clock });
+    const alice = registerTestDevice(db, { name: "alice", isAdmin: true });
+    const bob = registerTestDevice(db, { name: "bob" });
+    db.prepare("UPDATE names SET colour = 'blue' WHERE name = 'alice'").run();
+    return { db, app, alice: asDevice(app, alice), bob: asDevice(app, bob), bobDevice: bob };
+  }
+
+  it("lets a member rename themselves and answers with their new state", async () => {
+    const { bob } = setupMe();
+
+    const res = await send(bob, "PATCH", "/api/me", { name: "  Bobby " });
+
+    expect(res.status).toBe(200);
+    const session = deviceSessionSchema.parse(await res.json());
+    expect(session).toMatchObject({ status: "registered", name: "Bobby", isAdmin: false });
+  });
+
+  it("lets a member pick a free colour that every device then sees", async () => {
+    const { bob, alice } = setupMe();
+
+    const res = await send(bob, "PATCH", "/api/me", { colour: "teal" });
+
+    expect(res.status).toBe(200);
+    const overview = adminOverviewSchema.parse(await (await send(alice, "GET", "/api/admin/overview")).json());
+    expect(overview.names.map((entry) => entry.colour)).toEqual(["blue", "teal"]);
+    const session = deviceSessionSchema.parse(await (await send(alice, "POST", "/api/device/session")).json());
+    expect(session.status === "registered" && session.names.map((entry) => entry.colour)).toEqual([
+      "blue",
+      "teal",
+    ]);
+  });
+
+  it("answers 409 colour_taken with the taken colours for a colour someone else holds", async () => {
+    const { bob, db } = setupMe();
+
+    const res = await send(bob, "PATCH", "/api/me", { colour: "blue" });
+
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { error: { code: string }; takenColours: string[] };
+    expect(errorBodySchema.parse(body).error.code).toBe("colour_taken");
+    expect(body.takenColours).toEqual(["blue"]);
+    expect(db.prepare("SELECT colour FROM names WHERE name = 'bob'").pluck().get()).toBeNull();
+  });
+
+  it("answers 409 name_taken for a name another person has in another case", async () => {
+    const { bob } = setupMe();
+
+    const res = await send(bob, "PATCH", "/api/me", { name: "ALICE" });
+
+    expect(res.status).toBe(409);
+    expect(await errorCodeOf(res)).toBe("name_taken");
+  });
+
+  it.each([
+    ["an empty name", { name: "   " }],
+    ["a name over 60 characters", { name: "x".repeat(61) }],
+    ["an unknown colour", { colour: "mauve" }],
+    ["no field", {}],
+  ])("answers 400 for %s", async (_label, body) => {
+    const { bob } = setupMe();
+
+    const res = await send(bob, "PATCH", "/api/me", body);
+
+    expect(res.status).toBe(400);
+    expect(await errorCodeOf(res)).toBe("bad_request");
+  });
+
+  it("acts only on the calling device's own name", async () => {
+    const { bob, db } = setupMe();
+
+    await send(bob, "PATCH", "/api/me", { name: "Bobby", colour: "teal" });
+
+    expect(db.prepare("SELECT name, colour FROM names ORDER BY id").all()).toEqual([
+      { name: "alice", colour: "blue" },
+      { name: "Bobby", colour: "teal" },
+    ]);
+  });
+
+  it("refuses a device that is not registered", async () => {
+    const { app } = setupMe();
+
+    const res = await send(app as unknown as TestApp, "PATCH", "/api/me", { name: "Eve" });
+
+    expect(res.status).toBe(401);
+  });
+
+  it("shows a rename in the admin log as old to new", async () => {
+    const { bob, alice } = setupMe();
+
+    await send(bob, "PATCH", "/api/me", { name: "Bobby" });
+
+    const overview = adminOverviewSchema.parse(await (await send(alice, "GET", "/api/admin/overview")).json());
+    expect(overview.log[0]).toMatchObject({ actor: "Bobby", action: "name_renamed", target: "bob to Bobby" });
   });
 });
 

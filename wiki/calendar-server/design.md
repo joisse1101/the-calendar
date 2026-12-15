@@ -41,10 +41,10 @@ Seven tables hold everything. `events` has the fields in the [reference](referen
 
 | Table | Columns |
 | --- | --- |
-| `names` | `id`, `name` (unique, ignoring case), `is_admin`, `is_disabled`, `created_at` |
+| `names` | `id`, `name` (unique, ignoring case), `is_admin`, `is_disabled`, `colour` (unique, one of twelve ids, or null), `created_at` |
 | `devices` | `id`, `token_hash` (unique), `name_id`, `label`, `code` (unique), `code_expires_at`, `last_seen_at`, `created_at`, `removed_at` |
 | `change_log` | `id`, `event_id`, `editor_id`, `action`, `event_title`, `at`, `scope`, `occurrence_date` |
-| `admin_log` | `id`, `actor_id`, `action`, `target_name_id`, `target_device_id`, `at` |
+| `admin_log` | `id`, `actor_id`, `action`, `target_name_id`, `target_device_id`, `at`, `old_name`, `new_name` |
 | `event_people` | `event_id`, `name_id` (the two together are the key) |
 | `event_exceptions` | `event_id`, `date` (the two together are the key) |
 
@@ -141,6 +141,12 @@ A write must declare a JSON body, because a form on another site cannot, which b
 Each admin change and its log row share one transaction, which first reads the acting device again. Two admins who disable each other therefore cannot both succeed. An admin cannot disable their own name or remove their own admin right, so there is always an admin left by name.
 
 Wrong codes are counted per admin device in memory, like the rate limit. A stored count and a reset button were passed over as more than a home calendar needs.
+
+### Colours and renaming yourself
+
+Each name holds at most one of twelve colours, kept in `names.colour` under a unique index. The column can be null because twelve unique colours cannot cover a thirteenth name; cycling the colours past twelve would have given two people one colour. `PATCH /api/me` is the one route outside `/api/admin` that changes a name. It takes no id and uses the name of the calling device, so a member can only change their own. A rename and a colour sent together share one transaction.
+
+A rename is logged as `name_renamed` with `old_name` and `new_name` as text. The log otherwise refers to names by id, but an id can only show a name's newest spelling, so the old and new spelling are kept in the entry. Its actor still reads as the person's current name. A colour change writes no log entry: it is cosmetic, and the issue asked only for renames.
 
 ### Editor name
 

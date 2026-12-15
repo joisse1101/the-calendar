@@ -1,3 +1,4 @@
+import { COLOUR_IDS } from "@calendar/shared";
 import Database from "better-sqlite3";
 import { upgradeToIds } from "./upgradeToIds.js";
 import { upgradeToOptionalEnds } from "./upgradeToOptionalEnds.js";
@@ -6,6 +7,20 @@ export type Db = Database.Database;
 
 /** SQL text, or a function for a change that SQL alone would make hard to read or test. */
 export type SchemaStep = string | ((db: Db) => void);
+
+/**
+ * One colour per name, unique. Existing names get the colours in id order; a name past the twelfth
+ * gets none, because a unique colour cannot be shared. The index is added after the column, as
+ * SQLite cannot add a UNIQUE column to a table.
+ */
+function addNameColours(db: Db): void {
+  const list = COLOUR_IDS.map((id) => `'${id}'`).join(", ");
+  db.exec(`ALTER TABLE names ADD COLUMN colour TEXT CHECK (colour IN (${list}))`);
+  const ids = db.prepare("SELECT id FROM names ORDER BY id LIMIT ?").pluck().all(COLOUR_IDS.length) as number[];
+  const setColour = db.prepare("UPDATE names SET colour = ? WHERE id = ?");
+  ids.forEach((id, position) => setColour.run(COLOUR_IDS[position], id));
+  db.exec("CREATE UNIQUE INDEX names_colour ON names (colour)");
+}
 
 /** Each entry upgrades the schema by one step; later changes append steps. */
 export const MIGRATIONS: readonly SchemaStep[] = [
@@ -99,6 +114,35 @@ export const MIGRATIONS: readonly SchemaStep[] = [
 
   ALTER TABLE change_log ADD COLUMN scope TEXT CHECK (scope IN ('one', 'following', 'all'));
   ALTER TABLE change_log ADD COLUMN occurrence_date TEXT;
+  `,
+  addNameColours,
+  // A rename keeps the old and the new name as text, because the id of the renamed name can only
+  // show its newest name. The CHECK list cannot be altered, so the table is rebuilt.
+  `
+  CREATE TABLE admin_log_new (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_id         INTEGER NOT NULL REFERENCES names (id),
+    action           TEXT NOT NULL CHECK (action IN (
+      'name_added', 'name_disabled', 'name_enabled', 'admin_given', 'admin_removed',
+      'device_registered', 'device_removed', 'name_renamed'
+    )),
+    target_name_id   INTEGER REFERENCES names (id),
+    target_device_id INTEGER REFERENCES devices (id),
+    at               TEXT NOT NULL,
+    old_name         TEXT,
+    new_name         TEXT,
+    CHECK (
+      (action IN ('device_registered', 'device_removed')
+        AND target_device_id IS NOT NULL AND target_name_id IS NULL)
+      OR (action NOT IN ('device_registered', 'device_removed')
+        AND target_name_id IS NOT NULL AND target_device_id IS NULL)
+    ),
+    CHECK ((action = 'name_renamed') = (old_name IS NOT NULL AND new_name IS NOT NULL))
+  );
+  INSERT INTO admin_log_new (id, actor_id, action, target_name_id, target_device_id, at)
+    SELECT id, actor_id, action, target_name_id, target_device_id, at FROM admin_log;
+  DROP TABLE admin_log;
+  ALTER TABLE admin_log_new RENAME TO admin_log;
   `,
 ];
 

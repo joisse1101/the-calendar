@@ -11,6 +11,7 @@ import {
 import {
   CodeAttemptsError,
   CodeInvalidError,
+  ColourTakenError,
   NameTakenError,
   NameUnavailableError,
   OwnNameError,
@@ -21,6 +22,7 @@ import {
   registerDevice,
   removeDevice,
   updateName,
+  updateOwnProfile,
 } from "./names.js";
 import { registerTestDevice } from "./testing/testDevice.js";
 
@@ -73,7 +75,14 @@ describe("add a name", () => {
 
     const carol = add("carol");
 
-    expect(carol).toEqual({ id: 3, name: "carol", isAdmin: false, isDisabled: false, devices: [] });
+    expect(carol).toEqual({
+      id: 3,
+      name: "carol",
+      isAdmin: false,
+      isDisabled: false,
+      colour: "blue",
+      devices: [],
+    });
     expect(register(waitingDevice().code, carol.id).label).toBe("Kitchen tablet");
     expect(readOverview(db).names[2].devices).toHaveLength(1);
   });
@@ -428,5 +437,136 @@ describe("admin log", () => {
 
     expect(readOverview(db)).toEqual(before);
     expect(readDeviceSession(db, token, options).session.status).toBe("pending");
+  });
+});
+
+describe("colours of new names", () => {
+  it("gives a new name the first colour no name holds", () => {
+    const { add, db, alice } = setup();
+    db.prepare("UPDATE names SET colour = 'blue' WHERE id = ?").run(alice.nameId);
+    db.prepare("UPDATE names SET colour = 'coral' WHERE name = 'bob'").run();
+
+    expect(add("carol").colour).toBe("purple");
+    expect(add("dave").colour).toBe("lime");
+  });
+
+  it("gives no colour when all twelve are held", () => {
+    const { add } = setup();
+    for (let n = 1; n <= 12; n += 1) {
+      add(`mock${n}`);
+    }
+
+    expect(add("mock13").colour).toBeNull();
+  });
+
+  it("lists each name's colour in the session and the overview", () => {
+    const { add, db, alice, state } = setup();
+    const carol = add("carol");
+    const session = state(alice.token);
+
+    expect(readOverview(db).names.map((entry) => entry.colour)).toEqual([null, null, carol.colour]);
+    expect(session.status === "registered" && session.names.map((entry) => entry.colour)).toEqual([
+      null,
+      null,
+      "blue",
+    ]);
+  });
+});
+
+describe("a person changes their own profile", () => {
+  const own = (fixture: ReturnType<typeof setup>, update: Parameters<typeof updateOwnProfile>[2]) =>
+    updateOwnProfile(fixture.db, fixture.bob.deviceId, update, fixture.options);
+  const nameOf = (db: Db, id: number) =>
+    db.prepare("SELECT name FROM names WHERE id = ?").pluck().get(id);
+
+  it("renames the person without the admin right and logs old and new name", () => {
+    const fixture = setup();
+
+    own(fixture, { name: "Bobby" });
+
+    expect(nameOf(fixture.db, fixture.bob.nameId)).toBe("Bobby");
+    expect(logOf(fixture.db)[0]).toEqual(["Bobby", "name_renamed", "bob to Bobby"]);
+  });
+
+  it("keeps each rename entry reading the same after a later rename", () => {
+    const fixture = setup();
+
+    own(fixture, { name: "Bobby" });
+    own(fixture, { name: "Rob" });
+
+    expect(logOf(fixture.db).slice(0, 2)).toEqual([
+      ["Rob", "name_renamed", "Bobby to Rob"],
+      ["Rob", "name_renamed", "bob to Bobby"],
+    ]);
+  });
+
+  it("allows a change of case only", () => {
+    const fixture = setup();
+
+    own(fixture, { name: "Bob" });
+
+    expect(nameOf(fixture.db, fixture.bob.nameId)).toBe("Bob");
+  });
+
+  it("refuses a name another person has, in any case, and changes nothing", () => {
+    const fixture = setup();
+    const before = logOf(fixture.db);
+
+    expect(() => own(fixture, { name: "ALICE" })).toThrow(NameTakenError);
+
+    expect(nameOf(fixture.db, fixture.bob.nameId)).toBe("bob");
+    expect(logOf(fixture.db)).toEqual(before);
+  });
+
+  it("writes no log entry when the name is the same letter for letter", () => {
+    const fixture = setup();
+
+    own(fixture, { name: "bob" });
+
+    expect(logOf(fixture.db)).toEqual([]);
+  });
+
+  it("sets a free colour and logs nothing", () => {
+    const fixture = setup();
+
+    own(fixture, { colour: "teal" });
+
+    expect(fixture.db.prepare("SELECT colour FROM names WHERE name = 'bob'").pluck().get()).toBe("teal");
+    expect(logOf(fixture.db)).toEqual([]);
+  });
+
+  it("refuses a colour another person holds and lists the taken colours", () => {
+    const fixture = setup();
+    fixture.db.prepare("UPDATE names SET colour = 'red' WHERE name = 'alice'").run();
+    fixture.db.prepare("UPDATE names SET colour = 'blue' WHERE name = 'bob'").run();
+
+    const attempt = () => own(fixture, { colour: "red" });
+
+    expect(attempt).toThrow(ColourTakenError);
+    expect(attempt).toThrow(expect.objectContaining({ takenColours: ["red"] }));
+  });
+
+  it("accepts the colour the person already holds", () => {
+    const fixture = setup();
+    fixture.db.prepare("UPDATE names SET colour = 'blue' WHERE name = 'bob'").run();
+
+    expect(() => own(fixture, { colour: "blue" })).not.toThrow();
+  });
+
+  it("leaves the name alone when the colour in the same request is refused", () => {
+    const fixture = setup();
+    fixture.db.prepare("UPDATE names SET colour = 'red' WHERE name = 'alice'").run();
+
+    expect(() => own(fixture, { name: "Bobby", colour: "red" })).toThrow(ColourTakenError);
+
+    expect(nameOf(fixture.db, fixture.bob.nameId)).toBe("bob");
+    expect(logOf(fixture.db)).toEqual([]);
+  });
+
+  it("refuses a device whose name is disabled", () => {
+    const fixture = setup();
+    fixture.update(fixture.bob.nameId, { isDisabled: true });
+
+    expect(() => own(fixture, { name: "Bobby" })).toThrow(DeviceBlockedError);
   });
 });
