@@ -88,4 +88,9 @@ describe("WeekView", () => {
     expect(within(button).getByRole("img")).toHaveAccessibleName("bob");
     expect(document.querySelector(".editor-badge")).toBeNull();
   });
+
+  test("makes the copy that holds a lane open as wide as a joined chip, so both wrap alike", () => {
+    const css = readComponentCss("../views/WeekView");
+    expect(css).toMatch(/\.event-button--gap \{\s*flex: none;\s*width: calc\(100% \+ var\(--gap-tight\)\);/);
+  });
 });
