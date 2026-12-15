@@ -1,4 +1,5 @@
 .event-form {
+  outline: none; /* focus lands here only so that no input opens a keyboard; it is not a control */
   font-family: var(--font-family-body);
   color: var(--text-main);
   background: var(--bg-surface);

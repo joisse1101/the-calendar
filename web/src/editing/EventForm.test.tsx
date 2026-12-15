@@ -6,6 +6,7 @@ import { createMockServer, type MockServer } from "../api/mockServer";
 import { hasCoarseTarget, readComponentCss } from "../components/cssRules";
 import { EventForm } from "./EventForm";
 import { TEST_SESSION, TestSession } from "../test/session";
+import { setViewportWidth } from "../test/mockViewport";
 import { TEST_TIME_ZONE } from "../test/timeZone";
 
 // jsdom does not implement the modal methods of <dialog>, so stub them.
@@ -65,6 +66,46 @@ async function savedEvent() {
   await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   return onSaved.mock.calls[0][0] as CalendarEvent;
 }
+
+describe("EventForm initial focus", () => {
+  test("a new event focuses the title", () => {
+    renderNew();
+    expect(titleInput()).toHaveFocus();
+  });
+
+  test("an existing event focuses the dialog, not an input, so no keyboard opens", async () => {
+    renderEdit();
+    const dialog = screen.getByRole("dialog", { name: "Edit event" });
+    expect(dialog).toHaveFocus();
+    expect(titleInput()).not.toHaveFocus();
+    await userEvent.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  test("an existing event on a phone focuses the sheet, and Escape closes it", async () => {
+    setViewportWidth(390);
+    try {
+      renderEdit();
+      const sheet = screen.getByRole("dialog", { name: "Edit event" });
+      expect(sheet).toHaveFocus();
+      expect(titleInput()).not.toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      expect(onClose).toHaveBeenCalled();
+    } finally {
+      setViewportWidth(1280);
+    }
+  });
+
+  test("a new event on a phone focuses the title", () => {
+    setViewportWidth(390);
+    try {
+      renderNew();
+      expect(titleInput()).toHaveFocus();
+    } finally {
+      setViewportWidth(1280);
+    }
+  });
+});
 
 describe("EventForm layout and fields", () => {
   test("new mode is a labelled dialog with the selected day and 12:00", () => {
