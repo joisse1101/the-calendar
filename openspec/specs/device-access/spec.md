@@ -21,7 +21,7 @@ The system SHALL identify a browser by a secret it keeps between visits, set by 
 - **THEN** it is treated as a new device
 
 ### Requirement: Device state
-The system SHALL answer `POST /api/device/session` with the device's state: `pending` with its code and expiry, `registered` with its name and admin right, or `blocked` when its name is disabled. This SHALL be the only API request that an unregistered or blocked device is served.
+The system SHALL answer `POST /api/device/session` with the device's state: `pending` with its code and expiry, `registered` with its name, its name id, its admin right and every name with its id and disabled flag in id order, or `blocked` when its name is disabled. This SHALL be the only API request that an unregistered or blocked device is served.
 
 #### Scenario: New device
 - **WHEN** a browser with no identity asks for its state
@@ -29,7 +29,7 @@ The system SHALL answer `POST /api/device/session` with the device's state: `pen
 
 #### Scenario: Registered device
 - **WHEN** a registered device under an enabled name asks for its state
-- **THEN** it receives `registered` with its name and whether it is an admin
+- **THEN** it receives `registered` with its name, its name id, whether it is an admin and the list of names
 
 #### Scenario: Blocked device
 - **WHEN** a device whose name is disabled asks for its state

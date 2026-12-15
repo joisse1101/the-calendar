@@ -4,6 +4,7 @@ import {
   createEvent,
   deleteEvent,
   getAdminOverview,
+  getEvent,
   listChangeLog,
   listEvents,
   onDeviceRefused,
@@ -16,13 +17,15 @@ import {
 import { ApiError } from "./errors";
 import { createMockServer, type MockServer } from "./mockServer";
 
-const RANGE = { from: "2030-01-01T00:00:00.000Z", to: "2030-12-31T23:59:59.000Z" };
+const RANGE = { from: "2030-03-01T00:00:00.000Z", to: "2030-05-31T23:59:59.000Z" };
 const fields = {
   title: "Dentist",
-  category: "personal",
   start: "2030-05-02T14:00:00.000Z",
   end: "2030-05-02T15:00:00.000Z",
   allDay: false,
+  timeZone: "UTC",
+  people: [],
+  repeat: null,
 };
 
 let server: MockServer;
@@ -75,6 +78,19 @@ describe("api client", () => {
     expect(error.status).toBe(409);
     expect(error.code).toBe("version_conflict");
     expect(error.current?.version).toBe(1);
+  });
+
+  it("reads one occurrence of a series and deletes it alone", async () => {
+    const repeat = { freq: "week" as const, every: 1, days: [3], monthBy: "date" as const, ends: "never" as const };
+    const created = await createEvent({ ...fields, repeat });
+    const target = { scope: "one" as const, occurrenceDate: "2030-05-09" };
+
+    const occurrence = await getEvent(created.id, target.occurrenceDate);
+    await deleteEvent(created.id, created.version, target);
+
+    expect(occurrence).toMatchObject({ start: "2030-05-09T14:00:00.000Z", occurrenceDate: "2030-05-09" });
+    expect((await caught(getEvent(created.id, target.occurrenceDate))).status).toBe(404);
+    expect((await getEvent(created.id)).version).toBe(2);
   });
 
   it("throws an ApiError with status 429 when rate limited", async () => {

@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "./CalendarApp";
+import { SessionProvider } from "../session/SessionProvider";
 import { TestSession } from "../test/session";
+import { TEST_TIME_ZONE } from "../test/timeZone";
 
 // jsdom does not implement the modal methods of <dialog>, so stub them.
 beforeAll(() => {
@@ -22,7 +24,7 @@ function at(day: number, hour: number): string {
 let server: MockServer;
 
 beforeEach(() => {
-  server = createMockServer([{ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) }]);
+  server = createMockServer([{ title: "Standup", start: at(4, 9), end: at(4, 10) }]);
   vi.stubGlobal("fetch", server.fetch);
 });
 
@@ -61,7 +63,8 @@ describe("CalendarApp", () => {
     renderApp();
     await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Add event" })));
     expect(screen.getByLabelText("Date")).toHaveValue("2030-03-04");
-    expect(screen.getByLabelText("Time")).toHaveValue("12:00");
+    expect(screen.getByLabelText("Starts")).toHaveValue("12:00");
+    expect(screen.getByLabelText("Ends (optional)")).toHaveValue("");
   });
 
   test("editing an event sends its version and the view shows the new values", async () => {
@@ -71,19 +74,19 @@ describe("CalendarApp", () => {
     const title = within(dialog).getByRole("textbox", { name: "Title" });
     await userEvent.clear(title);
     await userEvent.type(title, "Retro");
-    fireEvent.change(within(dialog).getByLabelText("Time"), { target: { value: "10:00" } });
+    fireEvent.change(within(dialog).getByLabelText("Starts"), { target: { value: "08:00" } });
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
 
     expect(await within(screen.getByRole("main")).findByText("Retro")).toBeInTheDocument();
     expect(within(screen.getByRole("main")).queryByText("Standup")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     const [stored] = server.events();
-    expect(stored).toMatchObject({ title: "Retro", version: 2, start: at(4, 10), end: at(4, 11) });
+    expect(stored).toMatchObject({ title: "Retro", version: 2, start: at(4, 8), end: at(4, 10) });
     expect(server.writes()).toEqual([{ action: "edited", eventId: 1, editor: "alice" }]);
   });
 
   test("after a save, a month read earlier shows no remembered events while it is read again", async () => {
-    server.seed({ title: "April fair", category: "holiday", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
+    server.seed({ title: "April fair", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
     const main = () => within(screen.getByRole("main"));
     await main().findByText("Standup");
@@ -105,7 +108,7 @@ describe("CalendarApp", () => {
   });
 
   test("a save that finds the event changed keeps the typed text and forgets the month read earlier", async () => {
-    server.seed({ title: "April fair", category: "holiday", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
+    server.seed({ title: "April fair", start: new Date(2030, 3, 2, 9).toISOString(), end: new Date(2030, 3, 2, 10).toISOString() });
     render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
     const main = () => within(screen.getByRole("main"));
     await main().findByText("Standup");
@@ -120,7 +123,7 @@ describe("CalendarApp", () => {
     await server.fetchAs("carol")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Moved", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
+      body: JSON.stringify({ title: "Moved", start: at(4, 9), end: at(4, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null, version: 1 }),
     });
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
@@ -133,6 +136,40 @@ describe("CalendarApp", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("grid", { name: "April 2030" })).toBeInTheDocument();
     expect(main().queryByText("April fair")).toBeNull();
+  });
+
+  test("the edit form names who last changed the event", async () => {
+    await server.fetchAs("bob")("/api/events/1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null, version: 1 }),
+    });
+    renderApp();
+    await within(screen.getByRole("main")).findByText("Last changed by bob");
+    await userEvent.click(screen.getByRole("button", { name: /Standup/ }));
+    expect(within(screen.getByRole("dialog", { name: "Edit event" })).getByText("Last changed by bob")).toBeInTheDocument();
+  });
+
+  test("a name disabled while the form was open is dropped after the refused save", async () => {
+    render(
+      <SessionProvider>
+        <CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />
+      </SessionProvider>,
+    );
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Add event" })));
+    const dialog = screen.getByRole("dialog", { name: "New event" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Swimming");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Just me" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "bob" }));
+    server.setDisabled("bob", true);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("The list of names changed.");
+    await waitFor(() => expect(within(dialog).queryByRole("button", { name: "bob" })).toBeNull());
+    expect(within(dialog).getByRole("button", { name: "alice" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.events().find((event) => event.title === "Swimming")?.people).toEqual([1]);
   });
 
   test("a failed save keeps the form open and the view unchanged", async () => {
@@ -236,10 +273,12 @@ describe("CalendarApp deletion", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title: "Moved",
-        category: stored.category,
         start: stored.start,
         end: stored.end,
         allDay: stored.allDay,
+        timeZone: TEST_TIME_ZONE,
+        people: stored.people,
+        repeat: null,
         version: stored.version,
       }),
     });
@@ -298,7 +337,7 @@ describe("CalendarApp recent changes", () => {
       await server.fetchAs("bob")("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Entry ${count}`, category: "task", start: at(5, 9), end: at(5, 10), allDay: false }),
+        body: JSON.stringify({ title: `Entry ${count}`, start: at(5, 9), end: at(5, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null }),
       });
     }
     renderApp();
@@ -310,76 +349,132 @@ describe("CalendarApp recent changes", () => {
   });
 });
 
-describe("CalendarApp last editor in a long log", () => {
-  async function addEvents(count: number, day: number, editor: string) {
-    for (let index = 0; index < count; index += 1) {
-      await server.fetchAs(editor)("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Filler ${index}`, category: "task", start: at(day, 9), end: at(day, 10), allDay: false }),
-      });
-    }
-  }
-
-  /** The URLs of the reads of older pages the app has made. */
-  let olderReads: string[];
-
-  beforeEach(() => {
-    olderReads = [];
-    const answer = server.fetch;
-    vi.stubGlobal("fetch", (...args: Parameters<typeof fetch>) => {
-      if (String(args[0]).includes("before=")) olderReads.push(String(args[0]));
-      return answer(...args);
-    });
-  });
-
-  function renderView(view: "week" | "day") {
-    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView={view} />, { wrapper: TestSession });
-  }
-
+describe("CalendarApp last editor", () => {
   function main() {
     return within(screen.getByRole("main"));
   }
 
-  test.each(["week", "day"] as const)("the %s view keeps the badge of an event followed by more than 50 newer changes", async (view) => {
-    await addEvents(1, 6, "carol");
-    await addEvents(300, 20, "bob");
-    renderView(view);
-    if (view === "day") {
-      // The seeded Standup has no log entry, so the day with carol's event is the one checked.
-      await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Next" })));
-      await userEvent.click(screen.getByRole("button", { name: "Next" }));
-    }
-
-    expect(await main().findByRole("img", { name: "carol" })).toBeInTheDocument();
-    expect(olderReads).toEqual(["/api/change-log?limit=200&before=252", "/api/change-log?limit=200&before=52"]);
+  test("is named from updatedBy, whatever the log holds", async () => {
+    server = createMockServer([{ title: "Standup", start: at(4, 9), end: at(4, 10), updatedBy: 3 }]);
+    vi.stubGlobal("fetch", server.fetch);
+    renderApp();
+    expect(await main().findByText("Last changed by carol")).toBeInTheDocument();
+    expect(main().getByRole("img", { name: "carol" })).toBeInTheDocument();
   });
 
-  test("a write after the older pages were read keeps the badges and reads no page again", async () => {
-    await server.fetchAs("carol")("/api/events/1", {
+  test("shows nothing for an event nobody is known to have changed", async () => {
+    renderApp();
+    expect(await main().findByText("Standup")).toBeInTheDocument();
+    expect(screen.getByRole("main").querySelector(".editor-badge")).toBeNull();
+  });
+
+  test("names each date of a series by who changed it", async () => {
+    const weekly = {
+      freq: "week" as const,
+      every: 1,
+      days: [0],
+      monthBy: "date" as const,
+      ends: "never" as const,
+    };
+    server = createMockServer([
+      { title: "Choir", start: at(4, 9), end: at(4, 10), timeZone: TEST_TIME_ZONE, repeat: weekly, updatedBy: 1 },
+    ]);
+    vi.stubGlobal("fetch", server.fetch);
+    await server.fetchAs("bob")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10), allDay: false, version: 1 }),
+      body: JSON.stringify({
+        title: "Choir",
+        start: at(11, 9),
+        end: at(11, 10),
+        allDay: false,
+        timeZone: TEST_TIME_ZONE,
+        people: [],
+        repeat: null,
+        scope: "one",
+        occurrenceDate: "2030-03-11",
+        version: 1,
+      }),
     });
-    await addEvents(60, 20, "bob");
-    renderView("day");
-    expect(await afterEffects(main().findByRole("img", { name: "carol" }))).toBeInTheDocument();
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
+    expect(await main().findByText("Last changed by alice")).toBeInTheDocument();
+    for (let day = 0; day < 7; day += 1) await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await main().findByText("Last changed by bob")).toBeInTheDocument();
+  });
+});
 
-    await userEvent.click(screen.getByRole("button", { name: "Add event" }));
-    const dialog = screen.getByRole("dialog", { name: "New event" });
-    await userEvent.type(within(dialog).getByRole("textbox", { name: "Title" }), "Lunch");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
+describe("CalendarApp deletion of part of a series", () => {
+  const weekly = { freq: "week" as const, every: 1, days: [0], monthBy: "date" as const, ends: "never" as const };
 
-    expect(await main().findByRole("img", { name: "alice" })).toBeInTheDocument();
-    expect(main().getByRole("img", { name: "carol" })).toBeInTheDocument();
-    expect(olderReads).toHaveLength(1);
+  /** Opens Monday 11 March of a weekly "Choir" and asks to delete it with `scope` chosen. */
+  async function askToDelete(scope: "This event" | "This and following" | "All events") {
+    server = createMockServer([{ title: "Choir", start: at(4, 9), end: at(4, 10), timeZone: TEST_TIME_ZONE, repeat: weekly }]);
+    vi.stubGlobal("fetch", server.fetch);
+    render(<CalendarApp initialDate={new Date(2030, 2, 11)} initialView="day" />, { wrapper: TestSession });
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Choir/ })));
+    const form = screen.getByRole("dialog", { name: "Edit event" });
+    await userEvent.click(within(form).getByRole("radio", { name: scope }));
+    await userEvent.click(within(form).getByRole("button", { name: "Delete event" }));
+    return screen.getByRole("dialog", { name: "Delete this event?" });
+  }
+
+  test("This event names the one date and removes only it", async () => {
+    const dialog = await askToDelete("This event");
+    expect(dialog).toHaveAccessibleDescription(
+      'This removes "Choir" for everyone. Only the one on 11 Mar. The change is recorded under alice.',
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope: "one", occurrenceDate: "2030-03-11" });
+    expect(server.events()).toMatchObject([{ id: 1, repeat: weekly }]);
   });
 
-  test("an event with no log entry stops the search at the start of the log", async () => {
-    await addEvents(60, 20, "bob");
-    renderView("day");
-    expect(await main().findByText("Standup")).toBeInTheDocument();
-    await waitFor(() => expect(olderReads).toHaveLength(1));
-    expect(main().queryByRole("img")).toBeNull();
+  test("This and following names the date and every one after it and ends the series before it", async () => {
+    const dialog = await askToDelete("This and following");
+    expect(dialog).toHaveAccessibleDescription(
+      'This removes "Choir" for everyone. The one on 11 Mar and every one after it. The change is recorded under alice.',
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope: "following", occurrenceDate: "2030-03-11" });
+    expect(server.events()).toMatchObject([{ id: 1, repeat: { ends: "date", until: "2030-03-10" } }]);
+  });
+
+  test("All events says every event in the series and removes it", async () => {
+    const dialog = await askToDelete("All events");
+    expect(dialog).toHaveAccessibleDescription(
+      'This removes "Choir" for everyone. Every event in the series. The change is recorded under alice.',
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope: "all", occurrenceDate: "2030-03-11" });
+    expect(server.events()).toEqual([]);
+  });
+
+  test("a series that changed meanwhile is not deleted and the dialog says so", async () => {
+    const dialog = await askToDelete("All events");
+    await server.fetchAs("bob")("/api/events/1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Choir (bob)",
+        start: at(4, 9),
+        end: at(4, 10),
+        allDay: false,
+        timeZone: TEST_TIME_ZONE,
+        people: [],
+        repeat: weekly,
+        scope: "all",
+        occurrenceDate: "2030-03-11",
+        version: 1,
+      }),
+    });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("This event changed meanwhile, so it was not deleted.");
+    expect(server.events()).toHaveLength(1);
   });
 });

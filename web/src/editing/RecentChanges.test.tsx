@@ -16,8 +16,8 @@ afterEach(() => {
 describe("RecentChanges", () => {
   test("lists entries in the given order with first name, verb and title", () => {
     const entries = [
-      { id: 2, eventId: 1, editor: "Bob Smith", action: "edited" as const, eventTitle: "Team lunch", at: "2030-01-02T10:00:00.000Z" },
-      { id: 1, eventId: 1, editor: "Alice Doe", action: "added" as const, eventTitle: "Team lunch", at: "2030-01-01T10:00:00.000Z" },
+      { id: 2, eventId: 1, editor: "Bob Smith", action: "edited" as const, eventTitle: "Team lunch", at: "2030-01-02T10:00:00.000Z", scope: null, occurrenceDate: null },
+      { id: 1, eventId: 1, editor: "Alice Doe", action: "added" as const, eventTitle: "Team lunch", at: "2030-01-01T10:00:00.000Z", scope: null, occurrenceDate: null },
     ];
     render(<RecentChanges log={log({ entries })} />);
     const items = within(screen.getByRole("list", { name: "Recent changes" })).getAllByRole("listitem");
@@ -28,11 +28,29 @@ describe("RecentChanges", () => {
     expect(screen.getByText("Every change is saved under the name on the device that made it.")).toBeInTheDocument();
   });
 
+  test("ends an entry for part of a series with its scope", () => {
+    const base = { eventId: 1, editor: "alice", eventTitle: "Pottery class", at: "2030-01-02T10:00:00.000Z" };
+    const entries = [
+      { ...base, id: 4, action: "removed" as const, scope: "all" as const, occurrenceDate: null },
+      { ...base, id: 3, action: "edited" as const, scope: "following" as const, occurrenceDate: "2030-12-12" },
+      { ...base, id: 2, action: "edited" as const, scope: "one" as const, occurrenceDate: "2030-12-12" },
+      { ...base, id: 1, action: "added" as const, scope: null, occurrenceDate: null },
+    ];
+    render(<RecentChanges log={log({ entries })} />);
+    const text = screen.getAllByRole("listitem").map((item) => item.querySelector(".change-list__text")?.textContent);
+    expect(text).toEqual([
+      "alice removed Pottery class (all events)",
+      "alice edited Pottery class (this and following, 12 Dec)",
+      "alice edited Pottery class (this event, 12 Dec)",
+      "alice added Pottery class",
+    ]);
+  });
+
   test("a removal a minute ago reads as a sentence with the time under it", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2030, 0, 1, 12, 1));
     const entries = [
-      { id: 1, eventId: 1, editor: "Carol Doe", action: "removed" as const, eventTitle: "Old standup", at: new Date(2030, 0, 1, 12, 0).toISOString() },
+      { id: 1, eventId: 1, editor: "Carol Doe", action: "removed" as const, eventTitle: "Old standup", at: new Date(2030, 0, 1, 12, 0).toISOString(), scope: null, occurrenceDate: null },
     ];
     render(<RecentChanges log={log({ entries })} />);
     const item = screen.getByRole("listitem");
@@ -41,7 +59,7 @@ describe("RecentChanges", () => {
   });
 
   test("shows names and titles as text, never as markup", () => {
-    const entries = [{ id: 1, eventId: 1, editor: "<img/src=x>", action: "removed" as const, eventTitle: "<b>t</b>", at: "2030-01-01T10:00:00.000Z" }];
+    const entries = [{ id: 1, eventId: 1, editor: "<img/src=x>", action: "removed" as const, eventTitle: "<b>t</b>", at: "2030-01-01T10:00:00.000Z", scope: null, occurrenceDate: null }];
     render(<RecentChanges log={log({ entries })} />);
     expect(screen.getByRole("listitem").querySelector(".change-list__text")).toHaveTextContent("<img/src=x> removed <b>t</b>");
     expect(document.querySelector("img")).toBeNull();

@@ -108,18 +108,23 @@ describe("device state", () => {
     expect(session).toMatchObject({ status: "pending", expiresAt: "2026-05-01T08:10:00.000Z" });
   });
 
-  it("gives a registered device its name, admin right and all names in the order added", () => {
+  it("gives a registered device its name, name id, admin right and all names in id order", () => {
     const fixture = setup();
-    const { token } = register(fixture, "carol", true);
-    addName(fixture.db, "alice");
+    const { token, nameId } = register(fixture, "carol", true);
+    const aliceId = addName(fixture.db, "alice");
+    fixture.db.prepare("UPDATE names SET is_disabled = 1 WHERE id = ?").run(aliceId);
 
     const { session } = fixture.visit(token);
 
     expect(session).toEqual({
       status: "registered",
+      nameId,
       name: "carol",
       isAdmin: true,
-      names: ["carol", "alice"],
+      names: [
+        { id: nameId, name: "carol", isDisabled: false },
+        { id: aliceId, name: "alice", isDisabled: true },
+      ],
     });
   });
 

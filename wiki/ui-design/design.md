@@ -6,7 +6,7 @@ This section says how the shared tokens, the theme and the components work and w
 
 ### Token naming
 
-Tokens are CSS custom properties in one stylesheet, `web/src/styles/tokens.css`, and every other stylesheet refers to them with `var(--name)`. The names are those of the design system "The Calendar", such as `--bg-main`, `--brand-accent` and `--event-work`, so a value in the design and in the code is found under one name. Mapping the new values onto the earlier placeholder names was passed over because the names are part of what was asked for. The app adds names only where the design system has none, such as the spacing scale. A test fails when any other stylesheet holds a literal colour or size, so the token file stays the only place for them.
+Tokens are CSS custom properties in one stylesheet, `web/src/styles/tokens.css`, and every other stylesheet refers to them with `var(--name)`. The names are those of the design system "The Calendar", such as `--bg-main`, `--brand-accent` and `--editor-0`, so a value in the design and in the code is found under one name. Mapping the new values onto the earlier placeholder names was passed over because the names are part of what was asked for. The app adds names only where the design system has none, such as the spacing scale. A test fails when any other stylesheet holds a literal colour or size, so the token file stays the only place for them.
 
 ### Theme approach
 
@@ -18,7 +18,7 @@ Headings use Newsreader and body text uses Inter, set once on the page in `web/s
 
 ### Contrast rule
 
-A test holds a list of text and background pairs, reads the real values from the token file for each theme, computes the WCAG contrast ratio and fails below 4.5:1. An event tint is half transparent, so the test first mixes it over the card and page backgrounds and then checks the main text colour on the result. Control borders, accent outlines and the focus colour are checked at 3:1 on the card and page backgrounds. Reading the real file means a changed value is checked with no extra work, which is also why colours are written as hex. A browser-based contrast tool was passed over because it is slower and cannot run in the unit tests.
+A test holds a list of text and background pairs, reads the real values from the token file for each theme, computes the WCAG contrast ratio and fails below 4.5:1. The tint of an event chip is mostly transparent, so the test first mixes each of its six colours over the card and page backgrounds and then checks the title and time text on the result. A bar on the phone's day grid is mixed the same way, with the `--band-mix` share of a colour over the card background. A bar shared by several people is striped across, so each person's initials are checked over every person's tint and not only their own. The group icon is checked at 3:1 on Everyone's tint. Control borders, accent outlines and the focus colour are checked at 3:1 on the card and page backgrounds. Reading the real file means a changed value is checked with no extra work, which is also why colours are written as hex. A browser-based contrast tool was passed over because it is slower and cannot run in the unit tests.
 
 ### Semantic elements
 
@@ -34,7 +34,7 @@ The `--tap` token sets the minimum target to 2.75rem, which is 44 px, and each i
 
 ### Chip text
 
-EventChip is one line: a category dot, an optional time and the title on a tint. The category name is in the chip for screen readers but not shown, because the design draws no room for it. Sighted users get the word from the legend, from the day view, which writes it in each row, and from the event form. Showing it on every chip was passed over because it pushed month cells apart.
+EventChip shows the marks, an optional time and the title on a tint. The tint is the colour of who the event is for at 18%, mixed in the chip's stylesheet with `color-mix`. The colour comes from a class (`p0` to `p3`, `p-all` or `p-many`) that sets `--pc`, defined once in `web/src/components/PeopleMarks.css`, so marks, chips and phone dots cannot drift apart. The repeat mark is the design's loop icon (`RepeatIcon` in `web/src/components/icons.tsx`) at the size of the marks' icons, in the muted colour, pushed to the end of the line with an auto margin so the title keeps its place. A blank chip has the tint and no marks or text, for a day covered by a month bar and for an empty row. The time is muted, except on Everyone's tint, where muted text falls below 4.5:1 over a month cell outside the month and the time uses the main text colour.
 
 ## Checked and unchecked
 

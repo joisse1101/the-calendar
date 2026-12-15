@@ -1,0 +1,78 @@
+/* The colour of each toggle is --pc, set by the person class in PeopleMarks.css. */
+.people-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-tight);
+}
+
+.people-picker__label {
+  margin-right: var(--space-1);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+
+.people-picker__divider {
+  align-self: stretch;
+  width: var(--hairline);
+  margin: var(--space-2) var(--space-1);
+  background: var(--border-color);
+}
+
+.people-picker--stacked .people-picker__label {
+  flex: 1 0 100%;
+}
+
+.people-picker--stacked .people-picker__divider {
+  display: none;
+}
+
+.people-picker__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-tight);
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  font-family: var(--font-family-body);
+  font-size: var(--font-sm);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: var(--hairline) solid var(--input-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.people-picker__toggle[aria-pressed="true"] {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--pc) 18%, var(--bg-surface));
+  border-color: var(--pc);
+  box-shadow: inset 0 0 0 var(--hairline) var(--pc);
+}
+
+/* The hidden bold copy holds the width, so pressing a toggle moves nothing. */
+.people-picker__text {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.people-picker__text::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.people-picker__toggle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--focus-ring-width);
+}
+
+@media (pointer: coarse) {
+  .people-picker__toggle {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

@@ -15,7 +15,7 @@ type Gate =
   | { status: "failed"; isRateLimited: boolean }
   | { status: "pending"; code: string; isNewCode: boolean }
   | { status: "blocked" }
-  | { status: "registered"; name: string; isAdmin: boolean; names: string[]; isWelcome: boolean };
+  | (Extract<DeviceSession, { status: "registered" }> & { isWelcome: boolean });
 
 function gateAfterAnswer(previous: Gate, answer: DeviceSession): Gate {
   if (answer.status === "blocked") return { status: "blocked" };
@@ -94,7 +94,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const session = useMemo<Session | undefined>(() => {
     if (gate.status !== "registered") return undefined;
-    return { name: gate.name, isAdmin: gate.isAdmin, names: gate.names, refresh: askAfterChange };
+    const { nameId, name, isAdmin, names } = gate;
+    return { nameId, name, isAdmin, names, refresh: askAfterChange };
   }, [gate, askAfterChange]);
 
   if (gate.status === "loading") return <LoadingScreen />;

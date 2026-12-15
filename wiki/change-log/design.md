@@ -18,7 +18,7 @@ GET `/api/change-log` returns entries with id, eventId, editor, action, eventTit
 
 ### The page shows the name and never sets it
 
-`web/src/components/DeviceAccount.tsx` shows "This device" and the name from the session, in the header or as a strip on a phone. It is placed through the account slot of the page shell, which `web/src/editing/CalendarApp.tsx` fills. The browser stores no name.
+`web/src/components/DeviceAccount.tsx` shows "This device" and the name from the session, in the header or as a strip on a phone. It is placed through the account slot of the page shell, which `web/src/editing/CalendarApp.tsx` fills. The phone strip also draws the dark mode switch that `CalendarApp` hands to it. The browser stores no name; the people filter keeps only name ids, see the [calendar views design](../calendar-views/design.md#filtering-by-people).
 
 ### Refresh after every write
 
@@ -34,9 +34,13 @@ A read that gets no answer shows the offline banner instead of a load error. On 
 
 ### Last editor of an event
 
-The newest log entry for an event id names that event's last editor. The hook in `web/src/editing/useLastEditors.ts` finds it for the events on screen, which the calendar page reports to CalendarApp, and the views draw the names as EditorBadges. The event form shows only the name the next save will use.
+The server stores the name id of the last editor on the event (`updatedBy`) and answers it with each event, see the [server design](../calendar-server/design.md). The day view and `CalendarApp` find that id among the session's names, disabled ones included, and draw the name as an EditorBadge. The other views draw none, because the badge would be a second coloured initial beside the marks of who the event is for. The edit form names the last editor too, which CalendarApp hands to it from the same lookup. An id the session does not list yet shows nothing, and `useUnknownNames` asks for the session again so the name appears.
 
-The 50 entries of the list are not enough once the log is longer, because an event that has not changed for a while falls off them. For a shown event that is not among them, the hook reads older pages of 200 entries with `before`, until every shown event is found, the log ends or 10 pages have been read. It keeps what it has read, so moving between periods or saving does not read a page again, and the reads stay well under the rate limit. If more than 50 changes arrive between two reloads there is a hole in what it kept, so it starts again from the newest page. An event whose newest change is older than the 10 pages shows no badge. A server endpoint for the last editor was passed over because the existing paging is enough at this size.
+This replaced a hook that read the change log, with older pages when the 50 newest entries did not mention an event. A series needs the editor of each date, which a log with one row per action against the series cannot give, and the stored id needs no extra reads and has no limit on how old the change is. The hook and its paging were removed.
+
+### Wording for part of a series
+
+A change or delete of a series is one row against the series id, with a scope (`one`, `following` or `all`) and the occurrence date, both null for an event that does not repeat. `ChangeList` ends such a row with "(this event, 12 Dec)", "(this and following, 12 Dec)" or "(all events)", the date as the app's other short dates. The new record that `one` or `following` makes gets no row of its own, so one action is one line.
 
 ### The name never limits which events
 

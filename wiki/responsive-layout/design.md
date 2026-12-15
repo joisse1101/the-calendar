@@ -26,11 +26,12 @@ The routes are `/`, `/changes` and `/admin`, and an unknown path falls back to `
 | --- | --- | --- | --- | --- |
 | View selector | shown | shown | shown | not hidden |
 | Month grid | hidden | shown | shown | script |
-| Day grid with dots and day list | shown | hidden | hidden | script |
+| Day grid with bars and dots, and day list | shown | hidden | hidden | script |
 | Tab bar | shown | hidden | hidden | script |
+| People filter bar | hidden | shown | shown | script |
+| People filter button | shown | hidden | hidden | script |
+| People filter sheet, once opened | shown | hidden | hidden | script |
 | Recent changes panel | hidden | shown | shown | CSS |
-| Colour legend | shown | shown | shown | not hidden |
-| Editor badge in month cells | hidden | hidden | shown | CSS |
 | Name indicator | shown | shown | shown | not hidden |
 | Admin link (admin devices only) | shown | shown | shown | not hidden |
 
@@ -38,11 +39,15 @@ Visitors at the same width see the same parts, except that only admins see the A
 
 ### Phone page
 
-`web/src/views/PhoneCalendar.tsx` draws the day grid, the legend, the day list and the footer button. The view a phone shows is the chosen view, except that the day view shows as the month, so widening the screen brings the day view back. A phone therefore reads the same range a desktop reads in month and week view, and width changes no data. A week strip that always read one week was replaced for this reason.
+`web/src/views/PhoneCalendar.tsx` draws the day grid, the day list and the footer button. The view a phone shows is the chosen view, except that the day view shows as the month, so widening the screen brings the day view back. A phone therefore reads the same range a desktop reads in month and week view, and width changes no data. A week strip that always read one week was replaced for this reason.
+
+A day's dots are counted in script, not clipped by CSS, so that "+N" can say how many are left out. The counting uses the design's fixed row width.
+
+An event over several days is a band, drawn by `web/src/views/PhoneBand.tsx` from the lanes of `web/src/lib/lanes.ts`, and the first two lanes of a week are banded. The bands share the week's grid row with the day cells, so each cell and band names its column. A band is hidden from screen readers and lets taps through, so the day's button stays the only control and its name carries the event. A day under one or two bands moves its dots below them.
 
 The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: one day is reachable by Tab, and the arrow, Home and End keys move from it. On a phone the focused element is the day's button inside its `gridcell`, which carries `aria-selected`.
 
-`web/src/components/PageShell.tsx` draws the name indicator below the header on a phone and leaves the header's moon icon out. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Dark" switch above both tabs, so there is only one switch to keep in step. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
+`web/src/components/PageShell.tsx` draws the name indicator below the header on a phone and leaves the header's moon icon out. The "Dark" switch sits in that strip, so the Calendar and the Changes tab both have it. `web/src/components/DeviceAccount.tsx` takes it as a property that only `CalendarApp` passes, so the admin page's header has none. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Showing" button on the Calendar tab only. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
 
 ### Admin page
 
@@ -50,7 +55,7 @@ The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: o
 
 ### Month cells
 
-A month cell is about 75 px wide on a tablet, so each event is a one-line chip whose title is cut short with "..." instead of wrapping. The grid columns are `minmax(0, 1fr)`, which stops a long title from widening its column.
+The bar of an event over several days is the first chip of its run, sized in `web/src/views/MonthView.css` from the cell's content width, its padding and the line between cells. A month cell is about 75 px wide on a tablet, so a chip's title is cut short with "..." instead of wrapping, and at tablet width the marks overlap further to keep the marks and time on one row. The grid columns are `minmax(0, 1fr)`, which stops a long title from widening its column.
 
 ### Theme and native controls
 
@@ -58,11 +63,15 @@ Each theme in `web/src/styles/tokens.css` sets `color-scheme`, so the browser dr
 
 ### Sheet
 
-One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. Wider widths keep the dialog. A sheet library was passed over to avoid a new dependency.
+One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form, the people filter and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. Wider widths keep the dialog. The panel is at most 92% of the screen high, as in the design, so the header stays in view behind the scrim and a long form scrolls inside. A sheet library was passed over to avoid a new dependency.
+
+### The repeat fields in the sheet and the dialog
+
+`web/src/editing/RepeatFields.tsx` is one component for every width, drawn in the form's own column, so a sheet and a dialog differ only in their frame. The dialog's maximum height is the token `--form-max-height` and it scrolls inside, so a form with the custom box open is reachable on a short screen. The weekday toggles are a seven-column grid, and under the coarse pointer the grid becomes `auto-fit` columns of at least `--tap`, so they wrap instead of shrinking below the tap size or widening the sheet. The fixed widths of the number and date fields are the tokens `--field-short` and `--field-medium`. The summary line has a one-line `min-height` and the pressed state of a toggle changes colour and outline but not weight, so neither moves anything. Unchecked: the wrapping of the toggles at 320 px in a real browser, since jsdom does not lay the page out.
 
 ### Touch targets and no sideways scroll
 
-The token `--tap` is 44 px. Each interactive class sets it as a minimum height and width inside `@media (pointer: coarse)`, and `web/src/components/touch-targets.test.ts` lists the classes and fails when one is missing. The day grid runs to both edges of the screen, so its seven columns stay at least 44 px wide down to 320 px. The page sets a maximum width of 100% and hides horizontal overflow, grid columns use `minmax(0, ...)` and long words wrap, so nothing widens the page. The tokens `--tabbar-h` and `--footer-h` are the heights of the fixed bars, and at phone width the page adds that much room at the foot.
+The token `--tap` is 44 px. Each interactive class sets it as a minimum height and width inside `@media (pointer: coarse)`, and `web/src/components/touch-targets.test.ts` lists the classes and fails when one is missing, the form's weekday toggles and radio choices among them. The day grid runs to both edges of the screen, so its seven columns stay at least 44 px wide down to 320 px. The page sets a maximum width of 100% and hides horizontal overflow, grid columns use `minmax(0, ...)` and long words wrap, so nothing widens the page. The tokens `--tabbar-h` and `--footer-h` are the heights of the fixed bars, and at phone width the page adds that much room at the foot.
 
 ### Contrast
 

@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useViewport } from "../hooks/useViewport";
 import { EditorBadge } from "./EditorBadge";
 import "./Button.css";
@@ -11,13 +11,15 @@ export interface DeviceAccountProps {
   isAdmin: boolean;
   /** Left out on the admin page itself, which has no Admin link. */
   onOpenAdmin?: () => void;
+  /** The dark mode switch, drawn in the phone strip only; wider screens have theirs in the header. */
+  themeSwitch?: ReactNode;
 }
 
 /**
  * The fixed "This device" indicator, which nothing can change, with the Admin link for admins.
  * A phone shows it as a strip below the header, wider screens inside the header.
  */
-export function DeviceAccount({ name, isAdmin, onOpenAdmin }: DeviceAccountProps) {
+export function DeviceAccount({ name, isAdmin, onOpenAdmin, themeSwitch }: DeviceAccountProps) {
   const isPhone = useViewport() === "phone";
 
   function openAdmin(event: MouseEvent) {
@@ -44,6 +46,7 @@ export function DeviceAccount({ name, isAdmin, onOpenAdmin }: DeviceAccountProps
         <span className="device-strip__who">
           This device: <strong>{name}</strong>
         </span>
+        {themeSwitch}
         {adminLink}
       </div>
     );

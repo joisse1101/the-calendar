@@ -8,7 +8,7 @@ This section says how the web page decides what a device may see, with the reaso
 
 `web/src/session/SessionProvider.tsx` sits above the app, asks `POST /api/device/session` for the device's state and renders the app only when the answer is registered. A waiting or blocked device gets a screen from `web/src/session/GateScreens.tsx` instead. The app is left unmounted rather than hidden because its reads would be refused, and each refusal would start another state request until the rate limit was reached. The server's check is what protects the data; the screens only tell the person what is happening.
 
-A registered device reads its name, admin right and the list of names through `useSession` in `web/src/session/SessionContext.ts`.
+A registered device reads its name and that name's id, its admin right and the list of names through `useSession` in `web/src/session/SessionContext.ts`.
 
 ### One state request at a time
 
@@ -28,7 +28,7 @@ A state request that fails leaves the screen or the calendar as it is. Only befo
 
 ### Badge colours follow the names
 
-The registered answer lists every name in the order added, and `web/src/lib/people.ts` gives a name the colour of its place in that list, one of four. A name that is not listed gets a colour worked out from its characters. The list is as fresh as the last state answer. The admin page asks for the state each time it reads its names, so a name added there has its own colour at once. On the calendar, a name added from another device has the fallback colour until the page is loaded again.
+The registered answer gives `nameId`, the id of the device's own name, and every name with its id and disabled flag, in id order. Events say who they are for by those ids, and the disabled flag tells a disabled name from an unknown one. A name's colour follows its place in id order, one of four. Ids are handed out in the order names are added, so no colour changed when the ids joined the answer. `web/src/lib/people.ts` still looks a badge's colour up by the name's text, from the list that `useNames` gives. A name that is not listed gets a colour worked out from its characters. The list is as fresh as the last state answer. The admin page asks for the state each time it reads its names, so a name added there has its own colour at once. On the calendar, a name added from another device has the fallback colour until the page is loaded again.
 
 ### A removed device
 

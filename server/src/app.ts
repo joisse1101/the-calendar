@@ -2,9 +2,11 @@ import {
   deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
+  eventRangeSchema,
   eventUpdateSchema,
   nameInputSchema,
   nameUpdateSchema,
+  occurrenceQuerySchema,
   type ErrorBody,
   type ErrorCode,
 } from "@calendar/shared";
@@ -25,10 +27,12 @@ import {
 } from "./devices.js";
 import {
   NotFoundError,
+  RefusedError,
   VersionConflictError,
   createEvent,
   deleteEvent,
   getEvent,
+  getOccurrence,
   listChangeLog,
   listEvents,
   updateEvent,
@@ -75,11 +79,6 @@ class BadRequestError extends Error {
     this.name = "BadRequestError";
   }
 }
-
-const rangeQuerySchema = z.object({
-  from: z.iso.datetime(),
-  to: z.iso.datetime(),
-});
 
 const digitsSchema = z
   .string()
@@ -217,13 +216,14 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   });
 
   app.get("/api/events", (c) => {
-    const { from, to } = parseOrThrow(rangeQuerySchema, c.req.query());
+    const { from, to } = parseOrThrow(eventRangeSchema, c.req.query());
     return c.json({ events: listEvents(db, from, to) });
   });
 
   app.get("/api/events/:id", (c) => {
     const id = readPathId(c);
-    const event = getEvent(db, id);
+    const { occurrenceDate } = parseOrThrow(occurrenceQuerySchema, c.req.query());
+    const event = occurrenceDate === undefined ? getEvent(db, id) : getOccurrence(db, id, occurrenceDate);
     if (!event) {
       throw new NotFoundError(id);
     }
@@ -263,7 +263,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   app.notFound((c) => errorResponse(c, 404, "not_found", "Route not found"));
 
   app.onError((error, c) => {
-    if (error instanceof BadRequestError) {
+    if (error instanceof BadRequestError || error instanceof RefusedError) {
       return errorResponse(c, 400, "bad_request", error.message);
     }
     if (error instanceof DeviceUnregisteredError) {

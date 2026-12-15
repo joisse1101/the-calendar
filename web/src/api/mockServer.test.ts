@@ -2,20 +2,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockServer, type MockServer } from "./mockServer";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
-const RANGE = "from=2030-01-01T00:00:00.000Z&to=2030-12-31T23:59:59.000Z";
+const RANGE = "from=2030-03-01T00:00:00.000Z&to=2030-03-31T23:59:59.000Z";
 
 const standup = {
   title: "Standup",
-  category: "work",
   start: "2030-03-04T09:00:00.000Z",
   end: "2030-03-04T09:15:00.000Z",
+  timeZone: "UTC",
 };
 
 function put(version: number): RequestInit {
   return {
     method: "PUT",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ ...standup, title: "Renamed", allDay: false, version }),
+    body: JSON.stringify({ ...standup, title: "Renamed", allDay: false, people: [], repeat: null, version }),
   };
 }
 
@@ -51,7 +51,7 @@ describe("mock server", () => {
     const created = await server.fetch("/api/events", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ...standup, allDay: false, editor: "bob" }), // ignored
+      body: JSON.stringify({ ...standup, allDay: false, people: [], repeat: null, editor: "bob" }), // ignored
     });
 
     expect(created.status).toBe(201);
@@ -118,7 +118,7 @@ describe("mock server", () => {
     const created = await server.fetch("/api/events", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ ...standup, allDay: false }),
+      body: JSON.stringify({ ...standup, allDay: false, people: [], repeat: null }),
     });
     const event = (await created.json()) as { id: number };
     await server.fetch(`/api/events/${event.id}`, put(1));
@@ -143,6 +143,153 @@ describe("mock server", () => {
   });
 });
 
+describe("mock server ends", () => {
+  it.each([
+    ["holds its start", "2030-03-04T00:00:00.000Z", 1],
+    ["begins after its start", "2030-03-04T09:00:00.001Z", 0],
+  ])("treats an event without an end as its start when the range %s", async (_case, from, count) => {
+    const server = createMockServer([{ ...standup, end: null }]);
+
+    const response = await server.fetch(`/api/events?from=${from}&to=2030-03-31T23:59:59.000Z`);
+
+    expect((await response.json()).events).toHaveLength(count);
+  });
+
+  it("answers 400 for a timed end at the start and stores nothing", async () => {
+    const server = createMockServer();
+
+    const response = await server.fetch("/api/events", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ...standup, end: standup.start, allDay: false, people: [], repeat: null }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(server.events()).toEqual([]);
+  });
+});
+
+describe("mock server people", () => {
+  const post = (server: MockServer, people: number[]) =>
+    server.fetch("/api/events", send("POST", { ...standup, repeat: null, people }));
+  const edit = (server: MockServer, people: number[], version = 1) =>
+    server.fetch("/api/events/1", send("PUT", { ...standup, repeat: null, people, version }));
+
+  it("seeds an event for Everyone unless people are given", () => {
+    const server = createMockServer([standup, { ...standup, people: [2] }]);
+
+    expect(server.events().map((event) => event.people)).toEqual([[], [2]]);
+  });
+
+  it("stores ids sorted and once, and every enabled name as Everyone", async () => {
+    const server = createMockServer();
+
+    await post(server, [2, 1, 2]);
+    await post(server, [3, 2, 1]);
+
+    expect(server.events().map((event) => event.people)).toEqual([[1, 2], []]);
+  });
+
+  it.each([
+    ["an unknown id", [9]],
+    ["a disabled name", [2]],
+  ])("answers 400 naming people for %s and stores nothing", async (_case, people) => {
+    const server = createMockServer();
+    server.setDisabled("bob", true);
+
+    const response = await post(server, people);
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.message).toMatch(/^people: /);
+    expect(server.events()).toEqual([]);
+  });
+
+  it("keeps a disabled name the event already has", async () => {
+    const server = createMockServer([{ ...standup, people: [2] }]);
+    server.setDisabled("bob", true);
+
+    expect((await edit(server, [2])).status).toBe(200);
+    expect(server.events()[0].people).toEqual([2]);
+  });
+
+  it("answers 409, not 400, for a stale edit with an unknown id", async () => {
+    const server = createMockServer([standup]);
+
+    expect((await edit(server, [9], 5)).status).toBe(409);
+  });
+});
+
+describe("mock server series", () => {
+  /** Mondays; 4 March 2030 is one. */
+  const repeat = { freq: "week" as const, every: 1, days: [0], monthBy: "date" as const, ends: "never" as const };
+  const weekly = { ...standup, repeat };
+  const monday = { start: "2030-03-11T09:00:00.000Z", end: "2030-03-11T09:15:00.000Z" };
+  const change = { ...standup, ...monday, title: "Retro", people: [], repeat: null, version: 1 };
+  const target = { scope: "one", occurrenceDate: "2030-03-11" };
+
+  const listed = async (server: MockServer) =>
+    ((await (await server.fetch(`/api/events?${RANGE}`)).json()) as { events: unknown[] }).events;
+
+  it("lists each occurrence of a seeded series with its own date", async () => {
+    const server = createMockServer([weekly]);
+
+    expect(await listed(server)).toMatchObject(
+      ["2030-03-04", "2030-03-11", "2030-03-18", "2030-03-25"].map((occurrenceDate) => ({
+        id: 1,
+        version: 1,
+        occurrenceDate,
+      })),
+    );
+    expect(server.events()).toMatchObject([{ occurrenceDate: null }]);
+  });
+
+  it("changes one date, answering the new event and logging the series", async () => {
+    const server = createMockServer([weekly]);
+
+    const response = await server.fetch("/api/events/1", send("PUT", { ...change, ...target }));
+
+    expect(await response.json()).toMatchObject({ id: 2, title: "Retro", repeat: null, updatedBy: 1 });
+    expect(server.events()).toMatchObject([
+      { id: 1, version: 2, updatedBy: null },
+      { id: 2, version: 1 },
+    ]);
+    expect(await listed(server)).toHaveLength(4);
+    expect(server.changeLog()).toMatchObject([{ eventId: 1, eventTitle: "Retro", ...target }]);
+  });
+
+  it.each([
+    ["without a scope", {}, /^scope: /],
+    ["on a date the series does not have", { ...target, occurrenceDate: "2030-03-12" }, /^occurrenceDate: /],
+  ])("answers 400 to a change %s", async (_case, sent, message) => {
+    const server = createMockServer([weekly]);
+
+    const response = await server.fetch("/api/events/1", send("PUT", { ...change, ...sent }));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.message).toMatch(message);
+    expect(server.events()).toMatchObject([{ version: 1 }]);
+  });
+
+  it("deletes this and following", async () => {
+    const server = createMockServer([weekly]);
+    const body = { version: 1, scope: "following", occurrenceDate: "2030-03-18" };
+
+    const response = await server.fetch("/api/events/1", send("DELETE", body));
+
+    expect(response.status).toBe(204);
+    expect(await listed(server)).toHaveLength(2);
+    expect(server.changeLog()).toMatchObject([{ action: "removed", scope: "following" }]);
+  });
+
+  it("answers 400 to a range of more than 100 days", async () => {
+    const server = createMockServer();
+
+    const response = await server.fetch("/api/events?from=2030-01-01T00:00:00.000Z&to=2030-05-01T00:00:00.000Z");
+
+    expect(response.status).toBe(400);
+  });
+});
+
 function send(method: string, body?: unknown): RequestInit {
   return { method, headers: JSON_HEADERS, body: body === undefined ? undefined : JSON.stringify(body) };
 }
@@ -162,11 +309,19 @@ describe("mock server devices", () => {
   });
 
   it("starts registered to alice, an admin, with every name", async () => {
-    expect(await sessionOf(createMockServer())).toEqual({
+    const server = createMockServer();
+    server.setDisabled("carol", true);
+
+    expect(await sessionOf(server)).toEqual({
       status: "registered",
+      nameId: 1,
       name: "alice",
       isAdmin: true,
-      names: ["alice", "bob", "carol"],
+      names: [
+        { id: 1, name: "alice", isDisabled: false },
+        { id: 2, name: "bob", isDisabled: false },
+        { id: 3, name: "carol", isDisabled: true },
+      ],
     });
   });
 

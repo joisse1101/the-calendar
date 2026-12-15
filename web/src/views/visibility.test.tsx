@@ -27,9 +27,9 @@ function at(day: number, hour: number): string {
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   const server = createMockServer([
-    { title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) },
-    { title: "Late review", category: "task", start: at(4, 16), end: at(4, 17) },
-    { title: "Lunch", category: "personal", start: at(5, 12), end: at(5, 13) },
+    { title: "Standup", start: at(4, 9), end: at(4, 10) },
+    { title: "Late review", start: at(4, 16), end: at(4, 17) },
+    { title: "Lunch", start: at(5, 12), end: at(5, 13) },
   ]);
   vi.stubGlobal("fetch", server.fetch);
 });
@@ -51,29 +51,22 @@ function present(container: HTMLElement): Record<string, boolean> {
     "month grid": container.querySelector(".month-view") !== null,
     "phone day grid and day list": container.querySelector(".phone-calendar") !== null,
     "tab bar": screen.queryByRole("navigation", { name: "Main" }) !== null,
+    "people filter bar": screen.queryByRole("group", { name: "Showing" }) !== null,
+    "people filter button": screen.queryByRole("button", { name: /^Showing:/ }) !== null,
+    "people filter sheet": screen.queryByRole("dialog", { name: "Whose calendar" }) !== null,
     // Kept in the markup at every width; CSS hides it at phone width.
     "recent-changes panel": container.querySelector(".recent-changes") !== null,
-    legend: screen.queryByRole("list", { name: "Event categories" }) !== null,
-    // Seeded events have no log entry, so no badge renders here; tabletLayout.test.tsx covers it.
-    "editor badge in month cell": expectedBadge(container),
     "name indicator": container.querySelector(".device-account, .device-strip") !== null,
     "admin link (admin devices only)": screen.queryByRole("link", { name: "Admin" }) !== null,
   };
-}
-
-function expectedBadge(container: HTMLElement): boolean {
-  // The badge lives inside a month cell, so the check is that the grid exists.
-  return container.querySelector(".month-view") !== null;
 }
 
 /** What the visibility table says is in the markup: shown parts, plus parts that CSS hides. */
 function expectedInMarkup(viewport: Viewport): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   for (const row of VISIBILITY) {
-    out[row.part] = isShown(row, viewport) || (row.hiddenBy === "css" && row.part !== "editor badge in month cell");
+    out[row.part] = isShown(row, viewport) || row.hiddenBy === "css";
   }
-  // The badge lives inside the month grid, so it is in the markup wherever the grid is.
-  out["editor badge in month cell"] = out["month grid"];
   return out;
 }
 
@@ -83,11 +76,13 @@ describe("who sees what", () => {
       setViewportWidth(width);
       expect(viewportFor(width)).toBe(viewport);
       const { container, unmount } = renderApp();
-      await screen.findByRole("list", { name: "Event categories" });
+      await screen.findByRole("heading", { level: 1 });
       await waitFor(() => {
         expect(screen.queryByRole("status", { name: "" })).toBeNull();
         expect(container.querySelector(".calendar-page__status")).toBeNull();
       });
+      const opener = screen.queryByRole("button", { name: /^Showing:/ });
+      if (opener) await userEvent.click(opener);
       expect(present(container), `at ${width}px`).toEqual(expectedInMarkup(viewport));
       unmount();
     }
@@ -99,8 +94,6 @@ describe("who sees what", () => {
     expect(phone).toMatch(/\.recent-changes\s*\{\s*display:\s*none;/);
     const narrow = shell.slice(shell.indexOf("@media (max-width: 1023px)"));
     expect(narrow).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    const month = readComponentCss("../views/MonthView");
-    expect(month.slice(month.indexOf("@media (max-width: 1023px)"))).toMatch(/\.month-view__badge\s*\{\s*display:\s*none;/);
   });
 
   test("every row of the table is shown at some width, and parts hidden somewhere name how", () => {

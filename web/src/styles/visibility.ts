@@ -22,9 +22,11 @@ export const VISIBILITY: readonly VisibilityRow[] = [
   { part: "month grid", phone: false, tablet: true, desktop: true, hiddenBy: "script" },
   { part: "phone day grid and day list", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
   { part: "tab bar", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
+  { part: "people filter bar", phone: false, tablet: true, desktop: true, hiddenBy: "script" },
+  { part: "people filter button", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
+  // Opened by the filter button, so it is in the markup only while open.
+  { part: "people filter sheet", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
   { part: "recent-changes panel", phone: false, tablet: true, desktop: true, hiddenBy: "css" },
-  { part: "legend", phone: true, tablet: true, desktop: true },
-  { part: "editor badge in month cell", phone: false, tablet: false, desktop: true, hiddenBy: "css" },
   { part: "name indicator", phone: true, tablet: true, desktop: true },
   { part: "admin link (admin devices only)", phone: true, tablet: true, desktop: true },
 ];

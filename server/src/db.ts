@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import { upgradeToIds } from "./upgradeToIds.js";
+import { upgradeToOptionalEnds } from "./upgradeToOptionalEnds.js";
 
 export type Db = Database.Database;
 
@@ -69,6 +70,36 @@ export const MIGRATIONS: readonly SchemaStep[] = [
   );
   `,
   upgradeToIds,
+  "ALTER TABLE events DROP COLUMN category",
+  // Who each event is for; no rows means Everyone. No foreign key to events, so that a later step
+  // can rebuild that table without touching these rows.
+  `
+  CREATE TABLE event_people (
+    event_id INTEGER NOT NULL,
+    name_id  INTEGER NOT NULL REFERENCES names (id),
+    PRIMARY KEY (event_id, name_id)
+  );
+  `,
+  upgradeToOptionalEnds,
+  // Repeats. A series is one events row with a rule; event_exceptions holds the dates taken out of
+  // it, without a foreign key for the same reason as event_people.
+  `
+  ALTER TABLE events ADD COLUMN repeat_rule TEXT;
+  ALTER TABLE events ADD COLUMN updated_by INTEGER REFERENCES names (id);
+  ALTER TABLE events ADD COLUMN local_start INTEGER;
+  ALTER TABLE events ADD COLUMN local_end INTEGER;
+  UPDATE events SET updated_by =
+    (SELECT editor_id FROM change_log WHERE event_id = events.id ORDER BY id DESC LIMIT 1);
+
+  CREATE TABLE event_exceptions (
+    event_id INTEGER NOT NULL,
+    date     TEXT NOT NULL,
+    PRIMARY KEY (event_id, date)
+  );
+
+  ALTER TABLE change_log ADD COLUMN scope TEXT CHECK (scope IN ('one', 'following', 'all'));
+  ALTER TABLE change_log ADD COLUMN occurrence_date TEXT;
+  `,
 ];
 
 export function getSchemaVersion(db: Db): number {

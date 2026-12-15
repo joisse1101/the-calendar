@@ -1,14 +1,30 @@
 import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, applySchema, getSchemaVersion, openDatabase } from "./db.js";
+import { getEvent, listChangeLog } from "./events.js";
 import { UpgradeBlockedError } from "./upgradeToIds.js";
 
 function insertEvent(db: ReturnType<typeof openDatabase>, start: string, end: string): void {
   db.prepare(
-    `INSERT INTO events (title, category, start, end, created_at, updated_at)
-     VALUES ('Team lunch', 'social', ?, ?, ?, ?)`,
+    `INSERT INTO events (title, start, end, created_at, updated_at)
+     VALUES ('Team lunch', ?, ?, ?, ?)`,
   ).run(start, end, start, start);
 }
+
+/** For a database older than the step that drops the category column. */
+function insertEventWithCategory(db: ReturnType<typeof openDatabase>): void {
+  db.prepare(
+    `INSERT INTO events (title, category, start, end, created_at, updated_at)
+     VALUES ('Team lunch', 'social', '2026-05-02T10:00:00.000Z', '2026-05-02T12:00:00.000Z',
+             '2026-05-01T08:00:00.000Z', '2026-05-01T08:00:00.000Z')`,
+  ).run();
+}
+
+/** The event columns that every schema version has. */
+const KEPT_EVENT_COLUMNS = "id, title, start, end, all_day, version, created_at, updated_at";
+
+/** The change-log columns from the step that gave it ids, up to the one for repeats. */
+const KEPT_LOG_COLUMNS = "id, event_id, editor_id, action, event_title, at";
 
 describe("openDatabase", () => {
   it("creates the events and change_log tables", () => {
@@ -36,27 +52,27 @@ describe("openDatabase", () => {
 
   it("records the schema version and does not reapply it", () => {
     const db = openDatabase(":memory:");
-    expect(getSchemaVersion(db)).toBe(3);
+    expect(getSchemaVersion(db)).toBe(7);
     expect(() => applySchema(db)).not.toThrow();
-    expect(getSchemaVersion(db)).toBe(3);
+    expect(getSchemaVersion(db)).toBe(7);
   });
 
   it("keeps events and log rows when it upgrades a step 1 database", () => {
     const db = new Database(":memory:");
     db.exec(MIGRATIONS[0]);
     db.pragma("user_version = 1");
-    insertEvent(db, "2026-05-02T10:00:00.000Z", "2026-05-02T11:00:00.000Z");
+    insertEventWithCategory(db);
     db.prepare(
       `INSERT INTO change_log (event_id, editor, action, event_title, at)
        VALUES (1, 'alice', 'added', 'Team lunch', '2026-05-01T08:00:00.000Z')`,
     ).run();
-    const readEvents = () => db.prepare("SELECT * FROM events").all();
+    const readEvents = () => db.prepare(`SELECT ${KEPT_EVENT_COLUMNS} FROM events`).all();
     const eventsBefore = readEvents();
     const logBefore = db.prepare("SELECT * FROM change_log").all();
 
     applySchema(db);
 
-    expect(getSchemaVersion(db)).toBe(3);
+    expect(getSchemaVersion(db)).toBe(7);
     expect(readEvents()).toEqual(eventsBefore);
     const logAfter = db
       .prepare(
@@ -69,6 +85,44 @@ describe("openDatabase", () => {
       { name: "alice", is_disabled: 1 },
     ]);
     expect(db.prepare("SELECT count(*) AS n FROM devices").get()).toEqual({ n: 0 });
+  });
+
+  it("drops only the category when it upgrades a database from before the category step", () => {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, 3));
+    insertEventWithCategory(db);
+    db.exec(`
+      INSERT INTO names (name) VALUES ('alice');
+      INSERT INTO devices (token_hash, name_id, label) VALUES ('mock-hash', 1, 'Phone');
+      INSERT INTO change_log (event_id, editor_id, action, event_title, at)
+      VALUES (1, 1, 'added', 'Team lunch', '2026-05-01T08:00:00.000Z');
+    `);
+    const readKept = () => ({
+      events: db.prepare(`SELECT ${KEPT_EVENT_COLUMNS} FROM events`).all(),
+      log: db.prepare(`SELECT ${KEPT_LOG_COLUMNS} FROM change_log`).all(),
+      names: db.prepare("SELECT * FROM names").all(),
+      devices: db.prepare("SELECT * FROM devices").all(),
+    });
+    const before = readKept();
+
+    applySchema(db);
+
+    expect(readKept()).toEqual(before);
+    const columns = db.prepare("SELECT name FROM pragma_table_info('events')").pluck().all();
+    expect(columns.join(", ")).toBe(
+      `${KEPT_EVENT_COLUMNS}, time_zone, repeat_rule, updated_by, local_start, local_end`,
+    );
+  });
+
+  it("reads existing events as Everyone when it adds the people table", () => {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, 3));
+    insertEventWithCategory(db);
+
+    applySchema(db);
+
+    expect(getEvent(db, 1)?.people).toEqual([]);
+    expect(db.prepare("SELECT count(*) AS n FROM event_people").get()).toEqual({ n: 0 });
   });
 
   it("stops at step 2 when a stored row cannot be converted", () => {
@@ -102,6 +156,179 @@ describe("openDatabase", () => {
     expect(() => applySchema(db, [...MIGRATIONS, failingStep])).toThrow("mock failure");
 
     expect(readState()).toEqual(before);
+  });
+});
+
+describe("upgrade to optional ends", () => {
+  type OpenDb = ReturnType<typeof openDatabase>;
+
+  /** The steps a database had before this upgrade. */
+  const PREVIOUS_STEPS = MIGRATIONS.slice(0, 5);
+
+  /** A database at the previous schema version, holding the names alice and bob. */
+  function setupPrevious(): OpenDb {
+    const db = new Database(":memory:");
+    applySchema(db, PREVIOUS_STEPS);
+    db.exec("INSERT INTO names (name) VALUES ('alice'), ('bob')");
+    return db;
+  }
+
+  function addEvent(db: OpenDb, start: string, end: string, isAllDay = false): number {
+    const result = db
+      .prepare(
+        `INSERT INTO events (title, start, end, all_day, created_at, updated_at, version)
+         VALUES ('Team lunch', ?, ?, ?, '2026-05-01T08:00:00.000Z', '2026-05-01T09:00:00.000Z', 3)`,
+      )
+      .run(start, end, isAllDay ? 1 : 0);
+    return Number(result.lastInsertRowid);
+  }
+
+  const readEnds = (db: OpenDb) => db.prepare("SELECT end FROM events ORDER BY id").pluck().all();
+  const addLunch = (db: OpenDb) => addEvent(db, "2026-05-02T10:00:00.000Z", "2026-05-02T12:00:00.000Z");
+
+  it("keeps every event, person row, log row, name and device", () => {
+    const db = setupPrevious();
+    addLunch(db);
+    db.exec(`
+      INSERT INTO event_people (event_id, name_id) VALUES (1, 2);
+      INSERT INTO devices (token_hash, name_id, label) VALUES ('mock-hash', 1, 'Phone');
+      INSERT INTO change_log (event_id, editor_id, action, event_title, at)
+      VALUES (1, 1, 'added', 'Team lunch', '2026-05-01T08:00:00.000Z');
+    `);
+    const readKept = () => ({
+      events: db.prepare(`SELECT ${KEPT_EVENT_COLUMNS} FROM events`).all(),
+      people: db.prepare("SELECT * FROM event_people").all(),
+      log: db.prepare(`SELECT ${KEPT_LOG_COLUMNS} FROM change_log`).all(),
+      names: db.prepare("SELECT * FROM names").all(),
+      devices: db.prepare("SELECT * FROM devices").all(),
+    });
+    const before = readKept();
+
+    applySchema(db);
+
+    expect(getSchemaVersion(db)).toBe(7);
+    expect(readKept()).toEqual(before);
+    expect(getEvent(db, 1)).toMatchObject({ timeZone: null, people: [2] });
+  });
+
+  it("removes the end of each timed event that lasts exactly one hour", () => {
+    const db = setupPrevious();
+    addEvent(db, "2026-05-02T10:00:00.000Z", "2026-05-02T11:00:00.000Z");
+    // The same instants written differently, so that only comparing instants finds the hour.
+    addEvent(db, "2026-05-02T10:00:00Z", "2026-05-02T11:00:00.000Z");
+
+    applySchema(db);
+
+    expect(readEnds(db)).toEqual([null, null]);
+  });
+
+  it.each([
+    ["a half-hour event", "2026-05-02T10:00:00.000Z", "2026-05-02T10:30:00.000Z", false],
+    ["a timed event spanning days", "2026-05-02T22:00:00.000Z", "2026-05-04T02:00:00.000Z", false],
+    ["a timed event ending at its start", "2026-05-02T10:00:00.000Z", "2026-05-02T10:00:00.000Z", false],
+    ["an all-day event", "2026-05-02T00:00:00.000Z", "2026-05-02T23:59:00.000Z", true],
+    ["an all-day event lasting one hour", "2026-05-02T10:00:00.000Z", "2026-05-02T11:00:00.000Z", true],
+  ])("keeps the end of %s", (_case, start, end, isAllDay) => {
+    const db = setupPrevious();
+    addEvent(db, start, end, isAllDay);
+
+    applySchema(db);
+
+    expect(readEnds(db)).toEqual([end]);
+  });
+
+  it.each([
+    ["the newest event was deleted", [2]],
+    ["every event was deleted", [1, 2]],
+  ])("does not reuse an id when %s", (_case, deletedIds) => {
+    const db = setupPrevious();
+    addLunch(db);
+    addLunch(db);
+    for (const id of deletedIds) db.prepare("DELETE FROM events WHERE id = ?").run(id);
+
+    applySchema(db);
+
+    expect(addLunch(db)).toBe(3);
+  });
+
+  it("starts at id 1 when there never was an event", () => {
+    const db = setupPrevious();
+
+    applySchema(db);
+
+    expect(addLunch(db)).toBe(1);
+  });
+
+  it("stops at a reference that points at no row and names its table and rowid", () => {
+    const db = setupPrevious();
+    addEvent(db, "2026-05-02T10:00:00.000Z", "2026-05-02T11:00:00.000Z");
+    db.pragma("foreign_keys = OFF");
+    db.exec("INSERT INTO event_people (event_id, name_id) VALUES (1, 99)");
+    db.pragma("foreign_keys = ON");
+
+    expect(() => applySchema(db)).toThrow(/event_people 1: points at no row/);
+
+    expect(getSchemaVersion(db)).toBe(5);
+    expect(readEnds(db)).toEqual(["2026-05-02T11:00:00.000Z"]);
+  });
+});
+
+describe("upgrade for repeats", () => {
+  /** A database at the previous schema version: two events, people, a log and a device. */
+  function setupPrevious(): ReturnType<typeof openDatabase> {
+    const db = new Database(":memory:");
+    applySchema(db, MIGRATIONS.slice(0, 6));
+    db.exec(`
+      INSERT INTO names (name) VALUES ('alice'), ('bob');
+      INSERT INTO devices (token_hash, name_id, label) VALUES ('mock-hash', 1, 'Phone');
+      INSERT INTO events (title, start, end, time_zone, version, created_at, updated_at)
+      VALUES ('Team lunch', '2026-05-02T10:00:00.000Z', NULL, 'UTC', 3,
+              '2026-05-01T08:00:00.000Z', '2026-05-01T09:00:00.000Z'),
+             ('Old entry', '2026-05-03T10:00:00.000Z', NULL, NULL, 1,
+              '2026-05-01T08:00:00.000Z', '2026-05-01T08:00:00.000Z');
+      INSERT INTO event_people (event_id, name_id) VALUES (1, 2);
+      INSERT INTO change_log (event_id, editor_id, action, event_title, at)
+      VALUES (1, 1, 'added', 'Team lunch', '2026-05-01T08:00:00.000Z'),
+             (1, 2, 'edited', 'Team lunch', '2026-05-01T09:00:00.000Z');
+    `);
+    return db;
+  }
+
+  it("keeps every row", () => {
+    const db = setupPrevious();
+    const readKept = () => ({
+      events: db.prepare(`SELECT ${KEPT_EVENT_COLUMNS}, time_zone FROM events`).all(),
+      people: db.prepare("SELECT * FROM event_people").all(),
+      log: db.prepare(`SELECT ${KEPT_LOG_COLUMNS} FROM change_log`).all(),
+      names: db.prepare("SELECT * FROM names").all(),
+      devices: db.prepare("SELECT * FROM devices").all(),
+    });
+    const before = readKept();
+
+    applySchema(db);
+
+    expect(readKept()).toEqual(before);
+  });
+
+  it("reads existing events as not repeating, last edited by the newest log row's editor", () => {
+    const db = setupPrevious();
+
+    applySchema(db);
+
+    expect(getEvent(db, 1)).toMatchObject({ repeat: null, occurrenceDate: null, updatedBy: 2, people: [2] });
+    expect(getEvent(db, 2)).toMatchObject({ repeat: null, updatedBy: null });
+    expect(listChangeLog(db).map(({ scope, occurrenceDate }) => [scope, occurrenceDate])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect(db.prepare("SELECT count(*) AS n FROM event_exceptions").get()).toEqual({ n: 0 });
+  });
+
+  it("refuses a log scope that is none of the three", () => {
+    const db = setupPrevious();
+    applySchema(db);
+
+    expect(() => db.exec("UPDATE change_log SET scope = 'some'")).toThrow(/CHECK/);
   });
 });
 

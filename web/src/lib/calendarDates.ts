@@ -1,5 +1,6 @@
 import type { CalendarEvent } from "@calendar/shared";
 import type { DateRange } from "../api/client";
+import type { DayItem } from "./groupByDay";
 
 /** Local midnight of the date's day. */
 export function startOfDay(date: Date): Date {
@@ -20,6 +21,14 @@ export function addMonths(date: Date, months: number): Date {
 /** The Monday of the date's week. */
 export function startOfWeek(date: Date): Date {
   return addDays(startOfDay(date), -((date.getDay() + 6) % 7));
+}
+
+const DAY_MS = 24 * 3_600_000;
+
+/** Calendar days from one local day to another; counted in UTC so a clock change does not matter. */
+export function daysBetween(from: Date, to: Date): number {
+  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((day(to) - day(from)) / DAY_MS);
 }
 
 export function isSameDay(a: Date, b: Date): boolean {
@@ -95,9 +104,34 @@ export function formatSelectedDay(date: Date): string {
   return `${WEEKDAY_FORMAT.format(date)} ${date.getDate()} ${LONG_MONTH_FORMAT.format(date)}`;
 }
 
+function formatClock(date: Date): string {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 /** Local start time as HH:MM, or "All day". */
 export function formatEventTime(event: CalendarEvent): string {
   if (event.allDay) return "All day";
+  return formatClock(new Date(event.start));
+}
+
+/** A timed event's end as HH:MM, only when it is later than the start and on the same local day. */
+export function shownEnd(event: Pick<CalendarEvent, "start" | "end" | "allDay">): string | null {
+  if (event.allDay || event.end === null) return null;
   const start = new Date(event.start);
-  return `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`;
+  const end = new Date(event.end);
+  return end > start && isSameDay(start, end) ? formatClock(end) : null;
+}
+
+/** "All day", "10:00" or "10:00 to 11:00", with ", day n of m" for a multi-day item. */
+export function formatTimeText({ event, day, days }: DayItem): string {
+  const end = shownEnd(event);
+  const time = end ? `${formatEventTime(event)} to ${end}` : formatEventTime(event);
+  return days > 1 ? `${time}, day ${day} of ${days}` : time;
+}
+
+/** A week chip's time: "10:00–11:00", "10:00", "All day" or "Day n of m". */
+export function formatWeekChipTime({ event, day, days }: DayItem): string {
+  if (days > 1) return `Day ${day} of ${days}`;
+  const end = shownEnd(event);
+  return end ? `${formatEventTime(event)}–${end}` : formatEventTime(event);
 }

@@ -1,12 +1,13 @@
-import type { CalendarEvent } from "@calendar/shared";
+import type { CalendarEvent, SeriesScope } from "@calendar/shared";
 import { useEffect, useRef, useState } from "react";
 import { AdminPage } from "../admin/AdminPage";
-import { DeviceAccount, TabBar } from "../components";
+import { DeviceAccount, TabBar, ThemeSwitch } from "../components";
 import { ConnectionProvider } from "../hooks/useConnection";
 import { useChangeLog } from "../hooks/useChangeLog";
 import { useViewport } from "../hooks/useViewport";
 import { useRoute } from "../routing/useRoute";
 import { readQuery, writeQuery } from "../routing/queryState";
+import { eventKey } from "../lib/groupByDay";
 import { useSession } from "../session/SessionContext";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
 import { CHANGE_LIMIT } from "./ChangeList";
@@ -14,7 +15,6 @@ import { ChangesTab } from "./ChangesTab";
 import { DeleteDialog } from "./DeleteDialog";
 import { EventForm } from "./EventForm";
 import { RecentChanges } from "./RecentChanges";
-import { useLastEditors } from "./useLastEditors";
 
 /** What a caller may set on the calendar page; the app supplies the rest. */
 export type CalendarAppProps = Pick<CalendarPageProps, "initialDate" | "initialView">;
@@ -42,7 +42,7 @@ export function CalendarApp(pageProps: CalendarAppProps) {
 
 function CalendarAppBody(pageProps: CalendarAppProps) {
   const { route, navigate } = useRoute();
-  const { name, isAdmin } = useSession();
+  const { name, isAdmin, names } = useSession();
   const isPhone = useViewport() === "phone";
   // Wider screens keep the list beside the calendar, so only a phone shows it in the calendar's place.
   const isChangesTab = isPhone && route === "changes";
@@ -50,8 +50,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
   const [initial] = useState(() => readQuery());
   const pageRef = useRef<CalendarPageHandle>(null);
   const [openForm, setOpenForm] = useState<OpenForm | undefined>();
-  const [deleting, setDeleting] = useState<CalendarEvent | undefined>();
-  // One fetch serves the list and the last editor of each event.
+  const [deleting, setDeleting] = useState<{ event: CalendarEvent; scope: SeriesScope } | undefined>();
   const log = useChangeLog(CHANGE_LIMIT);
   const reloadLog = log.reload;
   const isLogUnreachable = log.status === "error" && Boolean(log.error?.isNetworkFailure);
@@ -63,9 +62,6 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
       reloadLog();
     },
   };
-
-  const [shownIds, setShownIds] = useState<readonly number[]>([]);
-  const lastEditors = useLastEditors(log.entries, shownIds);
 
   function closeForm() {
     setOpenForm(undefined);
@@ -94,12 +90,12 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         initialDate={pageProps.initialDate ?? initial.date}
         initialView={pageProps.initialView ?? initial.view}
         onViewChange={writeQuery}
-        lastEditors={lastEditors}
-        onShownEventsChange={setShownIds}
         ref={pageRef}
         onAddEvent={(date) => setOpenForm({ mode: "new", date })}
         onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
-        account={<DeviceAccount name={name} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} />}
+        account={
+          <DeviceAccount name={name} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} themeSwitch={<ThemeSwitch />} />
+        }
         aside={<RecentChanges log={retryableLog} isOfflineBannerAbove />}
         changes={isChangesTab ? <ChangesTab log={retryableLog} /> : undefined}
         isLogUnreachable={isLogUnreachable}
@@ -109,11 +105,21 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onOutdated={onOutdated} />
       )}
       {openForm?.mode === "edit" && (
-        <EventForm key={openForm.event.id} mode="edit" event={openForm.event} onClose={closeForm} onSaved={onSaved} onOutdated={onOutdated} onDelete={setDeleting} />
+        <EventForm
+          key={eventKey(openForm.event)}
+          mode="edit"
+          event={openForm.event}
+          lastEditor={names.find((entry) => entry.id === openForm.event.updatedBy)?.name}
+          onClose={closeForm}
+          onSaved={onSaved}
+          onOutdated={onOutdated}
+          onDelete={(event, scope) => setDeleting({ event, scope })}
+        />
       )}
       {deleting && (
         <DeleteDialog
-          event={deleting}
+          event={deleting.event}
+          scope={deleting.scope}
           onCancel={() => setDeleting(undefined)}
           onDeleted={finishDelete}
           onStale={finishDelete}

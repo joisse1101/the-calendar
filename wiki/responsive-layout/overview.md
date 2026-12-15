@@ -29,28 +29,35 @@ Every width shows the same events, because one page holds the same data and only
 | --- | --- | --- | --- |
 | View selector | Month and Week, under the header | Month, Week and Day, in the header | Month, Week and Day, in the header |
 | Month grid | hidden | shown | shown |
-| Day grid with dots and day list | shown | hidden | hidden |
+| Day grid with bars and dots, and day list | shown | hidden | hidden |
 | Tab bar | shown | hidden | hidden |
 | Recent changes panel | hidden (the Changes tab) | under the calendar | beside the calendar |
-| Colour legend | shown | shown | shown |
-| Editor badge in month cells | hidden | hidden | shown |
 | "This device" name | a strip under the header | in the header | in the header |
 | Admin link, on admin devices only | in the strip | in the header | in the header |
-| Dark mode control | "Dark" switch beside the view choice | icon in the header | icon in the header |
+| People filter | "Showing" button that opens a sheet | "Showing" choice above the selected day | "Showing" choice above the selected day |
+| Dark mode control | "Dark" switch in the strip | icon in the header | icon in the header |
 
 Assumed: this table matches the Who sees what board, which is not supplied. It matches what the page does today.
 
 ## On a phone
 
-The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Under the header, a strip says "This device: alice" with the device's own name, and nothing there changes the name. An admin's strip also has the Admin link.
+The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Under the header, a strip says "This device: alice" with the device's own name, and nothing there changes the name. The strip also has the "Dark" switch, and an admin's strip the Admin link.
 
-The Calendar tab starts with a Month or Week choice and the "Dark" switch. Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number and up to three dots in the colours of its events' categories, today's number is filled and the chosen day is outlined. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
+The Calendar tab starts with a Month or Week choice and a "Showing: <names>" button with the marks of the chosen people. The button opens a "Whose calendar" sheet, see [Show only some people](../calendar-views/overview.md#show-only-some-people). Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number, and an event over several days is a bar across its days with the initials of who it is for, or the group icon, and its title. A week holds at most two bars over one day. Every other event, a third one over several days included, is a dot in the colour of who it is for. A dot is split between the colours of several people and drawn long for Everyone, and "+N" counts the events that have no room. Today's number is filled and the chosen day is outlined. A tap on a bar picks the day under it. A screen reader hears how many events a day has, who they are for, and the title and "day n of m" of each event over several days. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
 
-Tapping a day lists its events under the legend, in time order, each with the badge of who last changed it, under the date and the event count. A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
+Tapping a day lists its events under the grid, under the date and the event count: events over several days first, then all-day events, then timed events by start time. Each shows its marks, its time and the names, then the title. The time reads like "10:00 to 11:00", or "All day, day 2 of 3". A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
 
-The Changes tab shows the same header and strip, the "Dark" switch, "Recent changes" and the change list.
+The Changes tab shows "Recent changes" as its title, the same strip with the "Dark" switch, and the change list.
 
-Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. A sheet closes with its Cancel button or Escape, and focus goes back to the control that opened it.
+Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. The "Showing" button opens its sheet the same way. A sheet closes with Escape or its own button, Cancel on the form and "Done" on the filter, and focus goes back to the control that opened it.
+
+## The event form at each width
+
+The form has the same fields at every width, see [Add or edit an event](../calendar-views/overview.md#add-or-edit-an-event): the choice of what a change applies to for a date of a repeating series, the Title, the "All day" switch, the date and time fields, "Repeats" with its custom box and its line in words, and "Who is it for". On a phone it is a sheet that scrolls with the screen. On a tablet and a desktop it is a dialog of a fixed width, and a form that is taller than the screen, such as one with the custom box open, scrolls inside the dialog instead of leaving the screen.
+
+The number fields, the unit and monthly choices, the end date, the weekday toggles and the radio choices of "Ends" are at least 44 px tall on touch screens. The seven weekday toggles share a row where they fit and wrap to a second row where they do not, so the sheet never scrolls sideways. The line that says the rule in words keeps one line of height while it is empty, so no field moves when "Does not repeat" is chosen or a number is typed. The phone's Delete button is labelled "Delete", and it asks the same question as the wider "Delete event", with the sentence for the chosen part of a series.
+
+Unchecked: the form at 320, 390 and 768 px and at desktop width in a real browser, with the custom box open and the weekday toggles wrapped.
 
 ## The admin page
 
@@ -64,11 +71,11 @@ Only admins see this page. It has no tab bar and no dark mode control, and uses 
 
 ## Dark mode
 
-Every calendar screen has a control for the dark theme: the moon icon in the header on tablet and desktop, and the "Dark" switch on a phone. The choice is remembered in the browser.
+Every calendar screen has a control for the dark theme: the moon icon in the header on tablet and desktop, and the "Dark" switch in the name strip on a phone. The choice is remembered in the browser.
 
 ## On a tablet
 
-The month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells leave out the editor badge to save room. The week and day views still show who last changed each event. A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
+The "Showing" choice, the month grid and the Recent changes panel show as on a desktop, with the panel under the calendar, and month cells pack the marks closer to fit. The day view still shows who last changed each event, on a second line under the time, the event and who it is for at 768 px, as the design draws it. A title that does not fit in a cell is cut short with "...", and selecting the event shows the full text.
 
 ## Empty, offline and clash states
 
@@ -95,5 +102,9 @@ Where the main pointer is a finger, buttons, tabs, days and form fields are at l
 Checked by the tests in `web/src/views/`, `web/src/components/`, `web/src/styles/`, `web/src/editing/` and `web/src/admin/`, which run under jsdom (a simulated browser) with a mocked screen width and server.
 
 Checked once by a script in Chrome at 390 and 320 px with touch emulation: the phone layout in the month, week, sheet, Changes and dark states, compared by eye with the design canvas at 390 px, with no sideways scroll and no button, link or field under 44 px on the month screen.
+
+Checked once in headless Chrome at 390 px, with the built stylesheet and mock data in the light theme: the phone month with its bars and dots. Unchecked: the bars in the dark theme and in the phone's week view in a real browser.
+
+Unchecked: the "Showing" choice, the "Showing" button and its sheet, and the "Dark" switch in the name strip in any real browser, also at 320 px. The Chrome check above was made before they were built.
 
 Unchecked: the layout on a real phone or tablet, browsers other than Chrome, and the admin page in any real browser.

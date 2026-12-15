@@ -16,10 +16,24 @@
   border-bottom: thin solid var(--border-subtle);
 }
 
+/* No line between columns, so a band runs unbroken from day to day. */
 .phone-calendar__row {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--hairline);
+}
+
+/* The day cells and the bands share one grid row. */
+.phone-calendar__week > * {
+  grid-row: 1;
+}
+
+/* The dots move down past the bands that cross their day. */
+.phone-calendar__cell--under-1 .phone-calendar__dots {
+  margin-top: var(--dots-under-1);
+}
+
+.phone-calendar__cell--under-2 .phone-calendar__dots {
+  margin-top: var(--dots-under-2);
 }
 
 .phone-calendar__weekday {
@@ -40,8 +54,15 @@
   background: var(--bg-main);
 }
 
-.phone-calendar__cell[aria-selected="true"] {
-  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--border-focus);
+/* The chosen day is ringed round its number, so nothing drawn across the row can cross the ring. */
+.phone-calendar__cell[aria-selected="true"] .phone-calendar__number {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--border-focus);
+}
+
+.phone-calendar__cell[aria-selected="true"] .phone-calendar__day[aria-current="date"] .phone-calendar__number {
+  box-shadow:
+    0 0 0 var(--hairline) var(--bg-surface),
+    0 0 0 calc(var(--hairline) + var(--focus-ring-width)) var(--border-focus);
 }
 
 .phone-calendar__day {
@@ -49,12 +70,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--switch-track-pad);
+  justify-content: flex-start;
+  gap: var(--day-gap);
   width: 100%;
   min-width: 0;
   height: var(--day-row-h);
-  padding: var(--space-1) 0;
+  padding: var(--switch-track-pad) 0;
   font-family: var(--font-family-body);
   color: var(--text-main);
   background: transparent;
@@ -84,22 +105,37 @@
 
 .phone-calendar__dots {
   display: flex;
-  gap: var(--switch-track-pad);
+  align-items: center;
+  gap: var(--space-1);
   height: var(--chip-dot);
 }
 
-.phone-calendar__dots .legend__swatch {
-  width: var(--day-dot);
-  height: var(--day-dot);
+.phone-calendar__cell--outside .phone-calendar__dots {
+  opacity: 0.6;
+}
+
+/* --pc comes from the person's colour class; a split dot sets its own background. */
+.phone-calendar__dot {
+  flex: none;
+  width: var(--chip-dot);
+  height: var(--chip-dot);
+  border-radius: var(--chip-dot);
+  background: var(--pc);
+}
+
+.phone-calendar__dot--everyone {
+  width: calc(var(--chip-dot) * 2);
+}
+
+.phone-calendar__more {
+  font-size: var(--font-xs);
+  line-height: var(--chip-dot);
+  color: var(--text-muted);
 }
 
 .phone-calendar__day:focus-visible {
   outline: var(--focus-ring-width) solid var(--border-focus);
   outline-offset: calc(var(--focus-ring-width) * -2);
-}
-
-.phone-calendar__legend {
-  padding: var(--space-3) var(--space-4) 0;
 }
 
 .phone-calendar__section {
@@ -120,8 +156,6 @@
 
 .phone-calendar__event {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 

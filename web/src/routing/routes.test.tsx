@@ -17,7 +17,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   const server = createMockServer([
-    { title: "Standup", category: "meeting", start: new Date(2030, 2, 4, 9).toISOString(), end: new Date(2030, 2, 4, 10).toISOString() },
+    { title: "Standup", start: new Date(2030, 2, 4, 9).toISOString(), end: new Date(2030, 2, 4, 10).toISOString() },
   ]);
   vi.stubGlobal("fetch", server.fetch);
 });
@@ -66,6 +66,18 @@ describe("routes", () => {
     expect(window.location.pathname).toBe("/");
     expect(changesHeading()).toBeNull();
     expect(await screen.findByRole("button", { name: /Standup/ })).toBeInTheDocument();
+  });
+
+  test.each([
+    ["/", true],
+    ["/changes", true],
+    ["/admin", false],
+  ])("on a phone, %s has the Dark switch: %s", async (path, hasSwitch) => {
+    setViewportWidth(390);
+    window.history.replaceState(null, "", path);
+    render(<CalendarApp />, { wrapper: TestSession });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("switch", { name: "Dark" }) !== null).toBe(hasSwitch);
   });
 
   test("an unknown path falls back to / and keeps the query", async () => {

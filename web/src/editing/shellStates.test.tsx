@@ -5,6 +5,7 @@ import { createMockServer, type MockServer } from "../api/mockServer";
 import { setViewportWidth } from "../test/mockViewport";
 import { CalendarApp } from "./CalendarApp";
 import { TestSession } from "../test/session";
+import { TEST_TIME_ZONE } from "../test/timeZone";
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -39,7 +40,7 @@ function renderApp() {
   render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="day" />, { wrapper: TestSession });
 }
 
-const STANDUP = { title: "Standup", category: "meeting", start: at(4, 9), end: at(4, 10) };
+const STANDUP = { title: "Standup", start: at(4, 9), end: at(4, 10) };
 const WIDTHS = [1280, 768, 390];
 
 const EMPTY_DAY = "Nothing planned for this day.";
@@ -139,7 +140,7 @@ describe("offline reads", () => {
     expect(banner).toHaveTextContent(OFFLINE);
     expect(screen.getByText("Standup")).toBeInTheDocument();
 
-    server.seed({ title: "Added meanwhile", category: "task", start: at(4, 11), end: at(4, 12) });
+    server.seed({ title: "Added meanwhile", start: at(4, 11), end: at(4, 12) });
     await userEvent.click(within(banner).getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Added meanwhile")).toBeInTheDocument();
     expect(screen.getByText("Standup")).toBeInTheDocument();
@@ -330,7 +331,7 @@ describe.each([
     await server.fetchAs("bob")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, category: "task", start: STANDUP.start, end: STANDUP.end, allDay: false, version }),
+      body: JSON.stringify({ title, start: STANDUP.start, end: STANDUP.end, allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null, version }),
     });
   }
 
@@ -357,7 +358,6 @@ describe.each([
     const earlier = within(form).getByRole("group", { name: "Your earlier text" });
     expect(earlier).toHaveTextContent("Date: Monday 4 March");
     expect(earlier).toHaveTextContent("Time: 09:00");
-    expect(earlier).toHaveTextContent("Category: meeting");
 
     await typeTitleAndSave(form, "Merged by hand");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit event" })).toBeNull());

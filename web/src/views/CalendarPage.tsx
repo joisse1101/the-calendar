@@ -1,8 +1,10 @@
 import type { CalendarEvent } from "@calendar/shared";
 import { useContext, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from "react";
-import { Button, PageShell, ThemeSwitch, ViewSelector, type SelectorOption, type View } from "../components";
+import { Button, PageShell, PeoplePicker, ViewSelector, type SelectorOption, type View } from "../components";
 import { ConnectionContext, ConnectionProvider, useConnection } from "../hooks/useConnection";
 import { useEvents } from "../hooks/useEvents";
+import { usePeopleFilter } from "../hooks/usePeopleFilter";
+import { useUnknownNames } from "../hooks/useUnknownNames";
 import { useViewport } from "../hooks/useViewport";
 import {
   addDays,
@@ -15,8 +17,11 @@ import {
   monthGridDays,
   weekDays,
 } from "../lib/calendarDates";
+import { isShownFor } from "../lib/eventPeople";
+import { useSessionNames } from "../session/SessionContext";
 import { DayView } from "./DayView";
 import { MonthView } from "./MonthView";
+import { PeopleFilterButton } from "./PeopleFilterButton";
 import { PhoneCalendar } from "./PhoneCalendar";
 import { SelectedDay } from "./SelectedDay";
 import { WeekView } from "./WeekView";
@@ -37,10 +42,6 @@ export interface CalendarPageProps {
   onViewChange?: (date: Date, view: View) => void;
   onAddEvent?: (date: Date) => void;
   onSelectEvent?: (event: CalendarEvent) => void;
-  /** Event id -> last editor name, shown with each event. */
-  lastEditors?: ReadonlyMap<number, string>;
-  /** Called with the ids of the shown range's events whenever they change. */
-  onShownEventsChange?: (ids: readonly number[]) => void;
   /** The device's name indicator for the header. */
   account?: ReactNode;
   /** The panel beside the calendar. */
@@ -92,8 +93,6 @@ function CalendarPageBody({
   onViewChange,
   onAddEvent = NOOP,
   onSelectEvent = NOOP,
-  lastEditors,
-  onShownEventsChange,
   account,
   aside,
   changes,
@@ -118,9 +117,7 @@ function CalendarPageBody({
   );
   const { events, status, error, hasLoaded, hasEverLoaded, reload, invalidate } = useEvents({ from, to });
   useImperativeHandle(ref, () => ({ reload, invalidate }), [reload, invalidate]);
-  useEffect(() => {
-    onShownEventsChange?.(events.map((event) => event.id));
-  }, [events, onShownEventsChange]);
+  useUnknownNames(events);
   const { offline, reportRead } = useConnection();
 
   // A read that failed with no answer means offline; any answer from the server means online.
@@ -145,7 +142,13 @@ function CalendarPageBody({
   const isUnread = !hasLoaded;
   const showError = status === "error" && !error?.isNetworkFailure;
 
-  const viewProps = { events, date, onSelectEvent };
+  // Only what is shown is filtered; the id check and the editor lookup above keep every event.
+  const [filter, setFilter] = usePeopleFilter();
+  const shownEvents = events.filter((event) => isShownFor(event.people, filter));
+  // Without a session there are no names to choose from.
+  const canFilter = useSessionNames().length > 0;
+
+  const viewProps = { events: shownEvents, date, onSelectEvent };
   const isChangesShown = changes !== undefined;
   const navigation = {
     onPrevious: () => setDate(step(view, date, -1)),
@@ -174,20 +177,18 @@ function CalendarPageBody({
       }
       aside={isChangesShown ? undefined : aside}
       offline={showOffline ? { onRetry: reload } : undefined}
-      // The phone calendar places the legend itself, between its grid and the day list.
-      hasLegend={!isChangesShown && !(isPhone && showViews)}
     >
-      {isPhone && (
-        // One row for both tabs, so there is one dark mode switch.
+      {isPhone && !isChangesShown && (
         <div className="calendar-page__tools">
-          {!isChangesShown && <ViewSelector options={PHONE_VIEWS} value={view} onChange={setView} />}
-          <ThemeSwitch />
+          <ViewSelector options={PHONE_VIEWS} value={view} onChange={setView} />
+          {canFilter && <PeopleFilterButton value={filter} onChange={setFilter} />}
         </div>
       )}
       {changes}
       {/* Hidden, not unmounted, so the view and date survive a visit to the Changes tab. */}
       <div className="calendar-page" hidden={isChangesShown}>
-        {showViews && !isPhone && <SelectedDay date={date} events={events} isUnread={isUnread} />}
+        {canFilter && !isPhone && <PeoplePicker label="Showing" value={filter} onChange={setFilter} />}
+        {showViews && !isPhone && <SelectedDay date={date} events={shownEvents} isUnread={isUnread} />}
         {status === "loading" && !hasEverLoaded && !showOffline && (
           <p role="status" className="calendar-page__status">
             Loading events…
@@ -206,19 +207,18 @@ function CalendarPageBody({
             {...viewProps}
             view={view === "week" ? "week" : "month"}
             isUnread={isUnread}
-            lastEditors={lastEditors}
             onSelectDate={setDate}
             onAddEvent={onAddEvent}
           />
         )}
         {showViews && !isPhone && view === "month" && (
-          <MonthView {...viewProps} lastEditors={lastEditors} onSelectDate={setDate} onOpenDay={openDay} />
+          <MonthView {...viewProps} onSelectDate={setDate} onOpenDay={openDay} />
         )}
         {showViews && !isPhone && view === "week" && (
-          <WeekView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onSelectDate={setDate} onAddEvent={onAddEvent} />
+          <WeekView {...viewProps} isUnread={isUnread} onSelectDate={setDate} onAddEvent={onAddEvent} />
         )}
         {showViews && !isPhone && view === "day" && (
-          <DayView {...viewProps} isUnread={isUnread} lastEditors={lastEditors} onAddEvent={onAddEvent} />
+          <DayView {...viewProps} isUnread={isUnread} onAddEvent={onAddEvent} />
         )}
         {/* A later load: laid over the top edge so nothing moves, and last so it paints over the view. */}
         {status === "loading" && !hasLoaded && hasEverLoaded && (

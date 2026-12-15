@@ -1,0 +1,59 @@
+/* Takes the rest of the row, so a longer list of names moves nothing. */
+.filter-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-tight);
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--brand-gap);
+  overflow: hidden;
+  font-family: var(--font-family-body);
+  font-size: var(--font-sm);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: var(--hairline) solid var(--input-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.filter-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--focus-ring-width);
+}
+
+.filter-button__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-button__marks {
+  display: inline-flex;
+  flex: none;
+}
+
+/* The sheet takes the form's surface and heading size. */
+.sheet__panel.filter-sheet__panel {
+  background: var(--bg-surface);
+}
+
+.filter-sheet__panel .sheet__title {
+  font-size: var(--form-title-size);
+}
+
+.filter-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--day-row-pad);
+}
+
+@media (pointer: coarse) {
+  .filter-button {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

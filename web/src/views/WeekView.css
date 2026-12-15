@@ -102,8 +102,6 @@
 
 .week-view__event {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -111,13 +109,19 @@
   overflow: hidden;
 }
 
-.week-view__by {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-tight);
-  padding-left: var(--space-2);
-  font-size: var(--font-xs);
-  color: var(--text-muted);
+/*
+ * The unseen copy that holds a lane open is as wide as a joined chip, so its text wraps the
+ * same and the lanes below stay level.
+ */
+.week-view__event .event-button--gap {
+  flex: none;
+  width: calc(100% + var(--gap-tight));
+}
+
+/* A column is narrow and tall, so a title wraps in place of being cut off. */
+.week-view__event .event-chip__title {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (pointer: coarse) {

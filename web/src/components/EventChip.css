@@ -3,31 +3,45 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: var(--gap-tight);
+  gap: var(--space-1);
   width: 100%;
   min-width: 0;
   min-height: var(--chip-min-h);
-  padding: var(--chip-pad-y) var(--space-2);
+  padding: var(--chip-pad-y) var(--gap-tight);
   border-radius: var(--radius-md);
   font-family: var(--font-family-body);
   font-size: var(--font-xs);
   line-height: 1.3;
   text-align: left;
   color: var(--text-main);
+  background: color-mix(in srgb, var(--pc) 18%, transparent);
 }
 
-.event-chip__dot {
-  flex: none;
-  width: var(--chip-dot);
-  height: var(--chip-dot);
-  border-radius: 50%;
-  background: var(--dot);
+.event-chip--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--chip-pad-y);
+  padding: var(--space-1) var(--gap-tight);
+}
+
+.event-chip__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--chip-pad-y) var(--space-1);
+  min-width: 0;
 }
 
 .event-chip__time {
-  flex: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Muted text is below 4.5:1 on Everyone's tint over the page background. */
+.event-chip.p-all .event-chip__time {
+  color: var(--text-main);
 }
 
 .event-chip__title {
@@ -38,37 +52,15 @@
   font-weight: 600;
 }
 
-/* Announced with the title; the legend shows the names. */
-.event-chip__category {
-  position: absolute;
-  width: var(--hairline);
-  height: var(--hairline);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* The repeat mark sits at the end of the line, or of the top row of a stacked chip. */
+.event-chip__repeat {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
 }
 
-.event-chip--work {
-  --dot: var(--event-work);
-  background: var(--event-work-tint);
-}
-
-.event-chip--social {
-  --dot: var(--event-social);
-  background: var(--event-social-tint);
-}
-
-.event-chip--home {
-  --dot: var(--event-home);
-  background: var(--event-home-tint);
-}
-
-.event-chip--travel {
-  --dot: var(--event-travel);
-  background: var(--event-travel-tint);
-}
-
-.event-chip--other {
-  --dot: var(--event-other);
-  background: var(--event-other-tint);
+.event-chip__repeat .icon {
+  width: var(--mark-icon-size);
+  height: var(--mark-icon-size);
 }

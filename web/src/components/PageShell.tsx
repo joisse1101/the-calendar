@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { useViewport } from "../hooks/useViewport";
-import { CATEGORIES } from "./categories";
 import { IconButton } from "./IconButton";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { Button } from "./Button";
@@ -30,31 +29,10 @@ export interface PageShellProps {
   aside?: ReactNode;
   /** Given while the server cannot be reached: the header says so and a banner offers Retry. */
   offline?: { onRetry: () => void };
-  /** Explains the category colours under the content; left out where no events are shown. */
-  hasLegend?: boolean;
   children?: ReactNode;
 }
 
-export interface LegendProps {
-  /** Also explains the ring on an editor badge. */
-  ringNote?: boolean;
-}
-
-export function Legend({ ringNote = false }: LegendProps) {
-  return (
-    <ul className="legend" aria-label="Event categories">
-      {CATEGORIES.map((category) => (
-        <li key={category.id} className="legend__item">
-          <span className={`legend__swatch legend__swatch--${category.id}`} aria-hidden="true" />
-          <span className="legend__name">{category.label}</span>
-        </li>
-      ))}
-      {ringNote && <li className="legend__item">Ring on a badge: who last changed it</li>}
-    </ul>
-  );
-}
-
-export function PageShell({ title, navigation, views, account, action, aside, offline, hasLegend = true, children }: PageShellProps) {
+export function PageShell({ title, navigation, views, account, action, aside, offline, children }: PageShellProps) {
   const isPhone = useViewport() === "phone";
   return (
     <div className="page-shell">
@@ -81,7 +59,7 @@ export function PageShell({ title, navigation, views, account, action, aside, of
         {offline && <span className="page-shell__failed">Refresh failed</span>}
         {views}
         {!isPhone && account}
-        {/* A phone has its dark mode switch in the content, and the name as a strip below the header. */}
+        {/* A phone has the name as a strip below the header, with the dark mode switch in it. */}
         {!isPhone && <ThemeToggle />}
         {action}
       </header>
@@ -90,7 +68,6 @@ export function PageShell({ title, navigation, views, account, action, aside, of
       <div className="page-shell__body">
         <main className="page-shell__content">
           {children}
-          {hasLegend && <Legend ringNote={!isPhone} />}
         </main>
         {aside}
       </div>

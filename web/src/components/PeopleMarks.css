@@ -1,0 +1,68 @@
+/*
+ * The colour of a person, of Everyone and of several people, read as --pc by whatever
+ * carries the class. The people use the editor colours, so a mark matches that badge.
+ */
+.p0 {
+  --pc: var(--editor-0);
+}
+
+.p1 {
+  --pc: var(--editor-1);
+}
+
+.p2 {
+  --pc: var(--editor-2);
+}
+
+.p3 {
+  --pc: var(--editor-3);
+}
+
+.p-all {
+  --pc: var(--brand-accent);
+}
+
+.p-many {
+  --pc: var(--muted-ink);
+}
+
+.pmarks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.pmarks .pmark + .pmark {
+  margin-left: calc(var(--space-1) * -1);
+}
+
+/* A circle for one letter; a longer mark grows into a pill. */
+.pmark {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--mark-size);
+  height: var(--mark-size);
+  padding: 0 var(--switch-track-pad);
+  border-radius: var(--mark-size);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-main);
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 var(--badge-ring) var(--pc);
+}
+
+.pmark .icon {
+  width: var(--mark-icon-size);
+  height: var(--mark-icon-size);
+}
+
+.pmore {
+  margin-left: var(--chip-pad-y);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}

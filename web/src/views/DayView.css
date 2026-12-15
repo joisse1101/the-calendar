@@ -1,5 +1,6 @@
 .day-view {
-  box-sizing: border-box;
+  /* The design's box is 24rem tall inside its padding and border. */
+  box-sizing: content-box;
   min-height: var(--day-box-min-h);
   padding: var(--space-2) var(--panel-pad);
   font-family: var(--font-family-body);
@@ -38,9 +39,10 @@
   min-width: 0;
 }
 
-.day-view__category {
+.day-view__who {
   flex: none;
-  width: var(--day-category-width);
+  width: var(--day-who-width);
+  overflow-wrap: anywhere;
   font-size: var(--font-sm);
   color: var(--text-muted);
 }
@@ -65,4 +67,10 @@
 
 .day-view__empty-message {
   margin: 0;
+}
+
+.day-view__repeat {
+  margin-top: var(--space-1);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }

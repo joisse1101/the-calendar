@@ -1,24 +1,22 @@
 import type { KeyboardEvent } from "react";
-import { EditorBadge } from "../components";
 import { formatDate, formatMonth, isSameDay, monthGridDays } from "../lib/calendarDates";
-import { groupByDay, toDayKey } from "../lib/groupByDay";
-import { EventButton } from "./EventButton";
+import { eventKey, groupByDay, toDayKey } from "../lib/groupByDay";
+import { inLanes, monthRun, weekLanes } from "../lib/lanes";
+import { EventButton, EventGap } from "./EventButton";
 import type { ViewProps } from "./types";
 import { useGridFocus } from "./useGridFocus";
 import "./MonthView.css";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-/** A cell lists this many events; the rest are behind its "+N more" button. */
-const CELL_EVENT_LIMIT = 3;
+/** A cell shows this many rows; the events below them are behind its "+N more" button. */
+const CELL_ROW_LIMIT = 3;
 
 export type MonthViewProps = Omit<ViewProps, "onAddEvent"> & {
-  /** Event id -> name of its last editor; each event shows it as a badge that CSS hides below desktop width. */
-  lastEditors?: ReadonlyMap<number, string>;
   /** Called by "+N more" to open a day in full. */
   onOpenDay: (date: Date) => void;
 };
 
-export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay, lastEditors }: MonthViewProps) {
+export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay }: MonthViewProps) {
   const days = monthGridDays(date);
   const byDay = groupByDay(events);
   const today = new Date();
@@ -45,15 +43,19 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
           </div>
         ))}
       </div>
-      {rows.map((row) => (
+      {rows.map((row) => {
+        const segments = weekLanes(byDay, row[0]);
+        return (
         <div role="row" key={toDayKey(row[0])} className="month-view__row">
           {row.map((day) => {
             const key = toDayKey(day);
             const index = keys.indexOf(key);
             const isActive = key === activeKey;
             const inMonth = day.getMonth() === date.getMonth();
-            const dayEvents = byDay.get(key) ?? [];
-            const hiddenCount = dayEvents.length - CELL_EVENT_LIMIT;
+            const column = row.indexOf(day);
+            const rowsOfDay = inLanes(byDay.get(key) ?? [], segments);
+            // Gaps count towards the rows of a cell, but not towards the events behind "+N more".
+            const hiddenCount = rowsOfDay.slice(CELL_ROW_LIMIT).filter(Boolean).length;
             const classes = ["month-view__cell"];
             if (!inMonth) classes.push("month-view__cell--outside");
             if (isSameDay(day, today)) classes.push("month-view__cell--today");
@@ -76,19 +78,23 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
                   {day.getDate()}
                 </span>
                 <ul className="month-view__events">
-                  {dayEvents.slice(0, CELL_EVENT_LIMIT).map((event) => {
-                    const editor = lastEditors?.get(event.id);
-                    return (
-                      <li key={event.id} className="month-view__event">
-                        <EventButton event={event} showTime tabIndex={isActive ? 0 : -1} onSelect={onSelectEvent} />
-                        {editor && (
-                          <span className="month-view__badge">
-                            <EditorBadge name={editor} size="sm" />
-                          </span>
-                        )}
+                  {rowsOfDay.slice(0, CELL_ROW_LIMIT).map((item, lane) =>
+                    item ? (
+                      <li key={eventKey(item.event)} className="month-view__event">
+                        <EventButton
+                          item={item}
+                          place="month"
+                          run={monthRun(item, column)}
+                          tabIndex={isActive ? 0 : -1}
+                          onSelect={onSelectEvent}
+                        />
                       </li>
-                    );
-                  })}
+                    ) : (
+                      <li key={`gap-${lane}`} aria-hidden="true" className="month-view__event">
+                        <EventGap />
+                      </li>
+                    ),
+                  )}
                 </ul>
                 {hiddenCount > 0 && (
                   <button
@@ -107,7 +113,8 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
             );
           })}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

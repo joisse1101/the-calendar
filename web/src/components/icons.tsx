@@ -43,11 +43,18 @@ export function ChevronRightIcon() {
   );
 }
 
-
 export function MoonIcon() {
   return (
     <Icon>
       <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+    </Icon>
+  );
+}
+
+export function PeopleIcon() {
+  return (
+    <Icon>
+      <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7" />
     </Icon>
   );
 }
@@ -65,6 +72,14 @@ export function ClockIcon() {
     <Icon>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
+    </Icon>
+  );
+}
+
+export function RepeatIcon() {
+  return (
+    <Icon>
+      <path d="M17 2l4 4-4 4M3 11V10a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />
     </Icon>
   );
 }

@@ -1,23 +1,22 @@
-import { Button, EditorBadge } from "../components";
+import { Button } from "../components";
 import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
-import { groupByDay, toDayKey } from "../lib/groupByDay";
-import { firstName } from "../lib/people";
-import { EventButton } from "./EventButton";
+import { eventKey, groupByDay, toDayKey } from "../lib/groupByDay";
+import { inLanes, weekLanes, weekRun } from "../lib/lanes";
+import { EventButton, EventGap } from "./EventButton";
 import type { ViewProps } from "./types";
 import "./WeekView.css";
 
 const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 
 export type WeekViewProps = ViewProps & {
-  /** Event id -> name of its last editor, shown under each event. */
-  lastEditors?: ReadonlyMap<number, string>;
   /** True while the week was never read, so it is not called empty. */
   isUnread?: boolean;
 };
 
-export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, lastEditors, isUnread = false }: WeekViewProps) {
+export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, isUnread = false }: WeekViewProps) {
   const byDay = groupByDay(events);
   const days = weekDays(date);
+  const segments = weekLanes(byDay, days[0]);
   const today = new Date();
   const isEmptyWeek = !isUnread && days.every((day) => !byDay.has(toDayKey(day)));
   return (
@@ -31,7 +30,7 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
         </div>
       )}
       <div className="week-view__columns">
-        {days.map((day) => {
+        {days.map((day, column) => {
           const label = formatDate(day);
           const columnClass = isSameDay(day, date) ? "week-view__day week-view__day--selected" : "week-view__day";
           const numberClass = isSameDay(day, today) ? "week-view__date week-view__date--today" : "week-view__date";
@@ -53,21 +52,17 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
                 </button>
               </h3>
               <ul aria-label={`Events on ${label}`} className="week-view__events">
-                {(byDay.get(toDayKey(day)) ?? []).map((event) => {
-                  const editor = lastEditors?.get(event.id);
-                  return (
-                    <li key={event.id} className="week-view__event">
-                      <EventButton event={event} showTime onSelect={onSelectEvent} />
-                      {editor && (
-                        <div className="week-view__by">
-                          <EditorBadge name={editor} size="sm" />
-                          {/* The badge already announces the full name. */}
-                          <span aria-hidden="true">{firstName(editor)}</span>
-                        </div>
-                      )}
+                {inLanes(byDay.get(toDayKey(day)) ?? [], segments).map((item, lane) =>
+                  item ? (
+                    <li key={eventKey(item.event)} className="week-view__event">
+                      <EventButton item={item} place="week" run={weekRun(item, column)} onSelect={onSelectEvent} />
                     </li>
-                  );
-                })}
+                  ) : (
+                    <li key={`gap-${lane}`} aria-hidden="true" className="week-view__event">
+                      <EventGap item={segments.find((segment) => segment.lane === lane)?.item} />
+                    </li>
+                  ),
+                )}
               </ul>
             </section>
           );

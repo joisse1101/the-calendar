@@ -78,16 +78,6 @@
   --editor-1: var(--cat-6);
   --editor-2: var(--cat-5);
   --editor-3: var(--cat-7);
-  --event-work: var(--cat-1);
-  --event-work-tint: #0891b226;
-  --event-social: var(--cat-0);
-  --event-social-tint: #d6487e26;
-  --event-home: var(--cat-3);
-  --event-home-tint: #05966926;
-  --event-travel: var(--cat-2);
-  --event-travel-tint: #d9770626;
-  --event-other: var(--muted-ink);
-  --event-other-tint: #89878126;
   --today-ring: var(--brand-accent);
   --change-added: var(--color-success);
   --change-edited: var(--color-info);
@@ -116,12 +106,15 @@
   --radius-md: 0.5rem;
   --radius: 0.625rem;
 
-  /* Shared pieces: event chip, legend, editor badge, switch and segmented selector */
+  /* Shared pieces: event chip, editor badge, switch and segmented selector */
   --hairline: 1px;
   --gap-tight: 0.375rem;
   --chip-min-h: 1.5rem;
   --chip-pad-y: 0.125rem;
   --chip-dot: 0.5rem;
+  /* A person's mark on a chip, and the group icon inside Everyone's */
+  --mark-size: 1.125rem;
+  --mark-icon-size: 0.6875rem;
   --badge-sm: 1.5rem;
   --badge-md: 2rem;
   --badge-lg: 2.75rem;
@@ -176,21 +169,45 @@
   --log-time-gap: 2px;
   --form-title-size: 1.40625rem;
   /* Phone day grid and the footer above the tab bar */
-  --day-row-h: 3.25rem;
-  --day-circle: 1.75rem;
-  --day-dot: 0.375rem;
+  --day-row-h: 4.75rem;
+  --day-circle: 1.5rem;
+  --day-gap: 3px;
   --footer-h: 4.25rem;
+  /* The phone grid's bands: up to two under the day numbers, with the dots moved below them */
+  --band-top: 1.75rem;
+  --band-step: 1.1875rem;
+  --band-height: 1.125rem;
+  --band-inset: 3px;
+  --band-pad-x: 0.3125rem;
+  --band-radius: 0.5625rem;
+  --dots-under-1: 1.125rem;
+  --dots-under-2: 2.3125rem;
+  /* How much of a person's colour a band's tint and its initials take; the design's 68% for the
+     initials failed 4.5:1 over another person's tint, so it is 59% */
+  --band-mix: 26%;
+  --band-ink-mix: 59%;
+  /* The Month or Week choice beside the filter button */
+  --view-choice-w: 10.5rem;
   --caps-tracking: 0.04em;
   --week-column-min-h: 26rem;
   --day-box-min-h: 24rem;
-  --day-time-width: 5rem;
-  --day-category-width: 4.5rem;
+  --day-time-width: 10.5rem; /* "All day, day 10 of 14" on one line */
+  /* The day view's column that names who an event is for */
+  --day-who-width: 8rem;
+  /* The chip grows from here; at 768 px the design's 14rem leaves no room beside it, so the last
+     editor goes to a second line, as the design draws it */
   --day-chip-basis: 14rem;
   --day-editor-basis: 12rem;
   /* Width of the event dialog, so it does not resize as messages come and go */
   --form-width: 30rem;
-  /* Narrowest a Date or Time field gets before they stack */
-  --field-basis: 8rem;
+  /* A tall form scrolls inside the dialog instead of leaving the screen */
+  --form-max-height: calc(100vh - 2rem);
+  /* The repeat fields: a number of times or every, and a date, beside their words */
+  --field-short: 5rem;
+  --field-medium: 11rem;
+  /* A radio row in the form, and its button */
+  --radio-width: 6rem;
+  --radio-size: 1.125rem;
   /* The confirm dialog, never wider than the screen */
   --dialog-width: min(28rem, calc(100vw - 2rem));
   /* The phone's period title, smaller only on the narrowest screens so it stays on one line */
@@ -276,16 +293,6 @@
   --editor-1: var(--cat-6);
   --editor-2: var(--cat-5);
   --editor-3: var(--cat-7);
-  --event-work: var(--cat-1);
-  --event-work-tint: #0099ca40;
-  --event-social: var(--cat-0);
-  --event-social-tint: #c26d8840;
-  --event-home: var(--cat-3);
-  --event-home-tint: #00936240;
-  --event-travel: var(--cat-2);
-  --event-travel-tint: #c87b0040;
-  --event-other: var(--muted-ink);
-  --event-other-tint: #89878140;
   --today-ring: var(--brand-accent);
   --change-added: var(--color-success);
   --change-edited: var(--color-info);
@@ -300,4 +307,7 @@
   --shadow-hover-glow: 0 0 8px #ffffff26;
   --shadow-text-sm: 0 1px 2px #00000066;
   --shadow-text: 0 2px 3px #00000080;
+
+  --band-mix: 42%;
+  --band-ink-mix: 35%;
 }

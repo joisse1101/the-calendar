@@ -24,7 +24,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-height: 100%;
+  /* The design's bottom sheet stops short of the top, so the header stays in view behind the scrim. */
+  max-height: 92%;
   overflow-y: auto;
   box-sizing: border-box;
   padding: var(--panel-pad) var(--space-4) var(--space-4);
