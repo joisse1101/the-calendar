@@ -36,6 +36,15 @@
   flex: none;
 }
 
+/* The sheet takes the form's surface and heading size. */
+.sheet__panel.filter-sheet__panel {
+  background: var(--bg-surface);
+}
+
+.filter-sheet__panel .sheet__title {
+  font-size: var(--form-title-size);
+}
+
 .filter-sheet {
   display: flex;
   flex-direction: column;

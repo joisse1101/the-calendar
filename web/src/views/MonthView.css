@@ -48,12 +48,16 @@
   box-shadow: inset 0 0 0 var(--focus-ring-width) var(--border-focus);
 }
 
-/* The day number is drawn as a round button, stretched across the cell. */
+/* The day number is drawn as a round button in the middle of the cell. */
 .month-view__day-number {
   display: flex;
+  align-self: center;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--day-number-size);
   min-height: var(--day-number-size);
+  padding: 0 var(--gap-tight);
   border-radius: var(--day-number-size);
   font-size: var(--font-sm);
   font-weight: 600;

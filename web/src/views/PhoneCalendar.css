@@ -40,8 +40,15 @@
   background: var(--bg-main);
 }
 
-.phone-calendar__cell[aria-selected="true"] {
-  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--border-focus);
+/* The chosen day is ringed round its number, so nothing drawn across the row can cross the ring. */
+.phone-calendar__cell[aria-selected="true"] .phone-calendar__number {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--border-focus);
+}
+
+.phone-calendar__cell[aria-selected="true"] .phone-calendar__day[aria-current="date"] .phone-calendar__number {
+  box-shadow:
+    0 0 0 var(--hairline) var(--bg-surface),
+    0 0 0 calc(var(--hairline) + var(--focus-ring-width)) var(--border-focus);
 }
 
 .phone-calendar__day {
@@ -49,7 +56,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--switch-track-pad);
   width: 100%;
   min-width: 0;

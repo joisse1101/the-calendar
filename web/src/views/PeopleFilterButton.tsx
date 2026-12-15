@@ -27,7 +27,7 @@ export function PeopleFilterButton({ value, onChange }: PeopleFilterButtonProps)
         </span>
       </button>
       {isOpen && (
-        <Sheet title="Whose calendar" hasCloseButton={false} onClose={() => setOpen(false)}>
+        <Sheet title="Whose calendar" hasCloseButton={false} className="filter-sheet__panel" onClose={() => setOpen(false)}>
           <div className="filter-sheet">
             <PeoplePicker label="Show events for" value={value} onChange={onChange} isStacked />
             <Button variant="primary" onClick={() => setOpen(false)}>
