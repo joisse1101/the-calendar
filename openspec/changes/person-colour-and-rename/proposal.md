@@ -6,7 +6,7 @@ GitHub issue 13 adds a Settings screen where a person changes their own name and
 
 ## What Changes
 
-- Store one colour per name, from twelve fixed ids: blue, purple, coral, lime, pink, teal, amber, green, red, indigo, brown, slate. Two names cannot hold the same colour.
+- Store colours in a `colours` table and pair each name with at most one in `names_to_colours` (the user's design; both columns of the pairing are unique). Twelve fixed ids: blue, purple, coral, lime, pink, teal, amber, green, red, indigo, brown, slate. Two names cannot hold the same colour.
 - Give existing names a default colour by position in id order; give a new name the first colour nobody holds.
 - Add `PATCH /api/me`, open to every registered device, to rename the device's own name and pick its colour. A taken colour answers 409 `colour_taken` and lists the taken colours.
 - Show each name's `colour` in the session `names` list and in the admin overview.
@@ -24,7 +24,7 @@ GitHub issue 13 adds a Settings screen where a person changes their own name and
 
 ## Impact
 
-- Code: `shared/src/index.ts` (colour ids, schemas, error code), `server/src/db.ts` (two migrations), `server/src/names.ts`, `server/src/devices.ts`, `server/src/app.ts`, and their tests.
+- Code: `shared/src/index.ts` (colour ids, schemas, error code), `server/src/db.ts` (three migrations; the last moves colour into two tables), `server/src/names.ts`, `server/src/devices.ts`, `server/src/app.ts`, and their tests.
 - API: new `PATCH /api/me`; new `colour` field on names; new error code `colour_taken`; new log action `name_renamed`.
 - No web changes and no new dependencies.
 

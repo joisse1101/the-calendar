@@ -443,8 +443,8 @@ describe("admin log", () => {
 describe("colours of new names", () => {
   it("gives a new name the first colour no name holds", () => {
     const { add, db, alice } = setup();
-    db.prepare("UPDATE names SET colour = 'blue' WHERE id = ?").run(alice.nameId);
-    db.prepare("UPDATE names SET colour = 'coral' WHERE name = 'bob'").run();
+    db.prepare("INSERT INTO names_to_colours (name_id, colour_id) SELECT n.id, c.colour_id FROM names n, colours c WHERE c.colour = 'blue' AND n.id = ?").run(alice.nameId);
+    db.prepare("INSERT INTO names_to_colours (name_id, colour_id) SELECT n.id, c.colour_id FROM names n, colours c WHERE c.colour = 'coral' AND n.name = 'bob'").run();
 
     expect(add("carol").colour).toBe("purple");
     expect(add("dave").colour).toBe("lime");
@@ -531,14 +531,14 @@ describe("a person changes their own profile", () => {
 
     own(fixture, { colour: "teal" });
 
-    expect(fixture.db.prepare("SELECT colour FROM names WHERE name = 'bob'").pluck().get()).toBe("teal");
+    expect(fixture.db.prepare("SELECT c.colour FROM names n JOIN names_to_colours nc ON nc.name_id = n.id JOIN colours c ON c.colour_id = nc.colour_id WHERE n.name = 'bob'").pluck().get()).toBe("teal");
     expect(logOf(fixture.db)).toEqual([]);
   });
 
   it("refuses a colour another person holds and lists the taken colours", () => {
     const fixture = setup();
-    fixture.db.prepare("UPDATE names SET colour = 'red' WHERE name = 'alice'").run();
-    fixture.db.prepare("UPDATE names SET colour = 'blue' WHERE name = 'bob'").run();
+    fixture.db.prepare("INSERT INTO names_to_colours (name_id, colour_id) SELECT n.id, c.colour_id FROM names n, colours c WHERE c.colour = 'red' AND n.name = 'alice'").run();
+    fixture.db.prepare("INSERT INTO names_to_colours (name_id, colour_id) SELECT n.id, c.colour_id FROM names n, colours c WHERE c.colour = 'blue' AND n.name = 'bob'").run();
 
     const attempt = () => own(fixture, { colour: "red" });
 
@@ -548,14 +548,14 @@ describe("a person changes their own profile", () => {
 
   it("accepts the colour the person already holds", () => {
     const fixture = setup();
-    fixture.db.prepare("UPDATE names SET colour = 'blue' WHERE name = 'bob'").run();
+    fixture.db.prepare("INSERT INTO names_to_colours (name_id, colour_id) SELECT n.id, c.colour_id FROM names n, colours c WHERE c.colour = 'blue' AND n.name = 'bob'").run();
 
     expect(() => own(fixture, { colour: "blue" })).not.toThrow();
   });
 
   it("leaves the name alone when the colour in the same request is refused", () => {
     const fixture = setup();
-    fixture.db.prepare("UPDATE names SET colour = 'red' WHERE name = 'alice'").run();
+    fixture.db.prepare("INSERT INTO names_to_colours (name_id, colour_id) SELECT n.id, c.colour_id FROM names n, colours c WHERE c.colour = 'red' AND n.name = 'alice'").run();
 
     expect(() => own(fixture, { name: "Bobby", colour: "red" })).toThrow(ColourTakenError);
 

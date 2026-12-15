@@ -7,7 +7,7 @@ Gives each person one colour of their own, and lets a person change their own na
 ## ADDED Requirements
 
 ### Requirement: One colour from twelve
-The system SHALL hold at most one colour per name, taken from twelve ids: blue, purple, coral, lime, pink, teal, amber, green, red, indigo, brown and slate. No two names SHALL hold the same colour.
+The system SHALL hold at most one colour per name, taken from twelve ids: blue, purple, coral, lime, pink, teal, amber, green, red, indigo, brown and slate. No two names SHALL hold the same colour. Colours SHALL be stored in a `colours` table (`colour_id`, `colour`), seeded with the twelve ids in that order, and a name's colour SHALL be the pairing in `names_to_colours` (`name_id`, `colour_id`), where each `name_id` and each `colour_id` appears at most once; a name with no pairing has no colour.
 
 #### Scenario: Colour is listed
 - **WHEN** a registered device asks for its state, or an admin reads the overview
@@ -17,8 +17,20 @@ The system SHALL hold at most one colour per name, taken from twelve ids: blue, 
 - **WHEN** a request names a colour outside the twelve
 - **THEN** the response is 400 and nothing changes
 
+#### Scenario: Pairing constraints
+- **WHEN** a second pairing is inserted for the same name, or for the same colour
+- **THEN** the database refuses it
+
+#### Scenario: Seeded colours
+- **WHEN** the database is set up
+- **THEN** `colours` holds the twelve ids, `colour_id` 1 to 12 in the default order
+
 ### Requirement: Default colours
 Names that exist when the system is upgraded SHALL get a colour by their position in id order, in the order blue, purple, coral, lime, pink, teal, amber, green, red, indigo, brown, slate. A name past the twelfth SHALL have none. A name added later SHALL get the first colour in that order that no name holds, or none when all twelve are held.
+
+#### Scenario: Existing rows kept
+- **WHEN** a database from before the colour tables is upgraded
+- **THEN** every existing name, device and log row is kept
 
 #### Scenario: Upgrade
 - **WHEN** a database with three names is upgraded

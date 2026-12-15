@@ -143,12 +143,20 @@ function toName(row: NameRow, devices: DeviceRow[]): AdminName {
   };
 }
 
+/** A name with its colour, read through the pairing table. */
+const NAME_SELECT = `SELECT n.id, n.name, n.is_admin, n.is_disabled, c.colour AS colour
+  FROM names n
+  LEFT JOIN names_to_colours nc ON nc.name_id = n.id
+  LEFT JOIN colours c ON c.colour_id = nc.colour_id`;
+
 function findName(db: Db, id: number): NameRow | undefined {
-  return db.prepare("SELECT * FROM names WHERE id = ?").get(id) as NameRow | undefined;
+  return db
+    .prepare(`${NAME_SELECT} WHERE n.id = ?`)
+    .get(id) as NameRow | undefined;
 }
 
 function listNames(db: Db): NameRow[] {
-  return db.prepare("SELECT * FROM names ORDER BY id").all() as NameRow[];
+  return db.prepare(`${NAME_SELECT} ORDER BY n.id`).all() as NameRow[];
 }
 
 function listRegisteredDevices(db: Db): DeviceRow[] {
@@ -235,10 +243,22 @@ function writeLogRow(
 /** The colours held by names other than `exceptId`. */
 function listTakenColours(db: Db, exceptId = 0): Colour[] {
   const rows = db
-    .prepare("SELECT colour FROM names WHERE colour IS NOT NULL AND id <> ?")
+    .prepare(
+      `SELECT c.colour FROM names_to_colours nc JOIN colours c ON c.colour_id = nc.colour_id
+       WHERE nc.name_id <> ?`,
+    )
     .pluck()
     .all(exceptId) as Colour[];
   return COLOUR_IDS.filter((colour) => rows.includes(colour));
+}
+
+/** Pairs a name with a colour, replacing its earlier pairing. The UNIQUE colour_id is the backstop. */
+function setColour(db: Db, nameId: number, colour: Colour): void {
+  db.prepare(
+    `INSERT INTO names_to_colours (name_id, colour_id)
+     SELECT ?, colour_id FROM colours WHERE colour = ?
+     ON CONFLICT (name_id) DO UPDATE SET colour_id = excluded.colour_id`,
+  ).run(nameId, colour);
 }
 
 /** The first colour in the default order that no name holds, or null when all twelve are held. */
@@ -268,9 +288,13 @@ export function addName(
       throw new NameTakenError();
     }
     const result = db
-      .prepare("INSERT INTO names (name, is_admin, colour, created_at) VALUES (?, ?, ?, ?)")
-      .run(input.name, input.isAdmin ? 1 : 0, firstFreeColour(db), now);
+      .prepare("INSERT INTO names (name, is_admin, created_at) VALUES (?, ?, ?)")
+      .run(input.name, input.isAdmin ? 1 : 0, now);
     const id = Number(result.lastInsertRowid);
+    const colour = firstFreeColour(db);
+    if (colour !== null) {
+      setColour(db, id, colour);
+    }
     writeLogRow(db, { actorId: actor.nameId, action: "name_added", target: { nameId: id }, at: now });
     return toName(findName(db, id) as NameRow, []);
   });
@@ -303,7 +327,7 @@ export function updateOwnProfile(
       writeLogRow(db, { actorId: nameId, action: "name_renamed", target: { nameId }, at: now, rename });
     }
     if (update.colour !== undefined) {
-      db.prepare("UPDATE names SET colour = ? WHERE id = ?").run(update.colour, nameId);
+      setColour(db, nameId, update.colour);
     }
   })();
 }

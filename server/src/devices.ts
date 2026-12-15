@@ -186,7 +186,11 @@ function toSession(db: Db, row: DeviceRow, now: string): DeviceSession {
   if (row.is_disabled === 1) {
     return { status: "blocked" };
   }
-  const names = db.prepare("SELECT id, name, is_disabled, colour FROM names ORDER BY id").all() as {
+  const names = db.prepare(`SELECT n.id, n.name, n.is_disabled, c.colour AS colour
+       FROM names n
+       LEFT JOIN names_to_colours nc ON nc.name_id = n.id
+       LEFT JOIN colours c ON c.colour_id = nc.colour_id
+       ORDER BY n.id`).all() as {
     id: number;
     name: string;
     is_disabled: number;

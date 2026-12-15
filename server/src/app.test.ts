@@ -959,7 +959,7 @@ describe("PATCH /api/me", () => {
     const app = createApp(db, { clock });
     const alice = registerTestDevice(db, { name: "alice", isAdmin: true });
     const bob = registerTestDevice(db, { name: "bob" });
-    db.prepare("UPDATE names SET colour = 'blue' WHERE name = 'alice'").run();
+    db.prepare("INSERT INTO names_to_colours (name_id, colour_id) SELECT n.id, c.colour_id FROM names n, colours c WHERE c.colour = 'blue' AND n.name = 'alice'").run();
     return { db, app, alice: asDevice(app, alice), bob: asDevice(app, bob), bobDevice: bob };
   }
 
@@ -997,7 +997,7 @@ describe("PATCH /api/me", () => {
     const body = (await res.json()) as { error: { code: string }; takenColours: string[] };
     expect(errorBodySchema.parse(body).error.code).toBe("colour_taken");
     expect(body.takenColours).toEqual(["blue"]);
-    expect(db.prepare("SELECT colour FROM names WHERE name = 'bob'").pluck().get()).toBeNull();
+    expect(db.prepare("SELECT c.colour FROM names n JOIN names_to_colours nc ON nc.name_id = n.id JOIN colours c ON c.colour_id = nc.colour_id WHERE n.name = 'bob'").pluck().get()).toBeUndefined();
   });
 
   it("answers 409 name_taken for a name another person has in another case", async () => {
@@ -1028,7 +1028,7 @@ describe("PATCH /api/me", () => {
 
     await send(bob, "PATCH", "/api/me", { name: "Bobby", colour: "teal" });
 
-    expect(db.prepare("SELECT name, colour FROM names ORDER BY id").all()).toEqual([
+    expect(db.prepare("SELECT n.name, c.colour FROM names n LEFT JOIN names_to_colours nc ON nc.name_id = n.id LEFT JOIN colours c ON c.colour_id = nc.colour_id ORDER BY n.id").all()).toEqual([
       { name: "alice", colour: "blue" },
       { name: "Bobby", colour: "teal" },
     ]);

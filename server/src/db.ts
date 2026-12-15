@@ -9,17 +9,27 @@ export type Db = Database.Database;
 export type SchemaStep = string | ((db: Db) => void);
 
 /**
- * One colour per name, unique. Existing names get the colours in id order; a name past the twelfth
- * gets none, because a unique colour cannot be shared. The index is added after the column, as
- * SQLite cannot add a UNIQUE column to a table.
+ * Colours live in two tables: `colours` (the twelve ids, so colour_id 1 to 12 follow the default
+ * order) and `names_to_colours`, which only pairs a name with a colour. A name appears once and a
+ * colour appears once. Existing names get the colours in id order; a name past the twelfth gets
+ * none, because a unique colour cannot be shared, so it has no pairing.
  */
 function addNameColours(db: Db): void {
-  const list = COLOUR_IDS.map((id) => `'${id}'`).join(", ");
-  db.exec(`ALTER TABLE names ADD COLUMN colour TEXT CHECK (colour IN (${list}))`);
+  db.exec(`
+    CREATE TABLE colours (
+      colour_id INTEGER PRIMARY KEY,
+      colour    TEXT NOT NULL UNIQUE
+    );
+    CREATE TABLE names_to_colours (
+      name_id   INTEGER PRIMARY KEY REFERENCES names (id),
+      colour_id INTEGER NOT NULL UNIQUE REFERENCES colours (colour_id)
+    );
+  `);
+  const addColour = db.prepare("INSERT INTO colours (colour_id, colour) VALUES (?, ?)");
+  COLOUR_IDS.forEach((id, position) => addColour.run(position + 1, id));
   const ids = db.prepare("SELECT id FROM names ORDER BY id LIMIT ?").pluck().all(COLOUR_IDS.length) as number[];
-  const setColour = db.prepare("UPDATE names SET colour = ? WHERE id = ?");
-  ids.forEach((id, position) => setColour.run(COLOUR_IDS[position], id));
-  db.exec("CREATE UNIQUE INDEX names_colour ON names (colour)");
+  const pair = db.prepare("INSERT INTO names_to_colours (name_id, colour_id) VALUES (?, ?)");
+  ids.forEach((id, position) => pair.run(id, position + 1));
 }
 
 /** Each entry upgrades the schema by one step; later changes append steps. */

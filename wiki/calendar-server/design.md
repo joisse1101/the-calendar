@@ -37,16 +37,18 @@ Without `WEB_DIR` nothing changes, so development keeps using the Vite dev serve
 
 ### Schema
 
-Seven tables hold everything. `events` has the fields in the [reference](reference.md#event-fields), except `people` and `occurrenceDate`, with columns named in snake case, such as `all_day` and, for `repeat`, `repeat_rule`. It also has `local_start` and `local_end` for [series](#repeating-events), and an index on `start`. The other six are below, and `change_log` also has an index on its id in descending order.
+Nine tables hold everything. `events` has the fields in the [reference](reference.md#event-fields), except `people` and `occurrenceDate`, with columns named in snake case, such as `all_day` and, for `repeat`, `repeat_rule`. It also has `local_start` and `local_end` for [series](#repeating-events), and an index on `start`. The other eight are below, and `change_log` also has an index on its id in descending order.
 
 | Table | Columns |
 | --- | --- |
-| `names` | `id`, `name` (unique, ignoring case), `is_admin`, `is_disabled`, `colour` (unique, one of twelve ids, or null), `created_at` |
+| `names` | `id`, `name` (unique, ignoring case), `is_admin`, `is_disabled`, `created_at` |
 | `devices` | `id`, `token_hash` (unique), `name_id`, `label`, `code` (unique), `code_expires_at`, `last_seen_at`, `created_at`, `removed_at` |
 | `change_log` | `id`, `event_id`, `editor_id`, `action`, `event_title`, `at`, `scope`, `occurrence_date` |
 | `admin_log` | `id`, `actor_id`, `action`, `target_name_id`, `target_device_id`, `at`, `old_name`, `new_name` |
 | `event_people` | `event_id`, `name_id` (the two together are the key) |
 | `event_exceptions` | `event_id`, `date` (the two together are the key) |
+| `colours` | `colour_id`, `colour` (unique), seeded with the twelve ids |
+| `names_to_colours` | `name_id` (the key), `colour_id` (unique) |
 
 A `devices` row is waiting, registered or removed, and a table check enforces the shape of each.
 
@@ -144,7 +146,7 @@ Wrong codes are counted per admin device in memory, like the rate limit. A store
 
 ### Colours and renaming yourself
 
-Each name holds at most one of twelve colours, kept in `names.colour` under a unique index. The column can be null because twelve unique colours cannot cover a thirteenth name; cycling the colours past twelve would have given two people one colour. `PATCH /api/me` is the one route outside `/api/admin` that changes a name. It takes no id and uses the name of the calling device, so a member can only change their own. A rename and a colour sent together share one transaction.
+Each name holds at most one of twelve colours, kept in two tables, not on `names` itself: `colours` (`colour_id`, `colour`, seeded with the twelve ids in the default order) and `names_to_colours` (`name_id`, `colour_id`). The `names` and `colours` tables are the sources of truth and `names_to_colours` only pairs them; `name_id` is its primary key and `colour_id` is UNIQUE, so a name and a colour each appear once. A colour is read with `names LEFT JOIN names_to_colours LEFT JOIN colours`. A name with no colour has no pairing, because twelve unique colours cannot cover a thirteenth name; cycling the colours past twelve would have given two people one colour. The eighth step creates both tables, seeds `colours` and pairs the names that exist with the colours in id order, up to the twelfth, so an upgrade keeps every stored row. The ninth step rebuilds `admin_log` for `name_renamed`. `PATCH /api/me` is the one route outside `/api/admin` that changes a name. It takes no id and uses the name of the calling device, so a member can only change their own. A rename and a colour sent together share one transaction.
 
 A rename is logged as `name_renamed` with `old_name` and `new_name` as text. The log otherwise refers to names by id, but an id can only show a name's newest spelling, so the old and new spelling are kept in the entry. Its actor still reads as the person's current name. A colour change writes no log entry: it is cosmetic, and the issue asked only for renames.
 
