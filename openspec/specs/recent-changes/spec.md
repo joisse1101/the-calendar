@@ -35,11 +35,15 @@ The panel SHALL show a new entry at its top after every add, edit and delete, wi
 - **THEN** the entry for that add appears at the top of the panel
 
 ### Requirement: Editor badge on events
-The client SHALL show the EditorBadge with the last editor's name on events where the design shows it.
+The client SHALL show the EditorBadge with the last editor's name on the rows of the day view, and SHALL name the last editor in the edit form. It SHALL show no editor badge in the month view, the week view or the phone day list.
 
 #### Scenario: Badge shows last editor
-- **WHEN** "bob" was the last to edit an event
-- **THEN** the event shows an EditorBadge with "bob"
+- **WHEN** "bob" was the last to edit an event and the day view lists it
+- **THEN** the row shows an EditorBadge with "bob"
+
+#### Scenario: Edit form
+- **WHEN** "Bob Smith" was the last to edit an event and a person opens it
+- **THEN** the form says "Last changed by Bob"
 
 ### Requirement: Log read access
 The log read API SHALL return entries newest first with the editor name, the action, the event title and the time.
@@ -58,3 +62,14 @@ Each change SHALL show the editor's badge, then first name, the verb in its chan
 #### Scenario: No changes
 - **WHEN** the log is empty
 - **THEN** the list says "No changes yet. Add, edit or delete an event and it shows up here."
+
+### Requirement: Wording for part of a series
+A change or delete of a series SHALL be logged once, and its entry SHALL end with "(this event, 12 Dec)", "(this and following, 12 Dec)" or "(all events)".
+
+#### Scenario: One event
+- **WHEN** "alice" renames one occurrence on 12 December to "Pottery class"
+- **THEN** the list reads "alice edited Pottery class (this event, 12 Dec)"
+
+#### Scenario: Deleted series
+- **WHEN** all events of a series are deleted
+- **THEN** one entry reads "removed" with the title and "(all events)"

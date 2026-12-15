@@ -34,17 +34,6 @@ The system SHALL provide a Switch for an on or off setting, operable by Space an
 - **WHEN** a visitor presses Space on a focused Switch that is off
 - **THEN** it turns on and is announced as on
 
-### Requirement: EventChip text for screen readers
-The system SHALL provide an EventChip that shows an event title and carries its category name as text that screen readers announce, so the category is never conveyed by colour alone.
-
-#### Scenario: Category as text
-- **WHEN** an EventChip for an event in the category "Work" is rendered
-- **THEN** its accessible text contains both the title and the word "Work"
-
-#### Scenario: Chip contrast
-- **WHEN** an EventChip is shown in either theme
-- **THEN** its text and background tokens meet a contrast of at least 4.5:1
-
 ### Requirement: EditorBadge
 The system SHALL provide an EditorBadge that shows a person's initials in a ring of that person's colour and has the full name as its accessible name. One person SHALL keep the same colour everywhere.
 
@@ -76,7 +65,7 @@ The system SHALL provide a ConfirmDialog that is a modal dialog with an accessib
 - **THEN** the confirm action runs once and the dialog closes
 
 ### Requirement: Page shell
-The system SHALL provide a page shell whose header holds the wordmark, previous, next, the period title, Today, the view selector, the dark mode toggle, the Admin link for admins, the device's name and "Add event" on tablet and desktop, with a content area and a legend of event categories.
+The system SHALL provide a page shell whose header holds the wordmark, previous, next, the period title, Today, the view selector, the dark mode toggle, the Admin link for admins, the device's name and "Add event" on tablet and desktop, with a content area.
 
 #### Scenario: Placeholder present
 - **WHEN** the shell is rendered for a device named "alice"
@@ -88,14 +77,7 @@ The system SHALL provide a page shell whose header holds the wordmark, previous,
 
 #### Scenario: Header on phone
 - **WHEN** the shell is shown at 390 px
-- **THEN** the header holds the title, previous, next and Today, and a strip below it reads "This device: <name>" with the Admin link for admins
-
-### Requirement: Legend visible on every screen size
-The legend SHALL be visible on a desktop-width screen and on a phone-width screen, and each entry SHALL show its category name as text next to its colour.
-
-#### Scenario: Phone width
-- **WHEN** the shell is shown at a 360 px wide screen
-- **THEN** the legend is visible and lists every category by name
+- **THEN** the header holds the title, previous, next and Today, and a strip below it reads "This device: <name>" with the dark switch and, for admins, the Admin link
 
 ### Requirement: Tap targets on touch devices
 Every interactive component SHALL be at least 44 px high and wide on devices whose primary pointer is touch.
@@ -105,19 +87,23 @@ Every interactive component SHALL be at least 44 px high and wide on devices who
 - **THEN** each interactive element measures at least 44 px in both directions
 
 ### Requirement: Button variants
-The system SHALL give buttons three looks: primary for the one main action of a view, default for the others, and danger for a destructive action.
+The system SHALL give buttons three looks: primary for the one main action of a view or an open sheet, default for the others, and danger for a destructive action.
 
 #### Scenario: One main action
-- **WHEN** the calendar page is shown
+- **WHEN** the calendar page is shown with no sheet or dialog open
 - **THEN** only the add-event button is primary
 
 #### Scenario: Quiet and bold destructive actions
 - **WHEN** the event form offers delete and the confirm dialog opens
 - **THEN** the form's delete is danger-coloured text and the dialog's confirm is filled in the danger colour
 
-### Requirement: Event categories
-The system SHALL offer the categories Work, Social, Home, Travel and Other, and SHALL show any other stored category in the Other style with its own text.
+### Requirement: EventChip shows who an event is for
+The system SHALL provide an EventChip that shows an event title, an optional time and marks of the people, on a tint of their colour, and that announces the names as text.
 
-#### Scenario: Older category
-- **WHEN** an event has the category "meeting"
-- **THEN** it shows in the Other style and its accessible text contains "meeting"
+#### Scenario: Names as text
+- **WHEN** an EventChip for an event for "alice" is rendered
+- **THEN** its accessible text contains both the title and "alice"
+
+#### Scenario: Chip contrast
+- **WHEN** an EventChip is shown in either theme
+- **THEN** its text and background tokens meet a contrast of at least 4.5:1
