@@ -5,6 +5,7 @@ import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "./CalendarApp";
 import { SessionProvider } from "../session/SessionProvider";
 import { TestSession } from "../test/session";
+import { TEST_TIME_ZONE } from "../test/timeZone";
 
 // jsdom does not implement the modal methods of <dialog>, so stub them.
 beforeAll(() => {
@@ -121,7 +122,7 @@ describe("CalendarApp", () => {
     await server.fetchAs("carol")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Moved", start: at(4, 9), end: at(4, 10), allDay: false, people: [], version: 1 }),
+      body: JSON.stringify({ title: "Moved", start: at(4, 9), end: at(4, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], version: 1 }),
     });
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
@@ -140,7 +141,7 @@ describe("CalendarApp", () => {
     await server.fetchAs("bob")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, people: [], version: 1 }),
+      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], version: 1 }),
     });
     renderApp();
     await within(screen.getByRole("main")).findByText("Last changed by bob");
@@ -274,6 +275,7 @@ describe("CalendarApp deletion", () => {
         start: stored.start,
         end: stored.end,
         allDay: stored.allDay,
+        timeZone: TEST_TIME_ZONE,
         people: stored.people,
         version: stored.version,
       }),
@@ -333,7 +335,7 @@ describe("CalendarApp recent changes", () => {
       await server.fetchAs("bob")("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Entry ${count}`, start: at(5, 9), end: at(5, 10), allDay: false, people: [] }),
+        body: JSON.stringify({ title: `Entry ${count}`, start: at(5, 9), end: at(5, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [] }),
       });
     }
     renderApp();
@@ -351,7 +353,7 @@ describe("CalendarApp last editor in a long log", () => {
       await server.fetchAs(editor)("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: `Filler ${index}`, start: at(day, 9), end: at(day, 10), allDay: false, people: [] }),
+        body: JSON.stringify({ title: `Filler ${index}`, start: at(day, 9), end: at(day, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [] }),
       });
     }
   }
@@ -392,7 +394,7 @@ describe("CalendarApp last editor in a long log", () => {
     await server.fetchAs("carol")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, people: [], version: 1 }),
+      body: JSON.stringify({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [], version: 1 }),
     });
     await addEvents(60, 20, "bob");
     renderDay();

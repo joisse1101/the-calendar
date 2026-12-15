@@ -8,9 +8,9 @@ All API paths start with `/api`, API bodies are JSON, field names are camelCase,
 
 | Method and path | Body or query | Success | Errors |
 | --- | --- | --- | --- |
-| `GET /api/events` | query `from` and `to`, both required date-times | 200 `{ "events": [...] }`, events that overlap the range, ordered by start | 400 |
+| `GET /api/events` | query `from` and `to`, both required date-times | 200 `{ "events": [...] }`, events that [overlap the range](#start-end-and-time-zone), ordered by start | 400 |
 | `GET /api/events/:id` | none | 200 and the event | 400, 404 |
-| `POST /api/events` | `title`, `start`, `end`, `allDay` (optional), `people` | 201 and the event at version 1 | 400 |
+| `POST /api/events` | `title`, `start`, `end`, `allDay` (optional), `timeZone`, `people` | 201 and the event at version 1 | 400 |
 | `PUT /api/events/:id` | the same fields plus `version` | 200 and the event with its version raised by 1 | 400, 404, 409 |
 | `DELETE /api/events/:id` | `version` | 204 and no body | 400, 404, 409 |
 | `GET /api/change-log` | query `limit` and `before`, both optional whole numbers | 200 `{ "entries": [...] }`, newest first | 400 |
@@ -78,14 +78,28 @@ A change to the state a name already has succeeds and writes no entry, and a ref
 | `id` | whole number | Set by the server |
 | `title` | text | Required, 1 to 200 characters |
 | `start` | date-time | Start of the event |
-| `end` | date-time | Same as or later than `start` |
+| `end` | date-time or null | Null for no end; required on create and edit, see [start, end and time zone](#start-end-and-time-zone) |
 | `allDay` | true or false | Defaults to false |
+| `timeZone` | text or null | An IANA time zone name such as Europe/London; required on create and edit; null only for an event from before it was stored |
 | `people` | list of name ids | Who the event is for, empty for Everyone; required on create and edit, at most 100 positive whole numbers; answers give each id once, in ascending order |
 | `version` | whole number | Starts at 1, goes up by 1 with each edit; sent back on edit and delete |
 | `createdAt` | date-time | Set by the server |
 | `updatedAt` | date-time | Set by the server on each edit |
 
 The change log takes the editor name from the device that sends a create, edit or delete. An `editor` field in the body is ignored.
+
+## Start, end and time zone
+
+Both `end` and `timeZone` have to be in every create and edit, so a page left open from before they existed gets 400 until it is reloaded. A `timeZone` must be a name that the server's `Intl.DateTimeFormat` accepts, and a bare offset such as `+01:00` is refused. An `end` of `null` is always accepted, and any other end is checked by `allDay`:
+
+| `allDay` | `end` must be |
+| --- | --- |
+| true | the same as or later than `start` |
+| false | later than `start`, and on the same calendar day as `start` in `timeZone` |
+
+The day is the one in `timeZone`, not in UTC. A timed event from 11:00 to 13:00 in the Pacific/Auckland zone is therefore accepted, although it starts and ends on different UTC days. An event from before these rules may be a timed one that ends on a later day. It is returned as stored, and an edit has to send an end that passes.
+
+A list request returns an event when it starts no later than `to` and its end is no earlier than `from`. For an event without an end the start stands in for the end, so such an event is listed only when the range holds its start.
 
 ## Who an event is for
 
@@ -123,7 +137,7 @@ Every error is JSON in the shape `{ "error": { "code": "...", "message": "..." }
 
 | Code | Status | When |
 | --- | --- | --- |
-| `bad_request` | 400 | A field is missing or invalid, the end is before the start, `people` names an unknown id or adds a disabled name (the message starts with `people:`), the body is not JSON or not declared as JSON, the id is not a positive whole number, or a device is being registered to a missing or disabled name; the message says which |
+| `bad_request` | 400 | A field is missing or invalid, `timeZone` is not a known zone name, `end` breaks its [rule](#start-end-and-time-zone), `people` names an unknown id or adds a disabled name (the message starts with `people:`), the body is not JSON or not declared as JSON, the id is not a positive whole number, or a device is being registered to a missing or disabled name; the message says which |
 | `code_invalid` | 400 | No waiting device is showing the code: it is wrong, used or expired |
 | `device_unregistered` | 401 | The request comes from a device that is not registered |
 | `device_blocked` | 403 | The device's name is disabled |
@@ -169,4 +183,4 @@ No file outside the folder is served, whether the path climbs with `..`, encoded
 
 ## Checked and unchecked
 
-Checked against `server/src/app.ts`, `server/src/db.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.
+Checked against `server/src/app.ts`, `server/src/db.ts`, `server/src/upgradeToOptionalEnds.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.

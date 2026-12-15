@@ -24,7 +24,7 @@ export interface MockWrite {
 
 /** Event fields a test supplies when seeding the store. */
 export type SeedEvent = Pick<CalendarEvent, "title" | "start" | "end"> &
-  Partial<Pick<CalendarEvent, "allDay" | "people">>;
+  Partial<Pick<CalendarEvent, "allDay" | "people" | "timeZone">>;
 
 export interface MockServer {
   /** Drop-in replacement for fetch: `vi.stubGlobal("fetch", server.fetch)`. */
@@ -165,6 +165,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     const created: CalendarEvent = {
       allDay: false,
       people: [],
+      timeZone: null,
       ...event,
       id: nextId,
       version: 1,
@@ -307,7 +308,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     if (!from || !to) {
       return errorResponse(400, "from and to are required");
     }
-    const overlapping = sortedEvents().filter((e) => e.start <= to && e.end >= from);
+    const overlapping = sortedEvents().filter((e) => e.start <= to && (e.end ?? e.start) >= from);
     return jsonResponse(200, { events: overlapping });
   }
 

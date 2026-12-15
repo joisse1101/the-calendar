@@ -13,11 +13,11 @@ function startOfNextDay(date: Date): Date {
 
 /**
  * Local days an event touches. An event that ends exactly at local midnight does not
- * touch the day that starts there. An end before the start counts as the start day.
+ * touch the day that starts there. No end, or an end before the start, counts as the start day.
  */
 function dayKeysOf(event: CalendarEvent): string[] {
   const start = new Date(event.start);
-  const end = new Date(event.end);
+  const end = event.end === null ? start : new Date(event.end);
   const lastInstant = end > start ? new Date(end.getTime() - 1) : start;
   const keys: string[] = [];
   let day = new Date(start.getFullYear(), start.getMonth(), start.getDate());

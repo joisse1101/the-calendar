@@ -6,6 +6,7 @@ import { createMockServer, type MockServer } from "../api/mockServer";
 import { hasCoarseTarget, readComponentCss } from "../components/cssRules";
 import { EventForm } from "./EventForm";
 import { TEST_SESSION, TestSession } from "../test/session";
+import { TEST_TIME_ZONE } from "../test/timeZone";
 
 // jsdom does not implement the modal methods of <dialog>, so stub them.
 beforeAll(() => {
@@ -162,14 +163,14 @@ describe("EventForm layout and fields", () => {
     expect(await savedEvent()).toMatchObject({ start: at(7, 15), end: at(7, 17) });
   });
 
-  test("an all-day save runs from 00:00 to 23:59", async () => {
+  test("an all-day save of a new event starts at 00:00 and has no end", async () => {
     renderNew();
     await userEvent.type(titleInput(), "Holiday");
     await userEvent.click(allDaySwitch());
     expect(await savedEvent()).toMatchObject({
       allDay: true,
       start: new Date(2030, 2, 6).toISOString(),
-      end: new Date(2030, 2, 6, 23, 59).toISOString(),
+      end: null,
     });
   });
 
@@ -297,6 +298,7 @@ describe("EventForm save failures", () => {
         start: seeded.start,
         end: seeded.end,
         allDay: false,
+        timeZone: TEST_TIME_ZONE,
         people: [],
         version: 1,
       }),

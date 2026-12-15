@@ -18,7 +18,7 @@ The repo is an npm workspaces monorepo with three packages. `shared/` holds the 
 Inside `server/src/`:
 
 - `db.ts` opens the database and applies the schema.
-- `upgradeToIds.ts` is the schema step that is written in code.
+- `upgradeToIds.ts` and `upgradeToOptionalEnds.ts` are the schema steps that are written in code.
 - `events.ts` holds the event and change-log operations, each in one transaction.
 - `devices.ts` holds device tokens, security codes, device state and the checks of who may do what.
 - `names.ts` holds the admin changes, the admin overview and the count of wrong codes.
@@ -57,11 +57,23 @@ A `devices` row is waiting, registered or removed, and a table check enforces th
 
 One table for waiting and registered devices was chosen over a separate table of codes, because registering would then have to copy the token hash between tables, which makes SQL written by hand error-prone. The `created_at` columns default to the same text form as the times the server writes, so SQL written by hand supplies no times. The unique rule on `names` ignores case only for ASCII letters, so the server also compares lower-cased names before an insert.
 
-The schema is a list of steps, and the database's `user_version` setting records how many have run. A later change adds a step instead of editing an old one. A step is SQL text or, where SQL alone would be hard to read or test, a function, and each runs in one transaction with its version number. Times are stored as ISO text so they sort correctly across time zones. The database refuses an empty or over-long title, an end before the start and an unknown action. `change_log.event_id` has no foreign key because a delete removes the event but must keep its history.
+The schema is a list of steps, and the database's `user_version` setting records how many have run. A later change adds a step instead of editing an old one. A step is SQL text or, where SQL alone would be hard to read or test, a function, and each runs in one transaction with its version number. Times are stored as ISO text so they sort correctly across time zones. The database refuses an empty or over-long title, an end before the start and an unknown action. An end may be absent, and so may the time zone, which events from before it was stored do not have. `change_log.event_id` has no foreign key because a delete removes the event but must keep its history.
 
 The fourth step drops the `category` column of `events`, so the upgrade discards every stored category and keeps everything else. It is a step of its own because earlier steps are not edited. Assumed: a release from before it starts on an upgraded database and fails when it saves a change, because it writes the dropped column, so going back needs the backup made before the update.
 
 The fifth step adds `event_people`. No rows means Everyone, so events from before it need no data step and are all for Everyone.
+
+The sixth step, `upgradeToOptionalEnds`, makes `end` optional and adds `time_zone`. SQLite cannot change a column, so the step rebuilds `events` with the same ids. It notes the highest id handed out before it drops the old table and restores it afterwards, because a deleted event's id would otherwise be given to a new event, which would inherit its change-log rows.
+
+The same step removes the end of each timed event that lasts exactly one hour, compared as instants. The app used to fill that end in, and such an end cannot be told from one a person meant. Every other end is kept, and `version` and `updated_at` do not change. Before the step is saved, SQLite's `foreign_key_check` runs, and a reference that points at no row stops the step with its table and rowid, so nothing changes and the server does not start. See [Fixing a stopped upgrade](../deployment/fixing-a-stopped-upgrade.md).
+
+Assumed: a release from before this step starts on an upgraded database but does not list events without an end, because its range query compares the end. Going back therefore needs the backup made before the update.
+
+### Ends and time zones
+
+The rule for an end is in `shared/src/index.ts`, so the server and the fake server of the web tests apply the same one. A timed end has to fall on the start's day, and which day that is depends on a time zone, so each write sends the zone and the server stores it. The stored zone also lets a later change repeat events at the same local time. Times are still shown in the browser's own zone, so a viewer far from the editor may see an end on the next day.
+
+`end` is required and may be `null`, so that a client that leaves it out cannot remove an end by accident.
 
 ### Who an event is for
 

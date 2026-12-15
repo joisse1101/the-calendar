@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import { upgradeToIds } from "./upgradeToIds.js";
+import { upgradeToOptionalEnds } from "./upgradeToOptionalEnds.js";
 
 export type Db = Database.Database;
 
@@ -79,6 +80,7 @@ export const MIGRATIONS: readonly SchemaStep[] = [
     PRIMARY KEY (event_id, name_id)
   );
   `,
+  upgradeToOptionalEnds,
 ];
 
 export function getSchemaVersion(db: Db): number {

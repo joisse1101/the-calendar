@@ -12,28 +12,60 @@ const dateTimeSchema = z.iso.datetime();
 
 const nameIdSchema = z.number().int().positive();
 
+/** Whether `zone` is a time zone name the runtime knows, and not a bare offset. */
+export function isTimeZone(zone: string): boolean {
+  // Newer runtimes also take an offset such as "+01:00", which names no zone.
+  if (/^[+-]/.test(zone)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return true;
+  } catch (error: unknown) {
+    if (error instanceof RangeError) return false;
+    throw error;
+  }
+}
+
 const eventFieldsShape = {
   title: z.string().min(1).max(TITLE_MAX_LENGTH),
   start: dateTimeSchema,
-  end: dateTimeSchema,
+  /** Required, so that leaving it out cannot mean "no end". */
+  end: dateTimeSchema.nullable(),
   allDay: z.boolean().default(false),
+  timeZone: z.string().refine(isTimeZone, { message: "must be an IANA time zone name", abort: true }),
   /** Name ids; empty means Everyone. Required, so that leaving it out cannot mean Everyone. */
   people: z.array(nameIdSchema).max(PEOPLE_MAX_COUNT),
 };
 
-const endNotBeforeStart = {
-  message: "end must be the same as or later than start",
+const endRule = {
+  message: "end must be later than a timed start on the same day, or not before an all-day start",
   path: ["end"],
 };
 
-function isRangeValid(event: { start: string; end: string }): boolean {
-  return Date.parse(event.end) >= Date.parse(event.start);
+/** The calendar day of an instant in a time zone, in a form that can be compared. */
+function dayInZone(instant: number, timeZone: string): string {
+  const format = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "numeric", day: "numeric" });
+  return format.format(instant);
+}
+
+interface EventRange {
+  start: string;
+  end: string | null;
+  allDay: boolean;
+  timeZone: string;
+}
+
+function isEndValid({ start, end, allDay, timeZone }: EventRange): boolean {
+  if (end === null) return true;
+  const startTime = Date.parse(start);
+  const endTime = Date.parse(end);
+  // A value that is no date-time is reported by its own field.
+  if (Number.isNaN(startTime) || Number.isNaN(endTime)) return true;
+  if (allDay) return endTime >= startTime;
+  return endTime > startTime && dayInZone(startTime, timeZone) === dayInZone(endTime, timeZone);
 }
 
 /** Body of POST /api/events. */
-export const eventInputSchema = z
-  .object(eventFieldsShape)
-  .refine(isRangeValid, endNotBeforeStart);
+export const eventInputSchema = z.object(eventFieldsShape).refine(isEndValid, endRule);
 
 /** Body of PUT /api/events/:id. */
 export const eventUpdateSchema = z
@@ -41,7 +73,7 @@ export const eventUpdateSchema = z
     ...eventFieldsShape,
     version: z.number().int().min(1),
   })
-  .refine(isRangeValid, endNotBeforeStart);
+  .refine(isEndValid, endRule);
 
 /** Body of DELETE /api/events/:id. */
 export const eventDeleteSchema = z.object({
@@ -52,8 +84,10 @@ export const eventSchema = z.object({
   id: z.number().int(),
   title: z.string(),
   start: z.string(),
-  end: z.string(),
+  end: z.string().nullable(),
   allDay: z.boolean(),
+  /** The zone the event was written in; null for an event from before it was stored. */
+  timeZone: z.string().nullable(),
   /** Name ids in ascending order; empty means Everyone. */
   people: z.array(nameIdSchema),
   version: z.number().int(),

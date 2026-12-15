@@ -8,6 +8,7 @@ const standup = {
   title: "Standup",
   start: "2030-03-04T09:00:00.000Z",
   end: "2030-03-04T09:15:00.000Z",
+  timeZone: "UTC",
 };
 
 function put(version: number): RequestInit {
@@ -139,6 +140,32 @@ describe("mock server", () => {
     expect(limited.entries).toHaveLength(1);
     expect((await server.fetch("/api/change-log?limit=0")).status).toBe(400);
     expect(server.changeLog()).toHaveLength(3);
+  });
+});
+
+describe("mock server ends", () => {
+  it.each([
+    ["holds its start", "2030-03-04T00:00:00.000Z", 1],
+    ["begins after its start", "2030-03-04T09:00:00.001Z", 0],
+  ])("treats an event without an end as its start when the range %s", async (_case, from, count) => {
+    const server = createMockServer([{ ...standup, end: null }]);
+
+    const response = await server.fetch(`/api/events?from=${from}&to=2030-12-31T23:59:59.000Z`);
+
+    expect((await response.json()).events).toHaveLength(count);
+  });
+
+  it("answers 400 for a timed end at the start and stores nothing", async () => {
+    const server = createMockServer();
+
+    const response = await server.fetch("/api/events", {
+      method: "POST",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ ...standup, end: standup.start, allDay: false, people: [] }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(server.events()).toEqual([]);
   });
 });
 

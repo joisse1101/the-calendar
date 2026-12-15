@@ -1,12 +1,13 @@
 # Fixing a stopped upgrade
 
-This page says how to get the calendar to start when the upgrade of its database stops on a row. The upgrade makes the change log and the admin log refer to names and devices by id. When it finds a row that it cannot convert without guessing, it changes nothing, lists every such row and the calendar does not start. You correct the rows with SQL (database commands) and start it again.
+This page says how to get the calendar to start when the upgrade of its database stops on a row. An upgrade runs in steps, and two of them can stop. The one that makes the change log and the admin log refer to names and devices by id stops on a row that it cannot convert without guessing. The one that makes an event's end optional stops on a reference that points at no row, such as a `name_id` with no name. A stopped step changes nothing, lists every such row and the calendar does not start. You correct the rows with SQL (database commands) and start it again.
 
 | I want to | Do this |
 | --- | --- |
 | See which rows stopped the upgrade | [Read the error](#read-the-error) |
 | Keep the calendar usable and fix the rows later | [Use the earlier release meanwhile](#use-the-earlier-release-meanwhile) |
 | Correct the rows | [Get ready](#get-ready), then [Fix each reason](#fix-each-reason) |
+| Correct rows listed as `points at no row` | [Get ready](#get-ready), then [A reference that points at no row](#a-reference-that-points-at-no-row) |
 | Start the calendar again | [Start again](#start-again) |
 
 ## Read the error
@@ -26,11 +27,20 @@ UpgradeBlockedError: The database cannot be upgraded until these rows are fixed:
   admin_log 1: actor is not a stored name
 ```
 
+The step that makes ends optional starts its message with `Error:` instead, and gives each row's table and rowid (the number SQLite gives every row, which is its id in a table that has one):
+
+```text
+Error: The database cannot be upgraded until these rows are fixed:
+  event_people 1: points at no row
+```
+
 One row can be listed twice, with two reasons. On a development machine the same error appears where `npm run dev` runs.
 
 ## Use the earlier release meanwhile
 
-A stopped upgrade needs no restore. The upgrade undoes itself, so the database stays as the earlier release left it. A database from before device registration does gain the tables for names, devices and the admin log, because that step is saved separately before this one runs, and the earlier release still works with them.
+A stop of the step to ids needs no restore. The step undoes itself, so the database stays as the earlier release left it. A database from before device registration does gain the tables for names, devices and the admin log, because that step is saved separately before this one runs, and the earlier release still works with them.
+
+A stop of the step that makes ends optional undoes that step only. The release just before it therefore runs on the database as it is. When the update skipped releases, the steps before this one are already saved, so an older release may need the [restore](overview.md#back-up-and-restore) of the backup made before the update.
 
 Set `CALENDAR_VERSION` in `.env` to the earlier tag and [run that release](overview.md#go-back-to-an-earlier-release). A release from before device registration opens the calendar to everyone who can reach it. To fix the rows later, follow [Get ready](#get-ready) and [Fix each reason](#fix-each-reason), then set `CALENDAR_VERSION` back and [update](overview.md#update) again.
 
@@ -308,6 +318,41 @@ DROP TABLE temp.renaming;
 
 The script rewrites every registration that ends in ` to ` and the old name. So fix any registration that means a shorter name first, as in the `bob` case above.
 
+## A reference that points at no row
+
+The calendar checks references between tables, and `sqlite3` does not, so such a row usually comes from SQL typed by hand. Run the `SELECT` for your table with the rowid from the error, then the fix below it. A row listed twice has two references that point at nothing.
+
+For `event_people`, which holds who an event is for, point the row at a stored name or delete it. An event with no row left is for Everyone:
+
+```sql
+SELECT rowid, event_id, name_id FROM event_people WHERE rowid = 1;
+UPDATE event_people SET name_id = (SELECT id FROM names WHERE name = 'alice') WHERE rowid = 1;
+DELETE FROM event_people WHERE rowid = 1;
+```
+
+Run either the `UPDATE` or the `DELETE`, not both. For `devices`, give the device a stored name as in [A device without its name](#a-device-without-its-name), and do not delete it, because the admin log may refer to it. For `change_log`, give the row a stored editor:
+
+```sql
+SELECT id, editor_id, action, event_title, at FROM change_log WHERE id = 1;
+UPDATE change_log SET editor_id = (SELECT id FROM names WHERE name = 'alice') WHERE id = 1;
+```
+
+For `admin_log`, see which of `actor_id`, `target_name_id` and `target_device_id` has no match in `names` or `devices`:
+
+```sql
+SELECT id, actor_id, action, target_name_id, target_device_id, at FROM admin_log WHERE id = 1;
+SELECT id, name FROM names ORDER BY id;
+SELECT id, label FROM devices ORDER BY id;
+```
+
+Then run only the statement for that column:
+
+```sql
+UPDATE admin_log SET actor_id = (SELECT id FROM names WHERE name = 'alice') WHERE id = 1;
+UPDATE admin_log SET target_name_id = (SELECT id FROM names WHERE name = 'bob') WHERE id = 1;
+UPDATE admin_log SET target_device_id = 2 WHERE id = 1;
+```
+
 ## Start again
 
 ```sh
@@ -329,5 +374,7 @@ A hand conversion also has to set the database's version number with `PRAGMA use
 ## Checked and unchecked
 
 Checked on a development machine with mock databases: every SQL statement on this page ran in SQLite with references between tables not enforced, as in `sqlite3`, and the upgrade then finished. The error above has the form that a server built from this code printed for such a database, without the stack trace and the second copy of the list that follow it.
+
+The statements under [A reference that points at no row](#a-reference-that-points-at-no-row) ran on a mock database through the library the server uses, and the step then finished.
 
 Unchecked: nothing on this page was run on a Raspberry Pi or with the `sqlite3` command line tool, and the `docker compose` commands were not run.

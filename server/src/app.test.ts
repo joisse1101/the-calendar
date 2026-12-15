@@ -32,6 +32,7 @@ function eventBody(overrides: Record<string, unknown> = {}) {
     title: "Team lunch",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
+    timeZone: "UTC",
     people: [],
     ...overrides,
   };
@@ -156,12 +157,47 @@ describe("POST /api/events", () => {
     expect(await res.json()).toMatchObject({ people: [1, 2] });
   });
 
-  it("returns 400 naming end when end is before start", async () => {
+  it.each([
+    ["before", "2026-05-02T09:00:00.000Z"],
+    ["at", "2026-05-02T10:00:00.000Z"],
+    ["on a later day than", "2026-05-03T11:00:00.000Z"],
+  ])("returns 400 naming end when a timed end is %s the start", async (_case, end) => {
     const { app } = setup();
-    const res = await send(app, "POST", "/api/events", eventBody({ end: "2026-05-02T09:00:00.000Z" }));
+    const res = await send(app, "POST", "/api/events", eventBody({ end }));
 
     expect(res.status).toBe(400);
-    expect(errorBodySchema.parse(await res.json()).error.message).toContain("end");
+    expect(errorBodySchema.parse(await res.json()).error.message).toMatch(/^end: /);
+  });
+
+  it.each([
+    ["end", undefined],
+    ["timeZone", undefined],
+    ["timeZone", "Mars/Olympus"],
+  ])("returns 400 naming %s when it is %j and stores nothing", async (field, value) => {
+    const { app, db } = setup();
+    const res = await send(app, "POST", "/api/events", eventBody({ [field]: value }));
+
+    expect(res.status).toBe(400);
+    expect(errorBodySchema.parse(await res.json()).error.message).toMatch(new RegExp(`^${field}: `));
+    expect(db.prepare("SELECT COUNT(*) AS n FROM events").get()).toEqual({ n: 0 });
+  });
+
+  it("stores a null end and reads it back with the time zone", async () => {
+    const { app } = setup();
+
+    const created = await create(app, { end: null });
+    const res = await app.request(`/api/events/${created.id}`);
+
+    expect(await res.json()).toMatchObject({ end: null, timeZone: "UTC" });
+  });
+
+  it("accepts a timed end on the same day in the zone but not in UTC", async () => {
+    const { app } = setup();
+    const range = { start: "2026-05-02T23:00:00.000Z", end: "2026-05-03T01:00:00.000Z" };
+
+    const res = await send(app, "POST", "/api/events", eventBody({ ...range, timeZone: "Pacific/Auckland" }));
+
+    expect(res.status).toBe(201);
   });
 
   it("returns 400 for malformed JSON", async () => {

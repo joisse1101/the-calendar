@@ -13,9 +13,65 @@ const eventBody = {
   title: "Team lunch",
   start: "2026-05-02T10:00:00.000Z",
   end: "2026-05-02T11:00:00.000Z",
+  timeZone: "UTC",
   editor: "alice",
   people: [],
 };
+
+describe.each([
+  ["create", eventInputSchema, eventBody],
+  ["edit", eventUpdateSchema, { ...eventBody, version: 1 }],
+])("end and time zone of a %s body", (_kind, schema, body) => {
+  const refusedFields = (overrides: Record<string, unknown>) =>
+    schema.safeParse({ ...body, ...overrides }).error?.issues.map((issue) => issue.path.join(".")) ?? [];
+
+  it.each(["end", "timeZone"])("requires %s", (field) => {
+    expect(refusedFields({ [field]: undefined })).toEqual([field]);
+  });
+
+  it("takes a null end", () => {
+    expect(refusedFields({ end: null })).toEqual([]);
+  });
+
+  it.each(["Mars/Olympus", "", "+01:00", "-05:00", null])("refuses the time zone %j", (timeZone) => {
+    expect(refusedFields({ timeZone })).toEqual(["timeZone"]);
+  });
+
+  it.each([
+    ["at its start", "2026-05-02T10:00:00.000Z"],
+    ["before its start", "2026-05-02T09:00:00.000Z"],
+    ["on a later day", "2026-05-03T09:00:00.000Z"],
+  ])("refuses a timed end %s", (_case, end) => {
+    expect(refusedFields({ end })).toEqual(["end"]);
+  });
+
+  it("takes a timed end on the same day in the zone though the day differs in UTC", () => {
+    // 11:00 and 13:00 on 3 May in Auckland, which is 12 hours ahead of UTC.
+    const range = { start: "2026-05-02T23:00:00.000Z", end: "2026-05-03T01:00:00.000Z" };
+
+    expect(refusedFields({ ...range, timeZone: "Pacific/Auckland" })).toEqual([]);
+    expect(refusedFields(range)).toEqual(["end"]);
+  });
+
+  it("refuses a timed end on a later day in the zone though the day is the same in UTC", () => {
+    // 23:00 on 2 May and 01:00 on 3 May in Auckland.
+    const range = { start: "2026-05-02T11:00:00.000Z", end: "2026-05-02T13:00:00.000Z" };
+
+    expect(refusedFields({ ...range, timeZone: "Pacific/Auckland" })).toEqual(["end"]);
+  });
+
+  it.each(["2026-05-02T10:00:00.000Z", "2026-05-04T23:59:00.000Z"])("takes an all-day end of %s", (end) => {
+    expect(refusedFields({ allDay: true, end })).toEqual([]);
+  });
+
+  it("refuses an all-day end before the start", () => {
+    expect(refusedFields({ allDay: true, end: "2026-05-01T23:59:00.000Z" })).toEqual(["end"]);
+  });
+
+  it("reports a start that is no date-time under start", () => {
+    expect(refusedFields({ start: "nope" })).toEqual(["start"]);
+  });
+});
 
 describe("event request schemas", () => {
   it.each([

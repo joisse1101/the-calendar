@@ -5,6 +5,7 @@ import { createMockServer, type MockServer } from "../api/mockServer";
 import { setViewportWidth } from "../test/mockViewport";
 import { CalendarApp } from "./CalendarApp";
 import { TestSession } from "../test/session";
+import { TEST_TIME_ZONE } from "../test/timeZone";
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -330,7 +331,7 @@ describe.each([
     await server.fetchAs("bob")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, start: STANDUP.start, end: STANDUP.end, allDay: false, people: [], version }),
+      body: JSON.stringify({ title, start: STANDUP.start, end: STANDUP.end, allDay: false, timeZone: TEST_TIME_ZONE, people: [], version }),
     });
   }
 

@@ -6,6 +6,7 @@ import { readComponentCss } from "../components/cssRules";
 import { CalendarApp } from "../editing/CalendarApp";
 import { setViewportWidth } from "../test/mockViewport";
 import { TestSession } from "../test/session";
+import { TEST_TIME_ZONE } from "../test/timeZone";
 
 function at(day: number, hour: number): string {
   return new Date(2030, 2, day, hour).toISOString();
@@ -16,7 +17,7 @@ beforeEach(async () => {
   const server = createMockServer([]);
   vi.stubGlobal("fetch", server.fetch);
   // A write puts the event in the change log, which is where its last editor comes from.
-  await createEvent({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, people: [] });
+  await createEvent({ title: "Standup", start: at(4, 9), end: at(4, 10), allDay: false, timeZone: TEST_TIME_ZONE, people: [] });
 });
 
 afterEach(() => {

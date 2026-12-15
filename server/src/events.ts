@@ -42,7 +42,8 @@ interface EventRow {
   id: number;
   title: string;
   start: string;
-  end: string;
+  end: string | null;
+  time_zone: string | null;
   all_day: number;
   version: number;
   created_at: string;
@@ -106,6 +107,7 @@ function toEvent(db: Db, row: EventRow): CalendarEvent {
     start: row.start,
     end: row.end,
     allDay: row.all_day === 1,
+    timeZone: row.time_zone,
     people: readPeople(db, row.id),
     version: row.version,
     createdAt: row.created_at,
@@ -138,10 +140,10 @@ export function getEvent(db: Db, id: number): CalendarEvent | undefined {
   return row ? toEvent(db, row) : undefined;
 }
 
-/** Events that overlap the range [from, to], ordered by start. */
+/** Events that overlap the range [from, to], ordered by start; one without an end holds its start only. */
 export function listEvents(db: Db, from: string, to: string): CalendarEvent[] {
   const rows = db
-    .prepare("SELECT * FROM events WHERE start <= ? AND end >= ? ORDER BY start, id")
+    .prepare("SELECT * FROM events WHERE start <= ? AND COALESCE(end, start) >= ? ORDER BY start, id")
     .all(to, from) as EventRow[];
   return rows.map((row) => toEvent(db, row));
 }
@@ -160,10 +162,10 @@ export function createEvent(
   return db.transaction((): CalendarEvent => {
     const result = db
       .prepare(
-        `INSERT INTO events (title, start, end, all_day, version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 1, ?, ?)`,
+        `INSERT INTO events (title, start, end, all_day, time_zone, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
       )
-      .run(input.title, input.start, input.end, input.allDay ? 1 : 0, now, now);
+      .run(input.title, input.start, input.end, input.allDay ? 1 : 0, input.timeZone, now, now);
     const id = Number(result.lastInsertRowid);
     writePeople(db, id, input.people);
     writeLogRow(db, { eventId: id, editorId, action: "added", title: input.title, at: now });
@@ -188,11 +190,11 @@ export function updateEvent(
     const result = db
       .prepare(
         `UPDATE events
-         SET title = ?, start = ?, end = ?, all_day = ?,
+         SET title = ?, start = ?, end = ?, all_day = ?, time_zone = ?,
              version = version + 1, updated_at = ?
          WHERE id = ? AND version = ?`,
       )
-      .run(input.title, input.start, input.end, input.allDay ? 1 : 0, now, id, input.version);
+      .run(input.title, input.start, input.end, input.allDay ? 1 : 0, input.timeZone, now, id, input.version);
     if (result.changes === 0) {
       throw conflictOrNotFound(db, id);
     }

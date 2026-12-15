@@ -20,6 +20,7 @@ function newEvent(overrides: Record<string, unknown> = {}) {
     title: "Team lunch",
     start: "2026-05-02T10:00:00.000Z",
     end: "2026-05-02T11:00:00.000Z",
+    timeZone: "UTC",
     people: [],
     ...overrides,
   });
@@ -30,6 +31,7 @@ function editOf(version: number, overrides: Record<string, unknown> = {}) {
     title: "Team dinner",
     start: "2026-05-02T18:00:00.000Z",
     end: "2026-05-02T19:00:00.000Z",
+    timeZone: "UTC",
     version,
     people: [],
     ...overrides,
@@ -93,10 +95,18 @@ describe("createEvent", () => {
     expect(db.prepare("SELECT count(*) AS n FROM events").get()).toEqual({ n: 0 });
   });
 
-  it("accepts an end equal to the start", () => {
+  it("accepts an all-day end equal to the start", () => {
     const db = setup();
     const at = "2026-05-02T10:00:00.000Z";
-    expect(create(db, newEvent({ start: at, end: at })).version).toBe(1);
+    expect(create(db, newEvent({ start: at, end: at, allDay: true })).version).toBe(1);
+  });
+
+  it("stores no end and the time zone and reads them back", () => {
+    const db = setup();
+
+    create(db, newEvent({ end: null, timeZone: "Pacific/Auckland" }));
+
+    expect(getEvent(db, 1)).toMatchObject({ end: null, timeZone: "Pacific/Auckland" });
   });
 });
 
@@ -158,6 +168,17 @@ describe("updateEvent", () => {
 
     expect(ids).toEqual([longId, carolId]);
     expect(names).toEqual(["carol", "x".repeat(60)]);
+  });
+});
+
+describe("updateEvent end and time zone", () => {
+  it("replaces the end and the time zone", () => {
+    const db = setup();
+    create(db);
+
+    const event = update(db, 1, editOf(1, { end: null, timeZone: "Pacific/Auckland" }));
+
+    expect(event).toMatchObject({ end: null, timeZone: "Pacific/Auckland" });
   });
 });
 
@@ -306,12 +327,24 @@ describe("listEvents", () => {
   it("returns events overlapping the range ordered by start", () => {
     const db = setup();
     create(db, newEvent({ title: "Late", start: "2026-05-10T10:00:00.000Z", end: "2026-05-10T11:00:00.000Z" }));
-    create(db, newEvent({ title: "Spans in", start: "2026-04-30T10:00:00.000Z", end: "2026-05-02T00:00:00.000Z" }));
+    create(db, newEvent({ title: "Spans in", start: "2026-04-30T00:00:00.000Z", end: "2026-05-01T23:59:00.000Z", allDay: true }));
     create(db, newEvent({ title: "Before", start: "2026-04-01T10:00:00.000Z", end: "2026-04-01T11:00:00.000Z" }));
     const titles = listEvents(db, "2026-05-01T00:00:00.000Z", "2026-05-31T00:00:00.000Z").map(
       (event) => event.title,
     );
     expect(titles).toEqual(["Spans in", "Late"]);
+  });
+
+  it.each([
+    ["holds its start", "2026-05-02T00:00:00.000Z", ["Team lunch"]],
+    ["begins after its start", "2026-05-02T10:00:00.001Z", []],
+  ])("treats an event without an end as its start when the range %s", (_case, from, expected) => {
+    const db = setup();
+    create(db, newEvent({ end: null }));
+
+    const titles = listEvents(db, from, "2026-05-31T00:00:00.000Z").map((event) => event.title);
+
+    expect(titles).toEqual(expected);
   });
 });
 
