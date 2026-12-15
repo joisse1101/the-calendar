@@ -19,7 +19,7 @@ Inside `server/src/`:
 
 - `db.ts` opens the database and applies the schema.
 - `upgradeToIds.ts` and `upgradeToOptionalEnds.ts` are the schema steps that are written in code.
-- `events.ts` holds the event and change-log operations, each in one transaction.
+- `events.ts` holds the event and change-log operations, each write in one transaction.
 - `devices.ts` holds device tokens, security codes, device state and the checks of who may do what.
 - `names.ts` holds the admin changes, the admin overview and the count of wrong codes.
 - `app.ts` holds the routes and the mapping from errors to responses, built by `createApp(db, options)`.
@@ -37,15 +37,16 @@ Without `WEB_DIR` nothing changes, so development keeps using the Vite dev serve
 
 ### Schema
 
-Six tables hold everything. `events` has the fields in the [reference](reference.md#event-fields), except `people`, with columns named in snake case, such as `all_day`, and an index on `start`. The other five are below, and `change_log` also has an index on its id in descending order.
+Seven tables hold everything. `events` has the fields in the [reference](reference.md#event-fields), except `people` and `occurrenceDate`, with columns named in snake case, such as `all_day` and, for `repeat`, `repeat_rule`. It also has `local_start` and `local_end` for [series](#repeating-events), and an index on `start`. The other six are below, and `change_log` also has an index on its id in descending order.
 
 | Table | Columns |
 | --- | --- |
 | `names` | `id`, `name` (unique, ignoring case), `is_admin`, `is_disabled`, `created_at` |
 | `devices` | `id`, `token_hash` (unique), `name_id`, `label`, `code` (unique), `code_expires_at`, `last_seen_at`, `created_at`, `removed_at` |
-| `change_log` | `id`, `event_id`, `editor_id`, `action`, `event_title`, `at` |
+| `change_log` | `id`, `event_id`, `editor_id`, `action`, `event_title`, `at`, `scope`, `occurrence_date` |
 | `admin_log` | `id`, `actor_id`, `action`, `target_name_id`, `target_device_id`, `at` |
 | `event_people` | `event_id`, `name_id` (the two together are the key) |
+| `event_exceptions` | `event_id`, `date` (the two together are the key) |
 
 A `devices` row is waiting, registered or removed, and a table check enforces the shape of each.
 
@@ -69,11 +70,25 @@ The same step removes the end of each timed event that lasts exactly one hour, c
 
 Assumed: a release from before this step starts on an upgraded database but does not list events without an end, because its range query compares the end. Going back therefore needs the backup made before the update.
 
+The seventh step adds what repeats need: the columns `repeat_rule`, `updated_by`, `local_start` and `local_end` of `events`, the table `event_exceptions`, and the columns `scope` and `occurrence_date` of `change_log`. It only adds, so every stored row is kept. Existing events do not repeat, and `updated_by` is filled from each event's newest log entry, so an event names the same last editor as before.
+
+Assumed: a release from before this step starts on an upgraded database, but shows a series only on its first stored date and lets an edit or delete of it act on all its dates. Going back therefore needs the backup made before the update.
+
 ### Ends and time zones
 
 The rule for an end is in `shared/src/index.ts`, so the server and the fake server of the web tests apply the same one. A timed end has to fall on the start's day, and which day that is depends on a time zone, so each write sends the zone and the server stores it. The stored zone also lets a later change repeat events at the same local time. Times are still shown in the browser's own zone, so a viewer far from the editor may see an end on the next day.
 
 `end` is required and may be `null`, so that a client that leaves it out cannot remove an end by accident.
+
+### Repeating events
+
+A series is one `events` row whose `start`, `end` and `time_zone` are those of its first stored date, the anchor, with the rule as JSON in `repeat_rule`. Its occurrences are worked out when a range is read and are never stored. Dates a person took out are rows of `event_exceptions`, which has no foreign key to `events` for the same reason as `event_people`. The range of a list is limited to 100 days so that one request cannot expand a series over centuries; the page asks for at most 42.
+
+`local_start` and `local_end` are the series' local start and end times, in milliseconds after local midnight. They are kept beside the anchor's instants because an instant cannot express a time that the anchor date skips, as when a series is split on the day the clocks go forward. They are set only on a row with a rule and are not part of any API answer.
+
+The dates, the occurrences and what a scoped change or delete stores are pure functions in `shared/src/repeat.ts` and `shared/src/seriesWrites.ts`. `planEventCreate`, `planEventUpdate` and `planEventDelete` in `shared/src/index.ts` add the checks of people and of the scope of a one-off, and fix the order of the checks. The server and the fake server of the web tests both use them, so only reading and writing the records differs between the two.
+
+The rule-gives-a-date check is part of the schema of a create, but not of an edit, where it runs after the version check, so that a stale edit is a clash whatever its rule.
 
 ### Who an event is for
 
@@ -81,7 +96,7 @@ An event's people are rows of `event_people` and not a JSON column on `events`, 
 
 `people` is required on every write, so that a client that forgets it, such as a page left open across the update, cannot turn an event into Everyone by accident. What a sent list is stored as is one function, `normalisePeople` in `shared/src/index.ts`, which the server and the fake server of the web tests both use. It keeps a list equal to the stored one without checking it, so that names added or disabled later do not change an old event when its title is edited. The [reference](reference.md#who-an-event-is-for) lists its rules.
 
-The server runs it inside the write's transaction, after the version check. A stale edit is therefore reported as a clash and not as a bad list, and a refused list leaves the event, its people and the log as they were.
+The server runs it inside the write's transaction, after the version check and, for a series, after the check of the scope and the date. A stale edit is therefore reported as a clash and not as a bad list, and a refused list leaves the event, its people and the log as they were.
 
 ### Names and devices are stored once
 
@@ -105,7 +120,9 @@ Assumed: a release from before this step cannot use an upgraded database, becaus
 
 ### Stale-version rule
 
-An edit runs `UPDATE events SET ..., version = version + 1 WHERE id = ? AND version = ?` inside a transaction. When no row changes, the code reads the event: absent means 404 and present means 409 with the current event in the body. Delete works the same way with `DELETE ... WHERE id = ? AND version = ?`. Because the check and the write are one statement, two writers cannot both win, and the later one is told to reload rather than overwriting the first.
+An edit or delete reads the event and compares its version inside the transaction that writes it: absent means 404, and another version means 409 with the current event in the body. The read comes first because what a scoped change stores depends on the stored series. The server runs one write at a time, so two writers cannot both win, and the later one is told to reload rather than overwriting the first.
+
+A series has one version, which every change or delete of any of its dates raises. Two people who opened different dates therefore clash too, because a change to one date rewrites the series.
 
 ### Rate limit
 
@@ -128,6 +145,8 @@ Wrong codes are counted per admin device in memory, like the rate limit. A store
 ### Editor name
 
 The editor name is the name of the device that sends the change, taken from the device check, and an `editor` field in a request is ignored. The log stores the id of that name, so the entry keeps showing it when the name is disabled or the device removed.
+
+`events.updated_by` holds the same id for the last change of the event's fields or rule. It is stored on the event because an event made by a scoped change has no log entry of its own. Taking dates out of a series raises its version and leaves `updated_by`, so the other dates still name the right person.
 
 ## Checked and unchecked
 

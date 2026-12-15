@@ -9,10 +9,10 @@
 
 ## 2. Repeats in the data and the API
 
-- [ ] 2.1 `shared/src/index.ts`: `repeat` required on write bodies, optional `scope` and `occurrenceDate` on update and delete, the four new answer fields, `scope` and `occurrenceDate` on change-log entries, and the rule-gives-a-date check. Verify with tests in `shared/src/index.test.ts`.
-- [ ] 2.2 Server: one new schema step (edit no earlier one), `events.ts`, `app.ts` (range limit, `occurrenceDate` on GET by id, the check order of design.md "Wire form"), and `scripts/smoke_pi.sh` sending `repeat`. Verify with tests in `db.test.ts` (a database at the previous version keeps every row, `updated_by` comes from the newest log row), `events.test.ts` and `app.test.ts`: every scenario of the event-api and event-storage deltas and "One version for a series".
-- [ ] 2.3 Web plumbing so the build passes, with no new visible control: `api/client.ts` (scoped delete, occurrence read), `api/mockServer.ts` using the shared functions (same checks, fields and log), form and delete code sending `repeat`, and `scope` and `occurrenceDate` for a repeating event (scope `one`), and test fixtures. Verify with the web tests and `npm run build`.
-- [ ] 2.4 Docs task: `wiki/calendar-server/overview.md` modified, `wiki/calendar-server/reference.md` modified (fields, scope, errors, tables), `wiki/calendar-server/design.md` modified and `wiki/deployment/overview.md` modified (going back needs a restore). Verify: `python scripts/check_docs.py`.
+- [x] 2.1 `shared/src/index.ts`: `repeat` required on write bodies, optional `scope` and `occurrenceDate` on update and delete, the four new answer fields, `scope` and `occurrenceDate` on change-log entries, and the rule-gives-a-date check. Verify with tests in `shared/src/index.test.ts`.
+- [x] 2.2 Server: one new schema step (edit no earlier one), `events.ts`, `app.ts` (range limit, `occurrenceDate` on GET by id, the check order of design.md "Wire form"), and `scripts/smoke_pi.sh` sending `repeat`. Verify with tests in `db.test.ts` (a database at the previous version keeps every row, `updated_by` comes from the newest log row), `events.test.ts` and `app.test.ts`: every scenario of the event-api and event-storage deltas and "One version for a series".
+- [x] 2.3 Web plumbing so the build passes, with no new visible control: `api/client.ts` (scoped delete, occurrence read), `api/mockServer.ts` using the shared functions (same checks, fields and log), form and delete code sending `repeat`, and `scope` and `occurrenceDate` for a repeating event (scope `one`), and test fixtures. Verify with the web tests and `npm run build`.
+- [x] 2.4 Docs task: `wiki/calendar-server/overview.md` modified, `wiki/calendar-server/reference.md` modified (fields, scope, errors, tables), `wiki/calendar-server/design.md` modified and `wiki/deployment/overview.md` modified (going back needs a restore). Verify: `python scripts/check_docs.py`.
 
 ## 3. Repeats in the views and the change list
 

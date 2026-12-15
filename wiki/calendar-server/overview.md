@@ -16,13 +16,15 @@ The calendar server stores events in one SQLite file and offers them to the web 
 
 ## What the server does
 
-The server lets a client list the events that overlap a date range, read one event, add one, edit one and delete one. It also keeps a change log: each add, edit and delete writes one row that says who did it, what happened and to which event. The log row is written in the same database transaction as the change, so an event never changes without its log row.
+The server lets a client list the events that overlap a date range of up to 100 days, read one event, add one, edit one and delete one. It also keeps a change log: each add, edit and delete writes one row that says who did it, what happened and to which event. The log row is written in the same database transaction as the change, so an event never changes without its log row.
 
 An event has a start and may have an end. An all-day event can end on a later day, so it covers several days, and a timed event ends on the day it starts. Every create and edit sends the end, or `null` for none, and the time zone it was written in. The [reference](reference.md#start-end-and-time-zone) has the rules.
 
+An event may repeat every few days, weeks, months or years. A repeating event is called a series, and each date it gives is an occurrence. The server stores a series once and lists each occurrence in the range asked for. A change or a delete of a series says whether it is for one occurrence, for that one and the following ones, or for all. The [reference](reference.md#repeating-events) has the rules. The web page has no control for making a series yet, so one is made through the API.
+
 Each event is for Everyone or for chosen names, and every create and edit has to say which in a `people` list. The [reference](reference.md#who-an-event-is-for) says which lists the server accepts.
 
-Two people may edit the same event at once. Each event carries a `version` number that goes up by one with every edit. An edit or delete must name the version the client last saw, and when that is not the current version the server answers 409 with the current event instead of overwriting it. The server never applies last-write-wins, which means the later save simply replacing the earlier one.
+Two people may edit the same event at once. Each event carries a `version` number that goes up by one with every edit, and a series has one version for all its occurrences. An edit or delete must name the version the client last saw, and when that is not the current version the server answers 409 with the current event instead of overwriting it. The server never applies last-write-wins, which means the later save simply replacing the earlier one.
 
 ## Who can use it
 

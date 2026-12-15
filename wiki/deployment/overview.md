@@ -209,6 +209,7 @@ sudo systemctl restart avahi-alias@calendar avahi-alias@omv
 7. When the update is the one that makes the change log and the admin log refer to names by id, the database is upgraded as the calendar starts. Check that it started with `sudo docker compose logs --tail 40 calendar`. If the log lists rows that cannot be converted, follow [Fixing a stopped upgrade](fixing-a-stopped-upgrade.md). After the upgrade, an earlier release cannot save changes to this database, so [going back](#go-back-to-an-earlier-release) needs the backup from step 1. Names found only in the change log appear on the admin page as disabled names.
 8. When the update is the one that removes event categories, the database is upgraded as the calendar starts, and the stored category of every event is deleted for good. The events and both logs are otherwise kept. Reload any page that was open during the update. After the upgrade, [going back](#go-back-to-an-earlier-release) needs the backup from step 1.
 9. When the update is the one that makes an event's end optional, the database is upgraded as the calendar starts, and every timed event that lasts exactly one hour loses its end for good. The calendar used to fill that end in, so it cannot tell it from one a person meant; the backup from step 1 still holds them. All other ends, the events and both logs are kept. Check that it started with `sudo docker compose logs --tail 40 calendar`, and if the log lists rows that point at no row, follow [Fixing a stopped upgrade](fixing-a-stopped-upgrade.md). Reload any page that was open during the update. After the upgrade, [going back](#go-back-to-an-earlier-release) needs the backup from step 1.
+10. When the update is the one that adds repeating events, the database is upgraded as the calendar starts, and every stored row is kept. Reload any page that was open during the update. After the upgrade, [going back](#go-back-to-an-earlier-release) needs the backup from step 1.
 
 ## Go back to an earlier release
 
@@ -217,6 +218,7 @@ sudo systemctl restart avahi-alias@calendar avahi-alias@omv
    - A database upgraded so that the logs refer to names by id needs the restore, because an earlier release cannot save changes to it.
    - A database upgraded so that events have no category needs the restore too. The restore is also the only way to get the categories back.
    - A database upgraded so that an event's end is optional needs the restore as well. The restore is also the only way to get the removed one-hour ends back.
+   - A database upgraded for repeating events needs the restore. Assumed: the earlier release starts on it, but shows a repeating event only once and lets an edit or delete of it act on every date.
    - A [stopped upgrade](fixing-a-stopped-upgrade.md) needs no restore, because it changed nothing that the earlier release reads.
    - Going back from device registration to a release from before it needs no restore while the logs still hold names as text, because registration only added tables, which the earlier release ignores.
 

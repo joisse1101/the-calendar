@@ -8,11 +8,11 @@ All API paths start with `/api`, API bodies are JSON, field names are camelCase,
 
 | Method and path | Body or query | Success | Errors |
 | --- | --- | --- | --- |
-| `GET /api/events` | query `from` and `to`, both required date-times | 200 `{ "events": [...] }`, events that [overlap the range](#start-end-and-time-zone), ordered by start | 400 |
-| `GET /api/events/:id` | none | 200 and the event | 400, 404 |
-| `POST /api/events` | `title`, `start`, `end`, `allDay` (optional), `timeZone`, `people` | 201 and the event at version 1 | 400 |
-| `PUT /api/events/:id` | the same fields plus `version` | 200 and the event with its version raised by 1 | 400, 404, 409 |
-| `DELETE /api/events/:id` | `version` | 204 and no body | 400, 404, 409 |
+| `GET /api/events` | query `from` and `to`, both required date-times, at most 100 days apart | 200 `{ "events": [...] }`, events and [occurrences](#repeating-events) that [overlap the range](#start-end-and-time-zone), ordered by start and then id | 400 |
+| `GET /api/events/:id` | query `occurrenceDate`, optional | 200 and the stored event, or with `occurrenceDate` that occurrence | 400, 404 |
+| `POST /api/events` | `title`, `start`, `end`, `allDay` (optional), `timeZone`, `people`, `repeat` | 201 and the event at version 1 | 400 |
+| `PUT /api/events/:id` | the same fields plus `version`, and for a series `scope` and `occurrenceDate` | 200 and the [changed event](#what-a-scoped-change-does) | 400, 404, 409 |
+| `DELETE /api/events/:id` | `version`, and for a series `scope` and `occurrenceDate` | 204 and no body | 400, 404, 409 |
 | `GET /api/change-log` | query `limit` and `before`, both optional whole numbers | 200 `{ "entries": [...] }`, newest first | 400 |
 
 These requests manage devices and names. All but the first need an admin device.
@@ -82,9 +82,12 @@ A change to the state a name already has succeeds and writes no entry, and a ref
 | `allDay` | true or false | Defaults to false |
 | `timeZone` | text or null | An IANA time zone name such as Europe/London; required on create and edit; null only for an event from before it was stored |
 | `people` | list of name ids | Who the event is for, empty for Everyone; required on create and edit, at most 100 positive whole numbers; answers give each id once, in ascending order |
-| `version` | whole number | Starts at 1, goes up by 1 with each edit; sent back on edit and delete |
+| `repeat` | rule or null | The [repeat rule](#repeat-rule), null for an event that does not repeat; required on create and edit |
+| `occurrenceDate` | date or null | The date of the series that this is, in the series' zone; null when the answer is not one occurrence |
+| `updatedBy` | name id or null | Who last changed the event's fields or rule; null only for an event from before it was stored that had no log entry |
+| `version` | whole number | Starts at 1, goes up by 1 with each edit; sent back on edit and delete; a series has one for all its occurrences |
 | `createdAt` | date-time | Set by the server |
-| `updatedAt` | date-time | Set by the server on each edit |
+| `updatedAt` | date-time | Set by the server on each change of the event's fields or rule |
 
 The change log takes the editor name from the device that sends a create, edit or delete. An `editor` field in the body is ignored.
 
@@ -101,6 +104,43 @@ The day is the one in `timeZone`, not in UTC. A timed event from 11:00 to 13:00 
 
 A list request returns an event when it starts no later than `to` and its end is no earlier than `from`. For an event without an end the start stands in for the end, so such an event is listed only when the range holds its start.
 
+## Repeating events
+
+A repeating event is called a series, and each date it gives is an occurrence. The server stores a series once: its `start`, `end` and `timeZone` are those of its first stored date, the anchor. A list request answers one entry per occurrence, each with the series' `id` and `version`, its own `start`, `end` and `occurrenceDate`. `GET /api/events/:id` without `occurrenceDate`, the create answer and the `current` of a 409 give the stored event, with `occurrenceDate` null. The anchor need not be one of the series' dates.
+
+### Repeat rule
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| `freq` | `day`, `week`, `month` or `year` | The unit the rule repeats in |
+| `every` | 1 to 999 | Every how many units |
+| `days` | list of 0 (Monday) to 6 | The weekdays of a weekly rule, which needs at least one; stored empty for other rules |
+| `monthBy` | `date` or `weekday` | Whether a monthly rule repeats on the day of the month or on the nth weekday |
+| `nth` | 1 to 5, optional | Which weekday of the month, 5 meaning last; the server sets it from the start date when it is missing or does not give that date |
+| `ends` | `never`, `date` or `count` | When the series stops |
+| `until` | date, needed with `ends` `date` | The last day the series may have, itself included, in the series' zone |
+| `count` | 1 to 999, needed with `ends` `count` | How many dates the series has, removed ones included |
+
+The server keeps only the parts that `freq` and `ends` use. A month without the start's day is skipped, so a series on the 31st has no April date, and a yearly series on 29 February happens in leap years only. A skipped date does not count towards `count`. A rule that gives no date from the start date on is refused.
+
+An occurrence keeps the series' local start and end time in its zone, also across a change to or from summer time. A local time that the clocks skip moves forward by the skipped length, and one that they repeat takes the earlier of the two.
+
+### Scope
+
+A change or a delete of a series names `occurrenceDate`, the date the person opened, and `scope`. Both are refused for an event that does not repeat.
+
+| `scope` | A change | A delete |
+| --- | --- | --- |
+| `one` | Takes that date out of the series and stores the change as a separate event; `repeat` must be null | Takes that date out of the series |
+| `following` | Ends the series the day before and starts a new one; from the first date it is the same as `all` | Ends the series the day before; from the first date it deletes the series |
+| `all` | Changes the series | Deletes the series |
+
+### What a scoped change does
+
+With `following` or `all`, `timeZone` must be the series' own, so a series keeps one zone for its whole life. A start or an end sent as the occurrence has it leaves the series' local start or end time as it was, each on its own, so an occurrence that the clocks shifted does not move the other dates. Moving the date moves the series by as many days, and weekly days sent unchanged move with it. A removed date stays removed when the date does not move, and is forgotten when it does. A series left with no date is deleted.
+
+The answer is the new event when the change made one, which is the case for `one` and for `following` after the first date. Otherwise it is the series. The stored series keeps its `updatedBy` and `updatedAt` when dates are only taken out of it. In the rare case that a change leaves neither, the answer holds the sent fields under the old id although nothing is stored.
+
 ## Who an event is for
 
 The server first drops repeated ids from a sent `people` list and sorts it. A list equal to the one the event already has is then kept as it is, so an edit of the title never changes who the event is for. Any other list is handled by these rules:
@@ -109,7 +149,7 @@ The server first drops repeated ids from a sent `people` list and sorts it. A li
 - A disabled name is refused unless the event already had it.
 - A list that is exactly all enabled names is stored as empty, which means Everyone.
 
-A refusal answers 400 with code `bad_request` and a message that starts with `people:`, and nothing is stored or logged. A stale `version` is checked first, so such an edit answers 409 whatever its list holds.
+A refusal answers 400 with code `bad_request` and a message that starts with `people:`, and nothing is stored or logged. A change is checked in this order, and the first failure is the answer: the event exists (404), the `version` is current (409), `scope` and `occurrenceDate` fit whether the event repeats, the series has that date, the list of people, and the rule gives a date. A series' zone is checked together with its date, before the people. A stale edit therefore answers 409 whatever its list holds.
 
 The ids are stored in the `event_people` table, one row for each event and name. An event for Everyone has no rows, and deleting an event deletes its rows.
 
@@ -117,6 +157,15 @@ The ids are stored in the `event_people` table, one row for each event and name.
 | --- | --- |
 | `event_id` | The event; it has no foreign key to `events` |
 | `name_id` | The name, a foreign key to `names` |
+
+The names of a series are kept by every event that a scoped change makes from it, including a name disabled since.
+
+A series' removed dates are stored in the `event_exceptions` table, and deleting the series deletes them.
+
+| Column | Meaning |
+| --- | --- |
+| `event_id` | The series; it has no foreign key to `events` |
+| `date` | A date taken out of the series, `yyyy-mm-dd` in its zone |
 
 ## Change-log fields
 
@@ -128,6 +177,10 @@ The ids are stored in the `event_people` table, one row for each event and name.
 | `action` | `added`, `edited` or `removed` | What happened |
 | `eventTitle` | text | The title at the time of the change, kept after a delete |
 | `at` | date-time | When the change happened |
+| `scope` | `one`, `following`, `all` or null | The part of a series the change or delete was for; null for a create and for an event that does not repeat |
+| `occurrenceDate` | date or null | The date of the series that was opened; null where `scope` is |
+
+One action writes one entry, against the id of the series. The event that a scoped change makes gets no entry of its own, and its `updatedBy` names who made it.
 
 Without `limit` the log returns 50 entries. A `limit` above 200 is cut to 200 and one below 1 is raised to 1. With `before`, only entries with a smaller id come back.
 
@@ -137,13 +190,13 @@ Every error is JSON in the shape `{ "error": { "code": "...", "message": "..." }
 
 | Code | Status | When |
 | --- | --- | --- |
-| `bad_request` | 400 | A field is missing or invalid, `timeZone` is not a known zone name, `end` breaks its [rule](#start-end-and-time-zone), `people` names an unknown id or adds a disabled name (the message starts with `people:`), the body is not JSON or not declared as JSON, the id is not a positive whole number, or a device is being registered to a missing or disabled name; the message says which |
+| `bad_request` | 400 | A field is missing or invalid, the range of a list is longer than 100 days, `scope` or `occurrenceDate` is missing for a series or sent for a one-off, the series has no event on `occurrenceDate`, the rule gives no date (the message of each of these starts with the field, such as `repeat:`), `timeZone` is not a known zone name, `end` breaks its [rule](#start-end-and-time-zone), `people` names an unknown id or adds a disabled name (the message starts with `people:`), the body is not JSON or not declared as JSON, the id is not a positive whole number, or a device is being registered to a missing or disabled name; the message says which |
 | `code_invalid` | 400 | No waiting device is showing the code: it is wrong, used or expired |
 | `device_unregistered` | 401 | The request comes from a device that is not registered |
 | `device_blocked` | 403 | The device's name is disabled |
 | `admin_required` | 403 | An admin request from a name without the admin right |
 | `own_name` | 403 | An admin tried to disable their own name or remove their own admin right |
-| `not_found` | 404 | The event, name, registered device or route does not exist |
+| `not_found` | 404 | The event, occurrence, name, registered device or route does not exist |
 | `name_taken` | 409 | A name that differs only in case, or not at all, already exists |
 | `version_conflict` | 409 | The sent `version` is not current; the body also holds `current`, the event as it is now |
 | `rate_limited` | 429 | The client used up its requests in the window; the `Retry-After` header gives the seconds to wait |
@@ -183,4 +236,4 @@ No file outside the folder is served, whether the path climbs with `..`, encoded
 
 ## Checked and unchecked
 
-Checked against `server/src/app.ts`, `server/src/db.ts`, `server/src/upgradeToOptionalEnds.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts` and `shared/src/index.ts`. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.
+Checked against `server/src/app.ts`, `server/src/db.ts`, `server/src/upgradeToOptionalEnds.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts`, `shared/src/index.ts`, `shared/src/repeat.ts` and `shared/src/seriesWrites.ts`. The repeat rules, the scopes and the range limit are checked by tests. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.
