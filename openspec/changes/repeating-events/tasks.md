@@ -4,8 +4,8 @@
 
 ## 1. Repeat dates and scoped writes in shared
 
-- [ ] 1.1 Add `shared/src/repeat.ts`, exported from `@calendar/shared`: the rule schema and normaliser (design.md "Rule and stored form"), local date and zone helpers, date generation and `occurrencesInRange` (design.md "Dates" and "Range"). Verify with tests in `shared/src/repeat.test.ts`: every scenario of the event-repeats requirements "Repeat rules", "Dates that do not exist" and "Wall-clock time across daylight saving", in explicit zones including one in the southern hemisphere, a daily series started years before the range, and 29 February every 100 years.
-- [ ] 1.2 Add `planUpdate` and `planDelete` (design.md "Scoped writes") beside it. Verify with tests in `shared/src/seriesWrites.test.ts` for each bullet of that section and each scenario of "Changing part of a series" and "Deleting part of a series".
+- [x] 1.1 Add `shared/src/repeat.ts`, exported from `@calendar/shared`: the rule schema and normaliser (design.md "Rule and stored form"), local date and zone helpers, date generation and `occurrencesInRange` (design.md "Dates" and "Range"). Verify with tests in `shared/src/repeat.test.ts`: every scenario of the event-repeats requirements "Repeat rules", "Dates that do not exist" and "Wall-clock time across daylight saving", in explicit zones including one in the southern hemisphere, a daily series started years before the range, and 29 February every 100 years.
+- [x] 1.2 Add `planUpdate` and `planDelete` (design.md "Scoped writes") beside it. Verify with tests in `shared/src/seriesWrites.test.ts` for each bullet of that section and each scenario of "Changing part of a series" and "Deleting part of a series".
 
 ## 2. Repeats in the data and the API
 

@@ -14,13 +14,15 @@ See proposal.md - Why. The reference for the rule model, the scope logic and the
 
 `repeat = { freq, every, days, monthBy, nth?, ends, until?, count? }`, as in `app/calendar.js`; `days` are 0 (Monday) to 6, `until` is `yyyy-mm-dd` in the event's zone. `nth` (1 to 5, 5 = last) is new: it is stored for a monthly weekday rule so that splitting a "last Tuesday" series at a date that is also its fourth keeps "last". A normaliser keeps only the parts the frequency and `ends` use (`days` empty unless weekly, sorted and unique), and sets `nth` from the start date when it is missing or does not give the start date.
 
-A series is one `events` row: `start`, `end` and `time_zone` are those of the anchor date, `repeat_rule` is the JSON. Removed dates are `event_exceptions(event_id, date)`. No foreign key to `events`, as for `event_people`. One new schema step adds `events.repeat_rule`, `events.updated_by` (references `names`, filled from each event's newest `change_log` row), `event_exceptions`, `change_log.scope` (CHECK one of the three) and `change_log.occurrence_date`.
+A series is one `events` row: `start`, `end` and `time_zone` are those of the anchor date, `repeat_rule` is the JSON. Removed dates are `event_exceptions(event_id, date)`. No foreign key to `events`, as for `event_people`. One new schema step adds `events.repeat_rule`, `events.updated_by` (references `names`, filled from each event's newest `change_log` row), `events.local_start` and `events.local_end`, `event_exceptions`, `change_log.scope` (CHECK one of the three) and `change_log.occurrence_date`.
+
+`local_start` and `local_end` are the series' local start and end times, in ms after local midnight, set on every row with a rule (`local_end` null without an end) and null on one-offs. The anchor's instant cannot express them when the anchor date skips that time, as when a series is split on the day the clocks go forward. They come from the body's times in its zone, except that a body whose times equal the occurrence's copies the series'. They are not part of the API answer.
 
 ### Dates (`shared/src/repeat.ts`)
 
 Pure, no dependency. Local dates are strings; zone conversion uses `Intl.DateTimeFormat` with `hourCycle: "h23"`. `toInstant(date, time, zone)` takes the offsets of the day before and after: of the instants whose local time is the asked one, the earliest (repeated hour); with none (skipped hour), the instant by the earlier offset, which lands one gap later.
 
-An occurrence's start is its date at the anchor's local start time. An all-day end is the anchor's end time on the date plus the anchor's span in days. A timed end is the anchor's end time on the same date; if that is not after the start (a clock change), it is the start plus the anchor's local length.
+An occurrence's start is its date at the series' local start time (`local_start`), and its end time is `local_end`; the anchor's instants give only the anchor date and its span. An all-day end is the anchor's end time on the date plus the anchor's span in days. A timed end is the anchor's end time on the same date; if that is not after the start (a clock change), it is the start plus the anchor's local length.
 
 Occurrence dates are generated period by period as `seriesStarts` does, with two changes: a rule that does not end after N times jumps to the first period that can reach the range, and the loop stops at year 9999 (and at a step cap far above any real count) instead of after 1500 periods. `count` counts generated dates, removed ones included.
 
