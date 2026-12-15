@@ -29,13 +29,21 @@ Month shows a grid of days. A cell holds at most three rows of events, and a "+N
 
 Week shows one column per day with a date button that selects the day. Each event shows its marks and its time above the title: the start, such as "10:00", the start and end, such as "10:00–11:00", "All day", or "Day 2 of 3". A long title wraps. A week with no events says "Nothing planned this week." above the columns, with an Add event button.
 
-Day shows the events of one date as rows with the time, such as "10:00 to 11:00", the event, who it is for in words and "Last changed by" with the editor's first name beside the editor's badge. Month and Week show no editor badge. A day with no events says "Nothing planned for this day." and offers Add event.
+Day shows the events of one date as rows with the time, such as "10:00 to 11:00", the event, who it is for in words and "Last changed by" with the editor's first name beside the editor's badge, named from the event's last editor. Under the event, an occurrence of a repeating series says its rule in words, such as "Every week on Sat, 6 times". Month and Week show no editor badge. A day with no events says "Nothing planned for this day." and offers Add event.
 
 In Week and Day, multi-day events come first, then all-day events, then timed events by start time. Month keeps that order, except that a multi-day event holds its row.
 
 The first time events load, the page shows "Loading events…" in place of the view. From then on the view stays on screen when you move to another period or view. Until the events arrive it shows no events and no count, and does not call the period empty. A thin bar along its top edge marks a load that takes more than a moment (about 300 ms), so a fast answer does not flash one. The bar takes no room, and it carries the text "Loading events…" for screen readers.
 
 A period you have already seen shows its events straight away, with no bar, while they are read again in the background. A change another person made appears when that read answers. After a save or delete the page forgets the periods it is not showing, so they load like new ones. When the server answers with an error the page shows an alert with the reason and a Retry button; events already on screen for that period stay.
+
+## Repeating events
+
+Each date of a repeating series shows like a single event: a chip on its date, with a repeat mark (two arrows in a loop) at the end of the chip's line, or of its top row when the chip is stacked. Its accessible name ends with ", repeats", such as "Choir, 18:00 to 19:00, Everyone, repeats". Selecting a date opens that occurrence, not the series. The Day view also writes the rule under the chip, and a rule on the second, third or last weekday of a month says so, such as "Every month on the last Saturday".
+
+In the Day view each date of a series names its own last editor. If bob changes only one date that alice added, that date says "Last changed by bob" and the others "Last changed by alice". An event whose last editor is unknown says nothing.
+
+A series of several all-day days repeats as bars: each occurrence is one bar over its own days, as a single multi-day event is, see below.
 
 ## Events over several days
 
@@ -67,7 +75,7 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, starting at 12:00 with no end, for Everyone. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the change log tells. It has a Title, an "All day" switch, the date and time fields and the "Who is it for" choice, in that order. With All day off the fields are "Date", "Starts" and "Ends (optional)". With All day on they are "Start date" and "End date (optional)", and there is no time field.
+An Add event button opens a form for the chosen day, starting at 12:00 with no end, for Everyone. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the event says who changed it last. It has a Title, an "All day" switch, the date and time fields and the "Who is it for" choice, in that order. With All day off the fields are "Date", "Starts" and "Ends (optional)". With All day on they are "Start date" and "End date (optional)", and there is no time field.
 
 The end is what the fields say. Changing the date or the start leaves "Ends" and "End date" as they are. A "Clear" button beside an optional field empties it and moves the cursor there. The button is hidden while the field is empty and keeps its place, so nothing moves.
 
@@ -109,4 +117,4 @@ Every change is saved under the name the device is registered to. The page sends
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the look of the form's date and time fields and their "Clear" buttons in any real browser. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).
+Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the repeat mark and the rule line in any real browser, because they were checked only under jsdom. Unchecked: the look of the form's date and time fields and their "Clear" buttons in any real browser. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).

@@ -18,7 +18,7 @@ The functions listEvents, createEvent, updateEvent and deleteEvent in `web/src/a
 
 ### Grouping by day
 
-`web/src/lib/groupByDay.ts` groups events by local date, and every view calls it. It returns for each day the items `{ event, day, days }`, ordered multi-day first, then all-day, then timed, each kind by start and then id. An all-day event covers its start day to its end day, and an end at local midnight belongs to the day before. A timed event covers its start day only, because its end is on the same day in the zone it was written in, and an older one that runs over days is not drawn across them. A single function means a day boundary bug has one place to live, and local dates keep an event near midnight on the day the visitor expects.
+`web/src/lib/groupByDay.ts` groups events by local date, and every view calls it. It returns for each day the items `{ event, day, days }`, ordered multi-day first, then all-day, then timed, each kind by start, then id, then occurrence date. An all-day event covers its start day to its end day, and an end at local midnight belongs to the day before. A timed event covers its start day only, because its end is on the same day in the zone it was written in, and an older one that runs over days is not drawn across them. `eventKey` in the same file names an item: `id@occurrenceDate` for an occurrence of a series, else the id. The server answers each occurrence as an event with the series id and version, so the id alone no longer tells two dates of one series apart. Lanes, the lists' React keys and the phone's band and dot checks all use the key, so two occurrences of one series in a week never collide. A single function means a day boundary bug has one place to live, and local dates keep an event near midnight on the day the visitor expects.
 
 The time written for an item comes from `web/src/lib/calendarDates.ts`. An end is written only when it is later than the start on the same local day, so a viewer in another zone never reads an end that belongs to the next day.
 
@@ -34,7 +34,11 @@ In the month the first chip of a run in each week is sized to the days it covers
 
 `web/src/views/EventButton.tsx` is the one place that knows which form of chip each view uses, and it gives the button its accessible name. It takes a day's item and a `place` (month, week, day or list) instead of separate switches for time and stacking, so a view cannot pick a mix the design does not have.
 
-The session is read once, so an event can name someone added since. `web/src/hooks/useUnknownNames.ts` asks for the session again once for each such id, over all the events the page has read. Asking once stops a loop when the answer still lacks the id.
+The session is read once, so an event can name someone added since, as one of its people or as its last editor (`updatedBy`). `web/src/hooks/useUnknownNames.ts` asks for the session again once for each such id, over all the events the page has read. Asking once stops a loop when the answer still lacks the id.
+
+### Repeating events in the views
+
+`web/src/components/EventChip.tsx` draws the repeat mark when its `repeats` prop is set, and `EventButton` sets it, and adds "repeats" to the accessible name, for any event whose `repeat` is not null. The chip is the same in every view, so the mark cannot be missing from one. The Day view's rule line comes from `describeRepeat` in `web/src/lib/describeRepeat.ts`, a pure function of the rule and the occurrence's date. It follows `calendar.js` of the design, except that a monthly weekday rule uses the rule's stored `nth` (5 is the last), so a series split on a date that is also its fourth Tuesday still says "last". A phone has no rule line, because its day list is one line per event.
 
 ### Choosing people
 
@@ -42,11 +46,11 @@ The session is read once, so an event can name someone added since. `web/src/hoo
 
 The form keeps the ids the person chose and works out on each render what it shows and sends: those ids without the disabled names the event did not already have. Pruning in the error handler was passed over because the new session answers only after the handler has run. A save refused with a message that starts with `people:` asks for the session again and tells the person to check who the event is for.
 
-The last editor comes into the form as a property, from the same change-log lookup as the Day view, so the form reads the log for it no second time.
+The last editor comes into the form as a property. `CalendarApp` finds the name in the session by the event's `updatedBy`, as the Day view does, so neither reads the log for it.
 
 ### Filtering by people
 
-The filter lives in the calendar page, which works out the shown events once and passes them to the views and to the selected day's line, so counts, empty messages and phone dots cannot disagree. The check for unknown ids and the last editor lookup still use every event read. Filtering happens in the browser, because a range is small and already held, so changing the filter reads nothing.
+The filter lives in the calendar page, which works out the shown events once and passes them to the views and to the selected day's line, so counts, empty messages and phone dots cannot disagree. The check for unknown ids still uses every event read. Filtering happens in the browser, because a range is small and already held, so changing the filter reads nothing.
 
 `web/src/hooks/usePeopleFilter.ts` keeps the choice in `localStorage` as a list of ids. On every render it drops ids that are unknown or disabled and turns an empty or complete list into Everyone, so a session that is read again takes effect at once. A storage that throws, or a record that cannot be read, is ignored, as for the theme. Without a session there are no names, so the page shows no filter.
 

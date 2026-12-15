@@ -16,9 +16,9 @@
 
 ## 3. Repeats in the views and the change list
 
-- [ ] 3.1 Key items by `id@occurrenceDate` in grouping, lanes, lists and focus; add the repeat mark, "repeats" in accessible names and `describeRepeat` under day view rows, as `app/calendar.js` and `app/app.css` draw them. Verify with unit and view tests: two occurrences of one series in a week, a repeating multi-day event, and the calendar-views delta.
-- [ ] 3.2 Name the last editor from `updatedBy` and the session names, remove `useLastEditors`, and word scoped entries in `ChangeList`. Verify with the view, `RecentChanges` and `CalendarApp` tests: the recent-changes delta and "Who changed it".
-- [ ] 3.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/change-log/overview.md` modified, `wiki/change-log/design.md` modified, `wiki/ui-design/overview.md` modified and `wiki/ui-design/design.md` modified. Verify: `python scripts/check_docs.py`.
+- [x] 3.1 Key items by `id@occurrenceDate` in grouping, lanes, lists and focus; add the repeat mark, "repeats" in accessible names and `describeRepeat` under day view rows, as `app/calendar.js` and `app/app.css` draw them. Verify with unit and view tests: two occurrences of one series in a week, a repeating multi-day event, and the calendar-views delta.
+- [x] 3.2 Name the last editor from `updatedBy` and the session names, remove `useLastEditors`, and word scoped entries in `ChangeList`. Verify with the view, `RecentChanges` and `CalendarApp` tests: the recent-changes delta and "Who changed it".
+- [x] 3.3 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified, `wiki/change-log/overview.md` modified, `wiki/change-log/design.md` modified, `wiki/ui-design/overview.md` modified and `wiki/ui-design/design.md` modified. Verify: `python scripts/check_docs.py`.
 
 ## 4. Repeats in the form and delete dialog
 

@@ -34,7 +34,7 @@ The `--tap` token sets the minimum target to 2.75rem, which is 44 px, and each i
 
 ### Chip text
 
-EventChip shows the marks, an optional time and the title on a tint. The tint is the colour of who the event is for at 18%, mixed in the chip's stylesheet with `color-mix`. The colour comes from a class (`p0` to `p3`, `p-all` or `p-many`) that sets `--pc`, defined once in `web/src/components/PeopleMarks.css`, so marks, chips and phone dots cannot drift apart. A blank chip has the tint and no marks or text, for a day covered by a month bar and for an empty row. The time is muted, except on Everyone's tint, where muted text falls below 4.5:1 over a month cell outside the month and the time uses the main text colour.
+EventChip shows the marks, an optional time and the title on a tint. The tint is the colour of who the event is for at 18%, mixed in the chip's stylesheet with `color-mix`. The colour comes from a class (`p0` to `p3`, `p-all` or `p-many`) that sets `--pc`, defined once in `web/src/components/PeopleMarks.css`, so marks, chips and phone dots cannot drift apart. The repeat mark is the design's loop icon (`RepeatIcon` in `web/src/components/icons.tsx`) at the size of the marks' icons, in the muted colour, pushed to the end of the line with an auto margin so the title keeps its place. A blank chip has the tint and no marks or text, for a day covered by a month bar and for an empty row. The time is muted, except on Everyone's tint, where muted text falls below 4.5:1 over a month cell outside the month and the time uses the main text colour.
 
 ## Checked and unchecked
 
