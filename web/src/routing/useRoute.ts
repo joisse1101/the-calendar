@@ -1,10 +1,10 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-export type Route = "calendar" | "changes" | "admin";
+export type Route = "calendar" | "changes" | "settings" | "admin";
 
 const CHANGE_EVENT = "calendar:navigate";
 
-const PATHS: Record<Route, string> = { calendar: "/", changes: "/changes", admin: "/admin" };
+const PATHS: Record<Route, string> = { calendar: "/", changes: "/changes", settings: "/settings", admin: "/admin" };
 
 function routeFor(pathname: string): Route | undefined {
   return (Object.keys(PATHS) as Route[]).find((route) => PATHS[route] === pathname);

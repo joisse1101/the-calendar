@@ -8,7 +8,7 @@ A simple shared calendar where everybody on it can read and write. Only a browse
 
 ## Current state
 
-An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete and the repeat fields (an event can repeat, and a change or delete of one date of a series applies to this event, this and following or all events), the code screen, the blocked screen, the fixed name of the device, the change log and the admin page, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest. For a Raspberry Pi, the server can serve the built page itself (`WEB_DIR`), a `Dockerfile` packs both into one image, `deploy/pi/` holds the setup files and `.github/workflows/release.yml` checks each pull request and publishes on a release; the pull-request check has run on GitHub, while publishing and the Pi steps have not been run yet.
+An npm workspaces monorepo in TypeScript with three packages: `shared/` (types and zod schemas used by both sides), `server/` (Hono API on better-sqlite3) and `web/` (React and Vite). The web page has month, week and day views, the event form with delete and the repeat fields (an event can repeat, and a change or delete of one date of a series applies to this event, this and following or all events), the code screen, the blocked screen, the Settings screen (own name, own colour and dark mode), the name of the device, the change log and the admin page, phone, tablet and desktop layouts, and empty, offline and edit-clash states. Tests use Vitest. For a Raspberry Pi, the server can serve the built page itself (`WEB_DIR`), a `Dockerfile` packs both into one image, `deploy/pi/` holds the setup files and `.github/workflows/release.yml` checks each pull request and publishes on a release; the pull-request check has run on GitHub, while publishing and the Pi steps have not been run yet.
 
 Commands, all from the repo root:
 
@@ -40,6 +40,7 @@ Two people editing the same event at once is handled without last write wins: ea
 | Device registration, the code or blocked screen, the session, the name on a device or the admin page | [Device access overview](wiki/device-access/overview.md), [design](wiki/device-access/design.md) |
 | The editor name, the change log or the Recent changes panel | [Change log overview](wiki/change-log/overview.md), [Change log design](wiki/change-log/design.md) |
 | The month, week and day views, the event form or delete | [Calendar views overview](wiki/calendar-views/overview.md), [design](wiki/calendar-views/design.md) |
+| Settings screen, name, colour and dark mode | [Settings overview](wiki/settings/overview.md), [design](wiki/settings/design.md) |
 | Design tokens, themes or the web components | [UI design overview](wiki/ui-design/overview.md) |
 | The server: API, database, rate limit | [Overview](wiki/calendar-server/overview.md), [Reference](wiki/calendar-server/reference.md), [Design](wiki/calendar-server/design.md) |
 | The Raspberry Pi: the image, `deploy/pi/`, the release workflow, installing, updating or backups | [Deployment overview](wiki/deployment/overview.md), [design](wiki/deployment/design.md) |

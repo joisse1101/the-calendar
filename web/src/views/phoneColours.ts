@@ -1,12 +1,10 @@
 /* The colours of the phone grid's dots and bands, split between people with hard edges. */
+import { COLOUR_IDS, type Colour } from "@calendar/shared";
 import type { ColourClass } from "../lib/eventPeople";
 
 /** The colour token behind each colour class. */
 export const PEOPLE_COLOURS: Record<ColourClass, string> = {
-  p0: "var(--editor-0)",
-  p1: "var(--editor-1)",
-  p2: "var(--editor-2)",
-  p3: "var(--editor-3)",
+  ...(Object.fromEntries([...COLOUR_IDS, "none"].map((id) => [`person-${id}`, `var(--person-${id})`])) as Record<`person-${Colour}` | "person-none", string>),
   "p-all": "var(--brand-accent)",
   "p-many": "var(--muted-ink)",
 };

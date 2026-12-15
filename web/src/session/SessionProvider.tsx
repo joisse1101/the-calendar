@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { onDeviceRefused, requestDeviceSession } from "../api/client";
 import { ApiError } from "../api/errors";
 import { BlockedScreen, LoadingScreen, UnreachableScreen, WaitingScreen, WelcomeScreen } from "./GateScreens";
-import { SessionContext, type Session } from "./SessionContext";
+import { SessionContext, type RegisteredState, type Session } from "./SessionContext";
 
 /** How often a waiting or blocked device asks again. */
 export const POLL_MS = 5_000;
@@ -15,7 +15,7 @@ type Gate =
   | { status: "failed"; isRateLimited: boolean }
   | { status: "pending"; code: string; isNewCode: boolean }
   | { status: "blocked" }
-  | (Extract<DeviceSession, { status: "registered" }> & { isWelcome: boolean });
+  | (RegisteredState & { isWelcome: boolean });
 
 function gateAfterAnswer(previous: Gate, answer: DeviceSession): Gate {
   if (answer.status === "blocked") return { status: "blocked" };
@@ -67,6 +67,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void ask();
   }, [ask]);
 
+  /** Takes a registered state the caller got from the server, with no welcome screen. */
+  const update = useCallback((state: RegisteredState) => {
+    setGate({ ...state, isWelcome: false });
+  }, []);
+
   useEffect(() => {
     // A refusal is news of a change: the request on its way may have been answered before it.
     // This cannot loop, as the state request is never refused.
@@ -95,8 +100,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const session = useMemo<Session | undefined>(() => {
     if (gate.status !== "registered") return undefined;
     const { nameId, name, isAdmin, names } = gate;
-    return { nameId, name, isAdmin, names, refresh: askAfterChange };
-  }, [gate, askAfterChange]);
+    return { nameId, name, isAdmin, names, refresh: askAfterChange, update };
+  }, [gate, askAfterChange, update]);
 
   if (gate.status === "loading") return <LoadingScreen />;
   if (gate.status === "failed") {

@@ -1,10 +1,11 @@
 import type { AdminName } from "@calendar/shared";
 import { useId, useState, type MouseEvent, type ReactNode } from "react";
 import { updateName } from "../api/client";
-import { Button, DeviceAccount, OfflineBanner, ViewSelector, type SelectorOption } from "../components";
+import { Button, OfflineBanner, ViewSelector, type SelectorOption } from "../components";
 import { CalendarIcon, PlusIcon } from "../components/icons";
 import { useViewport } from "../hooks/useViewport";
 import { useSession } from "../session/SessionContext";
+import { ProfileControl } from "../settings/ProfileControl";
 import { AddNameForm } from "./AddNameForm";
 import { ConfirmChange, type Question } from "./ConfirmChange";
 import { failureText, RATE_LIMITED_TEXT } from "./failureText";
@@ -113,7 +114,7 @@ export function AdminPage({ onBack }: { onBack: () => void }) {
       <a href="/" className="button admin-page__back" onClick={goBack}>
         {isPhone ? "Calendar" : "Back to calendar"}
       </a>
-      {!isPhone && <DeviceAccount name={ownName} isAdmin={false} />}
+      {!isPhone && <ProfileControl />}
     </header>
   );
 

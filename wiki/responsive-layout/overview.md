@@ -9,7 +9,8 @@ The calendar page changes its layout with the width of the screen, so the same e
 | Reload or share a page and keep the date and view | Copy the address, see [Routes](#routes) |
 | See which parts show at my width | See [What shows where](#what-shows-where) |
 | Pick a day on a phone | Tap it in the day grid, see [On a phone](#on-a-phone) |
-| Switch between light and dark | See [Dark mode](#dark-mode) |
+| Switch between light and dark | Use the switch in Settings, see [Dark mode](#dark-mode) |
+| Change my name or colour | Open Settings, see [Settings](../settings/overview.md) |
 | Know what the page does with no events, no connection or a clash | See [Empty, offline and clash states](#empty-offline-and-clash-states) |
 | Understand how it is built | Read the [design](design.md) |
 
@@ -19,7 +20,7 @@ A screen up to 639 px wide counts as a phone, 640 to 1023 px as a tablet, and 10
 
 ## Routes
 
-The page has three routes. The address `/` is the calendar, `/changes` is the change log and `/admin` is the admin page. Any other address opens the calendar. Only an admin's device gets the admin page; a member who opens `/admin` gets the calendar, and the address becomes `/`. The date and the view stay in the address after the question mark, so a reload shows the same period. On a phone `/changes` is the Changes tab, which the tab bar opens. At tablet and desktop width `/changes` shows the calendar with its Recent changes panel.
+The page has four routes. The address `/` is the calendar, `/changes` is the change log, `/settings` is Settings and `/admin` is the admin page. Any other address opens the calendar. Only an admin's device gets the admin page; a member who opens `/admin` gets the calendar, and the address becomes `/`. The date and the view stay in the address after the question mark, so a reload shows the same period. On a phone `/changes` is the Changes tab, which the tab bar opens. On a phone `/settings` is the Settings screen, which the Settings tab opens. At tablet and desktop width `/changes` shows the calendar with its Recent changes panel, and `/settings` shows the calendar, because Settings opens there as a dialog from the header.
 
 ## What shows where
 
@@ -32,22 +33,21 @@ Every width shows the same events, because one page holds the same data and only
 | Day grid with bars and dots, and day list | shown | hidden | hidden |
 | Tab bar | shown | hidden | hidden |
 | Recent changes panel | hidden (the Changes tab) | under the calendar | beside the calendar |
-| "This device" name | a strip under the header | in the header | in the header |
-| Admin link, on admin devices only | in the strip | in the header | in the header |
+| Profile control ("This device" and the name) | hidden | in the header | in the header |
+| Settings entry | the Settings tab | the profile control | the profile control |
 | People filter | "Showing" button that opens a sheet | "Showing" choice above the selected day | "Showing" choice above the selected day |
-| Dark mode control | "Dark" switch in the strip | icon in the header | icon in the header |
 
 Assumed: this table matches the Who sees what board, which is not supplied. It matches what the page does today.
 
 ## On a phone
 
-The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Under the header, a strip says "This device: alice" with the device's own name, and nothing there changes the name. The strip also has the "Dark" switch, and an admin's strip the Admin link.
+The header holds the period title, Previous, Next and Today. A week is titled without its year, such as "7 to 13 Dec". Nothing sits under the header, because the device's name, the dark mode switch and the way to the admin page are in Settings, which is the third tab of the tab bar, see [Settings](../settings/overview.md).
 
 The Calendar tab starts with a Month or Week choice and a "Showing: <names>" button with the marks of the chosen people. The button opens a "Whose calendar" sheet, see [Show only some people](../calendar-views/overview.md#show-only-some-people). Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number, and an event over several days is a bar across its days with the initials of who it is for, or the group icon, and its title. A week holds at most two bars over one day. Every other event, a third one over several days included, is a dot in the colour of who it is for. A dot is split between the colours of several people and drawn long for Everyone, and "+N" counts the events that have no room. Today's number is filled and the chosen day is outlined. A tap on a bar picks the day under it. A screen reader hears how many events a day has, who they are for, and the title and "day n of m" of each event over several days. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
 
 Tapping a day lists its events under the grid, under the date and the event count: events over several days first, then all-day events, then timed events by start time. Each shows its marks, its time and the names, then the title. The time reads like "10:00 to 11:00", or "All day, day 2 of 3". A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
 
-The Changes tab shows "Recent changes" as its title, the same strip with the "Dark" switch, and the change list.
+The Changes tab shows "Recent changes" as its title and the change list. The Settings tab shows the Settings screen, or for an admin first a menu with "My Account" and "Admin".
 
 Tapping an event or the add button opens the event form as a sheet that slides up from the bottom. The "Showing" button opens its sheet the same way. A sheet closes with Escape or its own button, Cancel on the form and "Done" on the filter, and focus goes back to the control that opened it.
 
@@ -61,17 +61,17 @@ Unchecked: the form at 320, 390 and 768 px and at desktop width in a real browse
 
 ## The admin page
 
-Only admins see this page. It has no tab bar and no dark mode control, and uses the chosen theme. What it does is described in [Device access](../device-access/overview.md#the-admin-page).
+Only admins see this page. It has no tab bar and no dark mode control, and uses the chosen theme. On a tablet and a desktop its header holds the profile control, which opens the Settings dialog at once. A phone's admin page has no way into Settings. What it does is described in [Device access](../device-access/overview.md#the-admin-page).
 
 | Part | Phone | Tablet | Desktop |
 | --- | --- | --- | --- |
-| Header | "Admin" and a "Calendar" link | brand, "Admin", "Back to calendar" and the name | brand, "Admin", "Back to calendar" and the name |
+| Header | "Admin" and a "Calendar" link | brand, "Admin", "Back to calendar" and the profile control | brand, "Admin", "Back to calendar" and the profile control |
 | Names, actions and log | Names, Actions and Log tabs | Names, Actions and Log tabs in one centred column | all shown, the actions and log beside the names |
 | "Register a device" and "Add new name" | bottom sheets | dialogs | dialogs |
 
 ## Dark mode
 
-Every calendar screen has a control for the dark theme: the moon icon in the header on tablet and desktop, and the "Dark" switch in the name strip on a phone. The choice is remembered in the browser.
+The only control for the dark theme is the "Dark mode" switch in Settings, in the Settings screen on a phone and in the Settings dialog on a tablet and a desktop. No header and no tab holds one. Every screen uses the chosen theme, and the choice is remembered in the browser.
 
 ## On a tablet
 
@@ -105,6 +105,6 @@ Checked once by a script in Chrome at 390 and 320 px with touch emulation: the p
 
 Checked once in headless Chrome at 390 px, with the built stylesheet and mock data in the light theme: the phone month with its bars and dots. Unchecked: the bars in the dark theme and in the phone's week view in a real browser.
 
-Unchecked: the "Showing" choice, the "Showing" button and its sheet, and the "Dark" switch in the name strip in any real browser, also at 320 px. The Chrome check above was made before they were built.
+Unchecked: the "Showing" choice, the "Showing" button and its sheet in any real browser, also at 320 px. The Chrome check above was made before they were built.
 
 Unchecked: the layout on a real phone or tablet, browsers other than Chrome, and the admin page in any real browser.

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { getAdminOverview, listEvents } from "../api/client";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { CalendarApp } from "../editing/CalendarApp";
-import { useNames, useSession } from "./SessionContext";
+import { useNames, useSession, type RegisteredState } from "./SessionContext";
 import { POLL_MS, SessionProvider, WELCOME_MS } from "./SessionProvider";
 
 const RANGE = { from: "2030-03-01T00:00:00.000Z", to: "2030-03-31T00:00:00.000Z" };
@@ -224,6 +224,47 @@ describe("asking for the state", () => {
     expect(sessionRequests()).toBe(3);
   });
 
+  test("update replaces the names and colour, and keeps the same function", async () => {
+    const updates: Array<(state: RegisteredState) => void> = [];
+    function Shown() {
+      const { update, name, names } = useSession();
+      updates.push(update);
+      const bob = names.find((entry) => entry.id === 2);
+      return (
+        <>
+          <p>{`${name} ${names[0].colour} ${bob?.name}`}</p>
+          <button onClick={() => update(registered)}>Update</button>
+        </>
+      );
+    }
+    const registered: RegisteredState = {
+      status: "registered",
+      nameId: 1,
+      name: "Alicia",
+      isAdmin: true,
+      names: [
+        { id: 1, name: "Alicia", isDisabled: false, colour: "slate" },
+        { id: 2, name: "bob", isDisabled: false, colour: "purple" },
+      ],
+    };
+    render(
+      <SessionProvider>
+        <Shown />
+      </SessionProvider>,
+    );
+    await wait();
+    expect(screen.getByText("alice blue bob")).toBeInTheDocument();
+    const requestsBefore = server.requestCount();
+
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    await wait();
+
+    expect(screen.getByText("Alicia slate bob")).toBeInTheDocument();
+    expect(screen.queryByText(/Registered as/)).not.toBeInTheDocument();
+    expect(server.requestCount()).toBe(requestsBefore);
+    expect(new Set(updates).size).toBe(1);
+  });
+
   test("offers this name's id, every name with its disabled flag and the names as text", async () => {
     function Shown() {
       const { nameId, names } = useSession();
@@ -242,9 +283,9 @@ describe("asking for the state", () => {
     expect(JSON.parse(screen.getByText(/nameId/).textContent ?? "")).toEqual({
       nameId: 2,
       names: [
-        { id: 1, name: "alice", isDisabled: false },
-        { id: 2, name: "bob", isDisabled: false },
-        { id: 3, name: "carol", isDisabled: true },
+        { id: 1, name: "alice", isDisabled: false, colour: "blue" },
+        { id: 2, name: "bob", isDisabled: false, colour: "purple" },
+        { id: 3, name: "carol", isDisabled: true, colour: "coral" },
       ],
       badgeNames: ["alice", "bob", "carol"],
     });

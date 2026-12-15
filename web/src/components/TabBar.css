@@ -26,6 +26,14 @@
   text-decoration: none;
 }
 
+/* The admin's Settings tab is a button drawn like the links. */
+button.tab-bar__tab {
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
 .tab-bar__tab[aria-current="page"] {
   color: var(--brand-text);
   font-weight: 600;

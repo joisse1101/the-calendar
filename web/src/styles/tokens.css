@@ -74,10 +74,19 @@
   --cat-6: #a259ff;
   --cat-7: #65a30d;
   --muted-ink: #898781;
-  --editor-0: var(--cat-4);
-  --editor-1: var(--cat-6);
-  --editor-2: var(--cat-5);
-  --editor-3: var(--cat-7);
+  --person-blue: var(--cat-4);
+  --person-purple: var(--cat-6);
+  --person-coral: var(--cat-5);
+  --person-lime: #63a00d; /* --cat-7 is #65a30d; a little darker so its initial reads on every person's band tint */
+  --person-pink: var(--cat-0);
+  --person-teal: var(--cat-1);
+  --person-amber: var(--cat-2);
+  --person-green: var(--cat-3);
+  --person-red: #e24b4b; /* board value #dc2626; lighter for muted chip text and band initials */
+  --person-indigo: #6363d8; /* board value #5b5bd6, lightened for muted chip text */
+  --person-brown: #916747; /* board value #8b5e3c, lightened for muted chip text */
+  --person-slate: #64748b;
+  --person-none: var(--muted-ink);
   --today-ring: var(--brand-accent);
   --change-added: var(--color-success);
   --change-edited: var(--color-info);
@@ -119,6 +128,13 @@
   --badge-md: 2rem;
   --badge-lg: 2.75rem;
   --badge-ring: 2px;
+  --tag-pad: 0.125rem 0.625rem; /* admin pill */
+  --radius-pill: 999px;
+  --swatch-size: 1.75rem; /* colour bubble */
+  --swatch-gap: 3px; /* surface gap inside a bubble's ring */
+  --swatch-hover-ring: 4px;
+  --swatch-chosen-ring: 5px;
+  --swatch-cross-length: 2rem;
   --switch-width: 2.5rem;
   --switch-height: 1.375rem;
   --switch-thumb: 1rem;
@@ -224,6 +240,9 @@
   /* Stacking order of the bottom sheet and the tab bar */
   --z-sheet: 20;
   --z-tab-bar: 10;
+  /* The account menu and the transparent layer that closes it, above the sheet */
+  --z-menu: 40;
+  --menu-min-w: 12rem;
 }
 
 :root[data-theme="dark"] {
@@ -289,10 +308,19 @@
   --cat-6: #a260df;
   --cat-7: #5a9400;
   --muted-ink: #898781;
-  --editor-0: var(--cat-4);
-  --editor-1: var(--cat-6);
-  --editor-2: var(--cat-5);
-  --editor-3: var(--cat-7);
+  --person-blue: var(--cat-4);
+  --person-purple: var(--cat-6);
+  --person-coral: var(--cat-5);
+  --person-lime: var(--cat-7);
+  --person-pink: var(--cat-0);
+  --person-teal: var(--cat-1);
+  --person-amber: var(--cat-2);
+  --person-green: var(--cat-3);
+  --person-red: #e5484d;
+  --person-indigo: #7c7cf0;
+  --person-brown: #a87a55;
+  --person-slate: #8b95a5;
+  --person-none: var(--muted-ink);
   --today-ring: var(--brand-accent);
   --change-added: var(--color-success);
   --change-edited: var(--color-info);

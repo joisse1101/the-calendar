@@ -24,7 +24,7 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["../editing/EventForm", ".event-form__weekday"],
   ["../editing/EventForm", ".event-form__radio"],
   ["../editing/EventForm", ".event-form__clear::before"],
-  ["DeviceAccount", ".device-strip__admin"],
+  ["../settings/ProfileControl", ".profile-control__button"],
   ["PeoplePicker", ".people-picker__toggle"],
   ["../views/PeopleFilterButton", ".filter-button"],
 ];

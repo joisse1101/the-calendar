@@ -1,19 +1,27 @@
+import type { SessionName } from "@calendar/shared";
 import { describe, expect, test } from "vitest";
-import { colourSlot, initials } from "./people";
+import { colourClassById, colourClassByName, initials } from "./people";
 
 describe("people", () => {
-  const names = ["alice", "bob", "carol", "jdoe", "jsmith"];
+  const names: SessionName[] = [
+    { id: 1, name: "alice", isDisabled: false, colour: "teal" },
+    { id: 2, name: "bob", isDisabled: false, colour: "slate" },
+    { id: 3, name: "carol", isDisabled: true, colour: null },
+  ];
 
-  test("gives a listed name the colour of its place in the order added, repeating after four", () => {
-    expect(names.map((name) => colourSlot(name, names))).toEqual([0, 1, 2, 3, 0]);
+  test("looks a stored colour up by name and by id", () => {
+    expect(colourClassByName("alice", names)).toBe("person-teal");
+    expect(colourClassById(2, names)).toBe("person-slate");
   });
 
-  test("gives a name that is not listed the same slot every time, within the four colours", () => {
-    for (const name of ["testuser", "janedoe"]) {
-      expect(colourSlot(name, names)).toBe(colourSlot(name, []));
-      expect([0, 1, 2, 3]).toContain(colourSlot(name, names));
-    }
-    expect(new Set(["a", "b", "c", "d"].map((name) => colourSlot(name, []))).size).toBe(4);
+  test("gives a name with no colour the neutral class", () => {
+    expect(colourClassByName("carol", names)).toBe("person-none");
+    expect(colourClassById(3, names)).toBe("person-none");
+  });
+
+  test("gives a name or id that is not listed the neutral class", () => {
+    expect(colourClassByName("testuser", names)).toBe("person-none");
+    expect(colourClassById(99, names)).toBe("person-none");
   });
 
   test("takes initials from the first two words", () => {

@@ -1,0 +1,45 @@
+.settings-dialog {
+  outline: none; /* focus lands here only so that no input opens a keyboard; it is not a control */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(var(--form-width), 100%);
+  max-height: var(--form-max-height);
+  padding: var(--panel-pad);
+  overflow-y: auto;
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: thin solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.settings-dialog:not([open]) {
+  display: none;
+}
+
+.settings-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.settings-dialog__title {
+  margin: 0;
+  font-size: var(--form-title-size);
+}
+
+/* The sections sit under rules, as the board draws them. */
+.settings-dialog .settings-panel {
+  gap: var(--space-4);
+}
+
+.settings-dialog .settings-panel__section {
+  padding-top: var(--space-4);
+  border-top: thin solid var(--border-subtle);
+}
+
+.settings-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+}

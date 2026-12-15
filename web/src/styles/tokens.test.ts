@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { COLOUR_IDS } from "@calendar/shared";
 import { readTokens } from "./tokens-parse";
 
 const tokens = readTokens();
@@ -20,12 +21,19 @@ describe("token stylesheet", () => {
       "--brand-accent", "--brand-hover", "--brand-active", "--brand-text",
       "--color-danger", "--color-success", "--color-info",
       "--border-subtle", "--border-color", "--border-focus", "--input-bg", "--input-border",
-      "--editor-0", "--editor-1", "--editor-2", "--editor-3", "--today-ring",
+      "--today-ring",
       "--change-added", "--change-edited", "--change-removed", "--shadow-lg",
     ];
     for (let i = 0; i < 8; i++) required.push(`--cat-${i}`);
+    for (const id of [...COLOUR_IDS, "none"]) required.push(`--person-${id}`);
     for (const theme of ["light", "dark"] as const) {
       for (const name of required) expect(Object.keys(tokens[theme]), `${theme} ${name}`).toContain(name);
+    }
+  });
+
+  test("no longer defines the slot colours", () => {
+    for (const theme of ["light", "dark"] as const) {
+      expect(Object.keys(tokens[theme]).filter((name) => name.startsWith("--editor-"))).toEqual([]);
     }
   });
 
