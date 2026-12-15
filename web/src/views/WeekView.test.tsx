@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { readComponentCss } from "../components/cssRules";
 import { TestSession } from "../test/session";
 import { mockAllDay, mockEvent } from "./fixtures";
 import { WeekView } from "./WeekView";

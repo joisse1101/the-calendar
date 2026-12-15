@@ -109,6 +109,15 @@
   overflow: hidden;
 }
 
+/*
+ * The unseen copy that holds a lane open is as wide as a joined chip, so its text wraps the
+ * same and the lanes below stay level.
+ */
+.week-view__event .event-button--gap {
+  flex: none;
+  width: calc(100% + var(--gap-tight));
+}
+
 /* A column is narrow and tall, so a title wraps in place of being cut off. */
 .week-view__event .event-chip__title {
   white-space: normal;
