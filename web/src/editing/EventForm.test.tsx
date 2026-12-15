@@ -49,7 +49,10 @@ function renderEdit(event: CalendarEvent = seeded) {
 
 const titleInput = () => screen.getByRole("textbox", { name: "Title" });
 const dateInput = () => screen.getByLabelText("Date");
-const timeInput = () => screen.getByLabelText("Time");
+const timeInput = () => screen.getByLabelText("Starts");
+const endTimeInput = () => screen.getByLabelText("Ends (optional)");
+const startDateInput = () => screen.getByLabelText("Start date");
+const endDateInput = () => screen.getByLabelText("End date (optional)");
 const allDaySwitch = () => screen.getByRole("switch", { name: "All day" });
 const saveButton = () => screen.getByRole("button", { name: /^Sav/ });
 
@@ -72,15 +75,16 @@ describe("EventForm layout and fields", () => {
     expect(titleInput()).toHaveFocus();
     expect(dateInput()).toHaveValue("2030-03-06");
     expect(timeInput()).toHaveValue("12:00");
+    expect(endTimeInput()).toHaveValue("");
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(allDaySwitch()).not.toBeChecked();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete event" })).toBeNull();
   });
 
-  test("lists Title, All day, Date, Time and Who is it for in that order", () => {
+  test("lists Title, All day, Date, Starts, Ends and Who is it for in that order", () => {
     renderNew();
-    const fields = [titleInput(), allDaySwitch(), dateInput(), timeInput(), screen.getByRole("group", { name: "Who is it for" })];
+    const fields = [titleInput(), allDaySwitch(), dateInput(), timeInput(), endTimeInput(), screen.getByRole("group", { name: "Who is it for" })];
     for (let index = 1; index < fields.length; index += 1) {
       expect(fields[index - 1].compareDocumentPosition(fields[index])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
@@ -131,11 +135,16 @@ describe("EventForm layout and fields", () => {
     expect(saveButton()).toHaveClass("button--primary");
   });
 
-  test("All day turns Time off", async () => {
+  test("All day shows Start date and End date and no time field", async () => {
     renderNew();
     await userEvent.click(allDaySwitch());
     expect(allDaySwitch()).toBeChecked();
-    expect(timeInput()).toBeDisabled();
+    expect(startDateInput()).toHaveValue("2030-03-06");
+    expect(endDateInput()).toHaveValue("");
+    expect(endDateInput()).toHaveAttribute("min", "2030-03-06");
+    expect(screen.queryByLabelText("Date")).toBeNull();
+    expect(screen.queryByLabelText("Starts")).toBeNull();
+    expect(screen.queryByLabelText("Ends (optional)")).toBeNull();
   });
 
   test("an unchanged save keeps the start and end", async () => {
@@ -156,11 +165,26 @@ describe("EventForm layout and fields", () => {
     expect(await savedEvent()).toMatchObject({ title: "Swimming lesson", people: [1, 3] });
   });
 
-  test("a moved two-hour event is saved two hours long", async () => {
-    renderEdit(server.seed({ title: "Workshop", start: at(4, 9), end: at(4, 11) }));
-    change(dateInput(), "2030-03-07");
-    change(timeInput(), "15:00");
-    expect(await savedEvent()).toMatchObject({ start: at(7, 15), end: at(7, 17) });
+  test("changing only the start leaves the end where it was", async () => {
+    renderEdit(server.seed({ title: "Workshop", start: at(4, 10), end: at(4, 12) }));
+    change(timeInput(), "11:00");
+    expect(await savedEvent()).toMatchObject({ start: at(4, 11), end: at(4, 12) });
+  });
+
+  test("a rename sends the stored start, end and time zone of a two-hour event", async () => {
+    const timeZone = TEST_TIME_ZONE === "Pacific/Auckland" ? "America/Lima" : "Pacific/Auckland";
+    const start = at(4, 9);
+    const end = new Date(Date.parse(start) + 2 * 3_600_000).toISOString();
+    renderEdit(server.seed({ title: "Workshop", start, end, timeZone }));
+    await userEvent.type(titleInput(), " two");
+    expect(await savedEvent()).toMatchObject({ title: "Workshop two", start, end, timeZone });
+  });
+
+  test("an old event over several days opens with an empty Ends and is saved without an end", async () => {
+    renderEdit(server.seed({ title: "Night shift", start: at(4, 9), end: at(5, 10) }));
+    expect(endTimeInput()).toHaveValue("");
+    await userEvent.type(titleInput(), " late");
+    expect(await savedEvent()).toMatchObject({ title: "Night shift late", start: at(4, 9), end: null });
   });
 
   test("an all-day save of a new event starts at 00:00 and has no end", async () => {
@@ -261,7 +285,40 @@ describe("EventForm validation", () => {
     await userEvent.click(saveButton());
     expect(server.requestCount()).toBe(0);
     expect(dateInput()).toHaveAccessibleDescription("Pick a date.");
-    expect(timeInput()).toHaveAccessibleDescription("Pick a time.");
+    expect(timeInput()).toHaveAccessibleDescription("Pick a start time.");
+  });
+
+  test("an end time before the start sends no request, is linked to Ends and typing clears it", async () => {
+    renderNew();
+    await userEvent.type(titleInput(), "Planning");
+    change(endTimeInput(), "11:00");
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    expect(endTimeInput()).toHaveAccessibleDescription("The end time must be after the start time.");
+    expect(endTimeInput()).toBeInvalid();
+    expect(timeInput()).not.toHaveAccessibleDescription();
+
+    change(endTimeInput(), "13:00");
+    expect(endTimeInput()).not.toHaveAccessibleDescription();
+  });
+
+  test("an end time equal to the start sends no request", async () => {
+    renderNew();
+    await userEvent.type(titleInput(), "Planning");
+    change(endTimeInput(), "12:00");
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    expect(screen.getByText("The end time must be after the start time.")).toBeInTheDocument();
+  });
+
+  test("an end date before the start date sends no request and is linked to End date", async () => {
+    renderNew();
+    await userEvent.type(titleInput(), "Holiday");
+    await userEvent.click(allDaySwitch());
+    change(endDateInput(), "2030-03-05");
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    expect(endDateInput()).toHaveAccessibleDescription("The end date is before the start date.");
   });
 
   test("a title over the limit sends no request", async () => {
@@ -277,6 +334,72 @@ describe("EventForm validation", () => {
     await userEvent.click(saveButton());
     await userEvent.type(titleInput(), "Planning");
     expect(await savedEvent()).toMatchObject({ title: "Planning" });
+  });
+});
+
+describe("EventForm clearing an end", () => {
+  const clearButton = (name: string) => screen.getByRole("button", { name });
+
+  test("Clear end time empties Ends, focuses it and hides the button in place", async () => {
+    renderEdit();
+    const clear = clearButton("Clear end time");
+    expect(clear).not.toHaveClass("event-form__clear--empty");
+
+    await userEvent.click(clear);
+
+    expect(endTimeInput()).toHaveValue("");
+    expect(endTimeInput()).toHaveFocus();
+    expect(clear).toBeInTheDocument();
+    expect(clear).toHaveClass("event-form__clear--empty");
+    expect(readComponentCss("../editing/EventForm")).toMatch(/\.event-form__clear--empty\s*\{\s*visibility: hidden;/);
+  });
+
+  test("entering an end time shows the button that was already in place", () => {
+    renderNew();
+    const clear = clearButton("Clear end time");
+    expect(clear).toHaveClass("event-form__clear--empty");
+
+    change(endTimeInput(), "13:00");
+
+    expect(clearButton("Clear end time")).toBe(clear);
+    expect(clear).not.toHaveClass("event-form__clear--empty");
+  });
+
+  test("a cleared end date is saved as no end", async () => {
+    const start = new Date(2030, 2, 4).toISOString();
+    const end = new Date(2030, 2, 6, 23, 59).toISOString();
+    renderEdit(server.seed({ title: "Trip", start, end, allDay: true }));
+    expect(endDateInput()).toHaveValue("2030-03-06");
+
+    await userEvent.click(clearButton("Clear end date"));
+
+    expect(endDateInput()).toHaveValue("");
+    expect(endDateInput()).toHaveFocus();
+    expect(await savedEvent()).toMatchObject({ start, end: null });
+  });
+});
+
+describe("EventForm earlier text", () => {
+  async function reloadAfterClash() {
+    server.failNext(409);
+    await userEvent.click(saveButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Reload their version" }));
+    return screen.getByRole("group", { name: "Your earlier text" });
+  }
+
+  test("gives the date and the start and end time in the page's words", async () => {
+    renderEdit();
+    const earlier = await reloadAfterClash();
+    expect(earlier).toHaveTextContent("Date: Monday 4 March");
+    expect(earlier).toHaveTextContent("Time: 09:00 to 10:00");
+  });
+
+  test("gives both dates of an all-day event with an end date", async () => {
+    const start = new Date(2030, 2, 4).toISOString();
+    renderEdit(server.seed({ title: "Trip", start, end: new Date(2030, 2, 6, 23, 59).toISOString(), allDay: true }));
+    const earlier = await reloadAfterClash();
+    expect(earlier).toHaveTextContent("Date: Monday 4 March to Wednesday 6 March");
+    expect(earlier).toHaveTextContent("Time: All day");
   });
 });
 

@@ -115,7 +115,7 @@ export function formatEventTime(event: CalendarEvent): string {
 }
 
 /** A timed event's end as HH:MM, only when it is later than the start and on the same local day. */
-function shownEnd(event: CalendarEvent): string | null {
+export function shownEnd(event: Pick<CalendarEvent, "start" | "end" | "allDay">): string | null {
   if (event.allDay || event.end === null) return null;
   const start = new Date(event.start);
   const end = new Date(event.end);

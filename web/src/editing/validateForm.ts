@@ -1,63 +1,92 @@
 import { eventInputSchema, isTimeZone, TITLE_MAX_LENGTH, type CalendarEvent } from "@calendar/shared";
 import type { EventFields } from "../api/client";
-import { addDays } from "../lib/calendarDates";
-import { daySpan, toDayKey } from "../lib/groupByDay";
-import { inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
+import { addDays, shownEnd } from "../lib/calendarDates";
+import { daySpan } from "../lib/groupByDay";
+import { dateToInput, inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
 
 export interface FormValues {
   title: string;
   /** Date input value, local. */
   date: string;
+  /** Date input value, local; used only while `allDay` is on. Empty means no end date. */
+  endDate: string;
   /** Time input value, local; not used while `allDay` is on. */
   time: string;
+  /** Time input value, local; used only while `allDay` is off. Empty means no end time. */
+  endTime: string;
   allDay: boolean;
   /** Name ids; empty means Everyone. */
   people: number[];
 }
 
-/** The saved event being edited, whose length the new times keep. */
+/** The date and time fields of the form. */
+export type WhenValues = Pick<FormValues, "date" | "endDate" | "time" | "endTime" | "allDay">;
+
+/** The saved event being edited. */
 export type OriginalRange = Pick<CalendarEvent, "start" | "end" | "allDay" | "timeZone">;
 
-export type FormField = "title" | "date" | "time";
+export type FormField = "title" | "date" | "endDate" | "time" | "endTime";
 export type FormErrors = Partial<Record<FormField, string>>;
 
 export type Validation = { ok: true; fields: EventFields } | { ok: false; errors: FormErrors };
+
+/** The start time of a new event, and of an all-day event that is made timed. */
+export const DEFAULT_TIME = "12:00";
 
 /** Sent when the browser names no usable time zone. */
 const FALLBACK_TIME_ZONE = "UTC";
 
 const MISSING_TITLE = "Give the event a title.";
 const MISSING_DATE = "Pick a date.";
-const MISSING_TIME = "Pick a time.";
+const MISSING_TIME = "Pick a start time.";
+const END_DATE_BEFORE_START = "The end date is before the start date.";
+const END_TIME_NOT_AFTER_START = "The end time must be after the start time.";
 
 /**
- * All day starts at 00:00 of the date and ends at 23:59 of the last day, keeping the number of days
- * of the original. Without an original end there is no end.
+ * What the fields say when a saved event is opened. The end date is filled only when the end falls
+ * on a later day, and the end time only when it is later than the start on the same day.
  */
-function allDayRange(date: string, original: OriginalRange | undefined) {
+export function whenValuesOf({ start, end, allDay }: OriginalRange): WhenValues {
+  const span = end === null ? 0 : daySpan(start, end);
+  return {
+    date: isoToDateInput(start),
+    endDate: span > 0 ? dateToInput(addDays(new Date(start), span)) : "",
+    time: allDay ? DEFAULT_TIME : isoToTimeInput(start),
+    endTime: shownEnd({ start, end, allDay }) ?? "",
+    allDay,
+  };
+}
+
+/** All day starts at 00:00 of the date and ends at 23:59 of the end date, if there is one. */
+function allDayRange({ date, endDate }: FormValues) {
   const start = inputsToDate(date);
   if (!start) return undefined;
-  if (!original?.end) return { start, end: null };
-  const last = addDays(start, daySpan(original.start, original.end));
-  const end = new Date(last.getFullYear(), last.getMonth(), last.getDate(), 23, 59);
-  return { start, end };
+  if (!endDate) return { start, end: null };
+  const end = inputsToDate(endDate, "23:59");
+  return end && { start, end };
 }
 
-/** The end that keeps the length of a timed original, unless it would not be later on the start's day. */
-function keptEnd(start: Date, original: OriginalRange | undefined): Date | null {
-  if (!original?.end) return null;
-  const end = new Date(start.getTime() + Date.parse(original.end) - Date.parse(original.start));
-  return end > start && toDayKey(end) === toDayKey(start) ? end : null;
+/**
+ * The instant of a typed end time. A time field cannot say which pass of an hour that clocks repeat
+ * it means, so when the start is in the second pass a later time is counted from the start.
+ */
+function typedEnd(start: Date, { date, time, endTime }: FormValues): Date | undefined {
+  const end = inputsToDate(date, endTime);
+  const typedStart = inputsToDate(date, time);
+  if (!end || !typedStart || end > start || end <= typedStart) return end;
+  return new Date(start.getTime() + end.getTime() - typedStart.getTime());
 }
 
-/** A timed event has an end only when a timed original had one. */
-function timedRange(date: string, time: string, original: OriginalRange | undefined) {
+/** A field that still says what it did when the event was opened keeps the stored instant. */
+function timedRange(values: FormValues, original: OriginalRange | undefined) {
   const timed = original && !original.allDay ? original : undefined;
-  // An untouched start is sent as it was, which also keeps the right hour where clocks repeat one.
-  const isUntouched = timed && date === isoToDateInput(timed.start) && time === isoToTimeInput(timed.start);
-  const start = isUntouched ? new Date(timed.start) : inputsToDate(date, time);
+  const opened = timed && whenValuesOf(timed);
+  const isSameDate = opened?.date === values.date;
+  const start = timed && isSameDate && values.time === opened?.time ? new Date(timed.start) : inputsToDate(values.date, values.time);
   if (!start) return undefined;
-  return { start, end: keptEnd(start, timed) };
+  if (!values.endTime) return { start, end: null };
+  const end = timed?.end && isSameDate && values.endTime === opened?.endTime ? new Date(timed.end) : typedEnd(start, values);
+  return end && { start, end };
 }
 
 function browserTimeZone(): string {
@@ -65,22 +94,21 @@ function browserTimeZone(): string {
   return zone && isTimeZone(zone) ? zone : FALLBACK_TIME_ZONE;
 }
 
-/** Whether the date and time fields still say what the original does. */
+/** Whether the date and time fields still say what they did when the event was opened. */
 function isSameWhen(values: FormValues, original: OriginalRange): boolean {
-  if (values.allDay !== original.allDay || values.date !== isoToDateInput(original.start)) return false;
-  return values.allDay || values.time === isoToTimeInput(original.start);
+  const opened = whenValuesOf(original);
+  const shown = values.allDay ? (["date", "endDate"] as const) : (["date", "time", "endTime"] as const);
+  return values.allDay === opened.allDay && shown.every((field) => values[field] === opened[field]);
 }
 
 /**
  * The start, end and time zone to send. An edit that moves nothing sends the stored ones, so that
  * a rename from another time zone does not shift the event.
  */
-function whenToSend(values: FormValues, original: OriginalRange | undefined) {
+function whenToSend(values: FormValues, original: OriginalRange | undefined, range: { start: Date; end: Date | null }) {
   if (original?.timeZone && isSameWhen(values, original)) {
     return { start: original.start, end: original.end, timeZone: original.timeZone };
   }
-  const range = values.allDay ? allDayRange(values.date, original) : timedRange(values.date, values.time, original);
-  if (!range) return undefined;
   return {
     start: range.start.toISOString(),
     end: range.end?.toISOString() ?? null,
@@ -92,22 +120,30 @@ function requiredErrors(values: FormValues): FormErrors {
   const errors: FormErrors = {};
   if (!values.title.trim()) errors.title = MISSING_TITLE;
   if (!inputsToDate(values.date)) errors.date = MISSING_DATE;
+  if (values.allDay && values.endDate && !inputsToDate(values.endDate)) errors.endDate = MISSING_DATE;
   if (!values.allDay && !inputsToDate("2000-01-01", values.time)) errors.time = MISSING_TIME;
   return errors;
 }
 
+/** An all-day end may be on the start day; a timed end must be later than the start. */
+function orderErrors(allDay: boolean, range: { start: Date; end: Date | null } | undefined): FormErrors {
+  if (!range?.end) return {};
+  if (allDay) return range.end < range.start ? { endDate: END_DATE_BEFORE_START } : {};
+  return range.end <= range.start ? { endTime: END_TIME_NOT_AFTER_START } : {};
+}
+
 /**
- * Checks the form values (required fields first, then the shared event schema) and derives the
- * start, end and time zone. `original` is the event being edited, if any.
+ * Checks the form values (the fields first, then the shared event schema) and derives the start,
+ * end and time zone. `original` is the event being edited, if any.
  */
 export function validateForm(values: FormValues, original?: OriginalRange): Validation {
-  const errors = requiredErrors(values);
-  const when = whenToSend(values, original);
-  if (Object.keys(errors).length > 0 || !when) return { ok: false, errors };
+  const range = values.allDay ? allDayRange(values) : timedRange(values, original);
+  const errors = { ...requiredErrors(values), ...orderErrors(values.allDay, range) };
+  if (Object.keys(errors).length > 0 || !range) return { ok: false, errors };
 
   const parsed = eventInputSchema.safeParse({
     title: values.title.trim(),
-    ...when,
+    ...whenToSend(values, original, range),
     allDay: values.allDay,
     people: values.people,
   });
@@ -119,6 +155,8 @@ export function validateForm(values: FormValues, original?: OriginalRange): Vali
   for (const issue of parsed.error.issues) {
     const field = issue.path[0];
     if (field === "title") errors.title = `Title must be at most ${TITLE_MAX_LENGTH} characters`;
+    // The schema also asks for a timed end on the start's day, which can differ under the fallback zone.
+    else if (field === "end") Object.assign(errors, values.allDay ? { endDate: END_DATE_BEFORE_START } : { endTime: END_TIME_NOT_AFTER_START });
     else errors.date = MISSING_DATE;
   }
   return { ok: false, errors };

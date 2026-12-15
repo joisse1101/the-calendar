@@ -64,7 +64,13 @@ While a range with nothing to show loads after the first success, the page lays 
 
 The form and the delete dialog map 409 to a stale message, 429 to a try-again message and anything else to a "Couldn't save" or "Couldn't delete" message, and they stay open on any failure. After a 409 the form reads the change log once to name who changed the event.
 
-The form asks only for a date and a time, so `web/src/editing/validateForm.ts` derives the end: none for a new event, the old length for an edit that stays on one day, and the old number of days for an all-day event. Keeping the input after a failure means a rate limit costs nothing but a second press.
+Keeping the input after a failure means a rate limit costs nothing but a second press.
+
+### The end in the form
+
+`web/src/editing/validateForm.ts` sends the end the fields say and derives none. An empty end field sends no end, and an end date sends 23:59 of that day. A start moved past the end is refused with a message and nothing is moved for the person, because the fields are independent and a silent move would save a time nobody chose.
+
+`whenValuesOf` in the same file says what the fields hold when an event is opened, and the form and the "nothing changed" check both use it. A field that still says that keeps the stored instant, which keeps the right pass of an hour that clocks repeat. A newly typed end after a start in the second pass is counted from that start. An event with a stored time zone whose date and time fields are all unchanged sends its stored start, end and zone.
 
 ### Offline state
 

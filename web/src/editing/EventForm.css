@@ -56,15 +56,67 @@
   background: var(--bg-surface-hover);
 }
 
-.event-form__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
+.event-form__when {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
-.event-form__row > .event-form__field {
-  flex: 1 1 var(--field-basis);
+/* The inputs stay level when a long label wraps in a narrow column. */
+.event-form__when > .event-form__field {
+  justify-content: flex-end;
   min-width: 0;
+}
+
+/* A timed event has three fields: the date takes a row, so the two times are never cut off. */
+.event-form__when > .event-form__field:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+}
+
+.event-form__labelrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-sm);
+}
+
+.event-form__optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* As tall as the label's text; the hit area around it reaches the tap size and adds no height. */
+.event-form__clear {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.event-form__clear::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-4) * -1) 0 calc(var(--space-3) * -1) calc(var(--space-3) * -1);
+}
+
+.event-form__clear:hover {
+  color: var(--brand-text-hover);
+  text-decoration: underline;
+}
+
+.event-form__clear:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.event-form__clear--empty {
+  visibility: hidden;
 }
 
 .event-form__field {
@@ -171,21 +223,10 @@
   margin-right: auto;
 }
 
-/* Phone: Date and Time stay side by side in the sheet. */
-@media (max-width: 639px) {
-  .event-form__row {
-    flex-wrap: nowrap;
-    gap: var(--space-3);
-  }
-
-  .event-form__row > .event-form__field {
-    flex: 1 1 0;
-  }
-}
-
 @media (pointer: coarse) {
   .event-form__reload,
-  .event-form__input {
+  .event-form__input,
+  .event-form__clear::before {
     min-height: var(--tap);
     min-width: var(--tap);
   }

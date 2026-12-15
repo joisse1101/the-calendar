@@ -63,7 +63,8 @@ describe("CalendarApp", () => {
     renderApp();
     await userEvent.click(await afterEffects(screen.findByRole("button", { name: "Add event" })));
     expect(screen.getByLabelText("Date")).toHaveValue("2030-03-04");
-    expect(screen.getByLabelText("Time")).toHaveValue("12:00");
+    expect(screen.getByLabelText("Starts")).toHaveValue("12:00");
+    expect(screen.getByLabelText("Ends (optional)")).toHaveValue("");
   });
 
   test("editing an event sends its version and the view shows the new values", async () => {
@@ -73,14 +74,14 @@ describe("CalendarApp", () => {
     const title = within(dialog).getByRole("textbox", { name: "Title" });
     await userEvent.clear(title);
     await userEvent.type(title, "Retro");
-    fireEvent.change(within(dialog).getByLabelText("Time"), { target: { value: "10:00" } });
+    fireEvent.change(within(dialog).getByLabelText("Starts"), { target: { value: "08:00" } });
     await userEvent.click(within(dialog).getByRole("button", { name: "Save event" }));
 
     expect(await within(screen.getByRole("main")).findByText("Retro")).toBeInTheDocument();
     expect(within(screen.getByRole("main")).queryByText("Standup")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     const [stored] = server.events();
-    expect(stored).toMatchObject({ title: "Retro", version: 2, start: at(4, 10), end: at(4, 11) });
+    expect(stored).toMatchObject({ title: "Retro", version: 2, start: at(4, 8), end: at(4, 10) });
     expect(server.writes()).toEqual([{ action: "edited", eventId: 1, editor: "alice" }]);
   });
 

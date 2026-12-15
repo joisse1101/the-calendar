@@ -57,6 +57,18 @@ describe("event form at phone width", () => {
     expect(sheet.closest(".sheet")).not.toBeNull();
     expect(within(sheet).getByRole("group", { name: "Who is it for" })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Delete" })).toHaveTextContent(/^Delete$/);
+    expect(within(sheet).getByLabelText("Starts")).toHaveValue("09:00");
+    expect(within(sheet).getByLabelText("Ends (optional)")).toHaveValue("10:00");
+  });
+
+  test("the sheet clears an end time and keeps the focus on the field", async () => {
+    setViewportWidth(390);
+    render(<CalendarApp initialDate={new Date(2030, 2, 4)} initialView="month" />, { wrapper: TestSession });
+    await userEvent.click(await screen.findByRole("button", { name: /Standup/ }));
+    const sheet = screen.getByRole("dialog", { name: "Edit event" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Clear end time" }));
+    expect(within(sheet).getByLabelText("Ends (optional)")).toHaveValue("");
+    expect(within(sheet).getByLabelText("Ends (optional)")).toHaveFocus();
   });
 
   test("at desktop width the form is still the native dialog", async () => {

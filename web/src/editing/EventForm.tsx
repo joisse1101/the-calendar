@@ -1,5 +1,5 @@
 import type { CalendarEvent, ChangeLogEntry } from "@calendar/shared";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import { createEvent, getEvent, listChangeLog, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { Button, EditorBadge, PeoplePicker, Sheet, Switch } from "../components";
@@ -9,9 +9,9 @@ import { peopleText, withoutNewlyDisabled } from "../lib/eventPeople";
 import { firstName } from "../lib/people";
 import { useSession, useSessionNames } from "../session/SessionContext";
 import { CHANGE_LIMIT } from "./ChangeList";
-import { dateToInput, inputsToDate, isoToDateInput, isoToTimeInput } from "./localDateTime";
+import { dateToInput, inputsToDate } from "./localDateTime";
 import { StaleMessage } from "./StaleMessage";
-import { validateForm, type FormErrors, type FormValues } from "./validateForm";
+import { DEFAULT_TIME, validateForm, whenValuesOf, type FormErrors, type FormValues } from "./validateForm";
 import "./EventForm.css";
 
 export type EventFormProps = {
@@ -41,20 +41,12 @@ type SaveFailure =
   | { kind: "rate-limited" }
   | { kind: "failed"; title: string };
 
-const DEFAULT_TIME = "12:00";
-
 function valuesForNewEvent(date: Date): FormValues {
-  return { title: "", date: dateToInput(date), time: DEFAULT_TIME, allDay: false, people: [] };
+  return { title: "", date: dateToInput(date), endDate: "", time: DEFAULT_TIME, endTime: "", allDay: false, people: [] };
 }
 
 function valuesFromEvent(event: CalendarEvent): FormValues {
-  return {
-    title: event.title,
-    date: isoToDateInput(event.start),
-    time: event.allDay ? DEFAULT_TIME : isoToTimeInput(event.start),
-    allDay: event.allDay,
-    people: event.people,
-  };
+  return { title: event.title, ...whenValuesOf(event), people: event.people };
 }
 
 /** `title` is what was being saved, so the message can name it. */
@@ -79,40 +71,92 @@ async function newestChange(eventId: number): Promise<ChangeLogEntry | undefined
   }
 }
 
+function dayText(value: string): string {
+  const day = inputsToDate(value);
+  return day ? formatSelectedDay(day) : "none";
+}
+
+/** "Monday 4 March", with " to <end day>" for an all-day range. */
+function daysText({ allDay, date, endDate }: FormValues): string {
+  return allDay && endDate ? `${dayText(date)} to ${dayText(endDate)}` : dayText(date);
+}
+
+/** "All day", "09:00" or "09:00 to 10:00". */
+function timesText({ allDay, time, endTime }: FormValues): string {
+  if (allDay) return "All day";
+  const start = time || "none";
+  return endTime ? `${start} to ${endTime}` : start;
+}
+
 /** The person's text in the words the page uses for dates, times and people. */
 function EarlierText({ values }: { values: FormValues }) {
-  const day = inputsToDate(values.date);
   const names = useSessionNames();
   return (
     <div role="group" aria-label="Your earlier text" className="event-form__earlier">
       <p className="event-form__earlier-heading">Your earlier text, for copying</p>
       <p className="event-form__earlier-line">Title: {values.title}</p>
-      <p className="event-form__earlier-line">Date: {day ? formatSelectedDay(day) : "none"}</p>
-      <p className="event-form__earlier-line">Time: {values.allDay ? "All day" : values.time || "none"}</p>
+      <p className="event-form__earlier-line">Date: {daysText(values)}</p>
+      <p className="event-form__earlier-line">Time: {timesText(values)}</p>
       <p className="event-form__earlier-line">For: {peopleText(values.people, names)}</p>
     </div>
   );
 }
 
 /** The fields in the order their validation messages are listed. */
-const FIELD_ORDER = ["title", "date", "time"] as const;
+const FIELD_ORDER = ["title", "date", "endDate", "time", "endTime"] as const;
+
+interface ControlAttributes {
+  id: string;
+  ref: RefObject<HTMLInputElement | null>;
+  "aria-describedby": string | undefined;
+  "aria-invalid": boolean;
+}
 
 interface FieldProps {
   label: string;
   /** Id of the field's validation message, when it has one. */
   errorId: string | undefined;
-  control: (attributes: { id: string; "aria-describedby": string | undefined; "aria-invalid": boolean }) => ReactNode;
+  /** Marks the field optional and gives it a "Clear" button, for a field whose value can be empty. */
+  clear?: { name: string; isEmpty: boolean; onClear: () => void };
+  control: (attributes: ControlAttributes) => ReactNode;
 }
 
 /** A visible label and the control, linked to the field's error message when there is one. */
-function Field({ label, errorId, control }: FieldProps) {
+function Field({ label, errorId, clear, control }: FieldProps) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const labelElement = (
+    <label htmlFor={id} className="event-form__label">
+      {label}
+      {clear && <span className="event-form__optional"> (optional)</span>}
+    </label>
+  );
+
+  // The button hides once the field is empty, so focus moves to the field.
+  function clearField() {
+    clear?.onClear();
+    inputRef.current?.focus();
+  }
+
   return (
     <div className="event-form__field">
-      <label htmlFor={id} className="event-form__label">
-        {label}
-      </label>
-      {control({ id, "aria-describedby": errorId, "aria-invalid": Boolean(errorId) })}
+      {clear ? (
+        // The button keeps its place while the field is empty, so that nothing moves.
+        <div className="event-form__labelrow">
+          {labelElement}
+          <button
+            type="button"
+            className={clear.isEmpty ? "event-form__clear event-form__clear--empty" : "event-form__clear"}
+            aria-label={clear.name}
+            onClick={clearField}
+          >
+            Clear
+          </button>
+        </div>
+      ) : (
+        labelElement
+      )}
+      {control({ id, ref: inputRef, "aria-describedby": errorId, "aria-invalid": Boolean(errorId) })}
     </div>
   );
 }
@@ -256,9 +300,10 @@ export function EventForm(props: EventFormProps) {
       <div className="event-form__switch">
         <Switch label="All day" checked={values.allDay} onChange={(checked) => setField("allDay", checked)} />
       </div>
-      <div className="event-form__row">
+      <div className="event-form__when">
         <Field
-          label="Date"
+          key="date"
+          label={values.allDay ? "Start date" : "Date"}
           errorId={errorIdOf("date")}
           control={(attributes) => (
             <input
@@ -270,20 +315,56 @@ export function EventForm(props: EventFormProps) {
             />
           )}
         />
-        <Field
-          label="Time"
-          errorId={errorIdOf("time")}
-          control={(attributes) => (
-            <input
-              {...attributes}
-              className="event-form__input"
-              type="time"
-              disabled={values.allDay}
-              value={values.time}
-              onChange={(e) => setField("time", e.target.value)}
+        {values.allDay ? (
+          <Field
+            key="endDate"
+            label="End date"
+            errorId={errorIdOf("endDate")}
+            clear={{ name: "Clear end date", isEmpty: !values.endDate, onClear: () => setField("endDate", "") }}
+            control={(attributes) => (
+              <input
+                {...attributes}
+                className="event-form__input"
+                type="date"
+                min={values.date || undefined}
+                value={values.endDate}
+                onChange={(e) => setField("endDate", e.target.value)}
+              />
+            )}
+          />
+        ) : (
+          <>
+            <Field
+              key="time"
+              label="Starts"
+              errorId={errorIdOf("time")}
+              control={(attributes) => (
+                <input
+                  {...attributes}
+                  className="event-form__input"
+                  type="time"
+                  value={values.time}
+                  onChange={(e) => setField("time", e.target.value)}
+                />
+              )}
             />
-          )}
-        />
+            <Field
+              key="endTime"
+              label="Ends"
+              errorId={errorIdOf("endTime")}
+              clear={{ name: "Clear end time", isEmpty: !values.endTime, onClear: () => setField("endTime", "") }}
+              control={(attributes) => (
+                <input
+                  {...attributes}
+                  className="event-form__input"
+                  type="time"
+                  value={values.endTime}
+                  onChange={(e) => setField("endTime", e.target.value)}
+                />
+              )}
+            />
+          </>
+        )}
       </div>
       {FIELD_ORDER.filter((field) => errors[field]).map((field) => (
         <p key={field} id={errorIdOf(field)} className="event-form__error">

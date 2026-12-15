@@ -50,6 +50,10 @@ A badge's colour follows the order in which names were added, see the [device ac
 
 Only the one main action of a view is `primary`, which means "Add event" on the calendar page and "Save event" in the event form. A `danger` button is text in the danger colour, such as "Delete event" in the form. Every other button is `default`. The confirm button of a ConfirmDialog is filled in the danger colour when `destructive` is set, as it is for a delete.
 
+## Date and time fields
+
+The event form lays its date and time fields out in two columns. A timed event has three fields, so "Date" takes a row of its own above "Starts" and "Ends". An optional field marks its label "(optional)" and has a "Clear" button on the same line. The button is no taller than the label, its hit area around it reaches the `--tap` size, and it is hidden but keeps its place while the field is empty. What the fields do is in the [calendar views overview](../calendar-views/overview.md#add-or-edit-an-event).
+
 ## Tokens
 
 Token names are the design system's names and say what a value is for. They are CSS custom properties on the root element.

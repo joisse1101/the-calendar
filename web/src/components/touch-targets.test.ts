@@ -18,6 +18,7 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["../views/CalendarPage", ".calendar-page__nav"],
   ["../editing/EventForm", ".event-form__input"],
   ["../editing/EventForm", ".event-form__reload"],
+  ["../editing/EventForm", ".event-form__clear::before"],
   ["DeviceAccount", ".device-strip__admin"],
   ["PeoplePicker", ".people-picker__toggle"],
   ["../views/PeopleFilterButton", ".filter-button"],

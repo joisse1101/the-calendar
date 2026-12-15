@@ -18,8 +18,8 @@
 
 ## 3. End date and end time in the form
 
-- [ ] 3.1 `EventForm.tsx` and `validateForm.ts`: the fields, messages, Clear buttons and earlier text of design.md "Form", replacing the kept-length rule of task 1.3. Verify with tests in `validateForm.test.ts`, `EventForm.test.tsx`, `sheets.test.tsx`, `CalendarApp.test.tsx` and `touch-targets.test.ts`: every scenario of the event-editing delta.
-- [ ] 3.2 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified and `wiki/ui-design/overview.md` modified (the form). Verify: `python scripts/check_docs.py`.
+- [x] 3.1 `EventForm.tsx` and `validateForm.ts`: the fields, messages, Clear buttons and earlier text of design.md "Form", replacing the kept-length rule of task 1.3. Verify with tests in `validateForm.test.ts`, `EventForm.test.tsx`, `sheets.test.tsx`, `CalendarApp.test.tsx` and `touch-targets.test.ts`: every scenario of the event-editing delta.
+- [x] 3.2 Docs task: `wiki/calendar-views/overview.md` modified, `wiki/calendar-views/design.md` modified and `wiki/ui-design/overview.md` modified (the form). Verify: `python scripts/check_docs.py`.
 
 ## 4. Final checks
 

@@ -199,8 +199,6 @@
   --day-editor-basis: 12rem;
   /* Width of the event dialog, so it does not resize as messages come and go */
   --form-width: 30rem;
-  /* Narrowest a Date or Time field gets before they stack */
-  --field-basis: 8rem;
   /* The confirm dialog, never wider than the screen */
   --dialog-width: min(28rem, calc(100vw - 2rem));
   /* The phone's period title, smaller only on the narrowest screens so it stays on one line */

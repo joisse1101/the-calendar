@@ -67,9 +67,23 @@ The header then says "Refresh failed" and a banner under it says "Can't reach th
 
 ## Add or edit an event
 
-An Add event button opens a form for the chosen day, at 12:00. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the change log tells. It has a Title, an "All day" switch, a Date, a Time and the "Who is it for" choice, in that order. Time is off while All day is on. There is no end field yet: a new event has no end, and an edit keeps the end the event already has.
+An Add event button opens a form for the chosen day, starting at 12:00 with no end, for Everyone. Selecting an existing event opens the same form with its values. The form says "Saving as" with the device's name, and the edit form adds "Last changed by" with the editor's first name when the change log tells. It has a Title, an "All day" switch, the date and time fields and the "Who is it for" choice, in that order. With All day off the fields are "Date", "Starts" and "Ends (optional)". With All day on they are "Start date" and "End date (optional)", and there is no time field.
 
-The form checks the input before it sends anything. It needs a title and a date, and says "Give the event a title." or "Pick a date."; typing clears the message. "Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
+The end is what the fields say. Changing the date or the start leaves "Ends" and "End date" as they are. A "Clear" button beside an optional field empties it and moves the cursor there. The button is hidden while the field is empty and keeps its place, so nothing moves.
+
+"Ends" opens empty for an older timed event whose end is on a later day or not after its start, and saving the event then removes that end. "End date" is filled only for an event that ends on a later day than it starts. An event saved with its time zone keeps its stored start, end and zone when no date or time field was changed, so a rename from another zone moves nothing.
+
+The form checks the input before it sends anything, and shows each message under the date and time fields, linked to its field. Typing clears the messages.
+
+| Message | When |
+| --- | --- |
+| "Give the event a title." | The title is empty |
+| "Pick a date." | The date is empty |
+| "Pick a start time." | A timed event has no start time |
+| "The end date is before the start date." | An all-day event ends before it starts |
+| "The end time must be after the start time." | "Ends" is the same as or before "Starts" |
+
+"Save event" shows "Saving…" while the request runs. After a save the form closes and the views reload. Cancel and Escape close the form without saving.
 
 ## Choose who it is for
 
@@ -85,7 +99,7 @@ The edit form has a "Delete event" button ("Delete" on a phone). It opens "Delet
 
 Every message keeps the form or dialog open, so nothing typed is lost.
 
-- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying, with who it was for written as "For:" and the names. A delete says the event changed and offers Reload.
+- Someone else changed the event first: the form keeps your input and a banner says who changed it and when, with a "Reload their version" button. That shows the saved copy and keeps your text underneath for copying. Dates and times are written in words, with any end, such as "Saturday 12 December" and "09:00 to 10:00", and who it was for is written as "For:" and the names. A delete says the event changed and offers Reload.
 - Too many requests: the message says to try again shortly.
 - Any other failure: the form says `Couldn't save "<title>". Check your connection and try again.` and the delete dialog says the same with "delete".
 
@@ -95,4 +109,4 @@ Every change is saved under the name the device is registered to. The page sends
 
 ## Checked and unchecked
 
-Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).
+Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the look of the form's date and time fields and their "Clear" buttons in any real browser. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).
