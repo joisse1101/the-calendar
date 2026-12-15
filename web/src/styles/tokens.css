@@ -204,6 +204,9 @@
   /* The repeat fields: a number of times or every, and a date, beside their words */
   --field-short: 5rem;
   --field-medium: 11rem;
+  /* A radio row in the form, and its button */
+  --radio-width: 6rem;
+  --radio-size: 1.125rem;
   /* The confirm dialog, never wider than the screen */
   --dialog-width: min(28rem, calc(100vw - 2rem));
   /* The phone's period title, smaller only on the narrowest screens so it stays on one line */

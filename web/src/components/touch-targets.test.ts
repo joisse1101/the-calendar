@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { hasCoarseTarget, readComponentCss } from "./cssRules";
 
@@ -54,5 +57,23 @@ describe("no sideways scroll down to 320 px", () => {
     const phone = css.slice(css.indexOf("@media (max-width: 639px)"));
     expect(phone).toMatch(/\.page-shell\s*\{\s*padding-bottom:\s*var\(--tabbar-h\);/);
     expect(readComponentCss("TabBar")).toContain("min-height: var(--tabbar-h)");
+  });
+});
+
+describe("the repeat fields of the event form", () => {
+  const css = readComponentCss("../editing/EventForm");
+  const rule = (selector: string) => css.match(new RegExp(`\\n${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+
+  test("a radio row is a tap high, 6rem wide token, normal weight, with a 1.125rem button", () => {
+    expect(rule(".event-form__radio")).toMatch(/min-height:\s*var\(--tap\)/);
+    expect(rule(".event-form__radio")).toMatch(/min-width:\s*var\(--radio-width\)/);
+    expect(rule(".event-form__radio")).toMatch(/font-weight:\s*400/);
+    expect(rule(".event-form__radio input")).toMatch(/width:\s*var\(--radio-size\)/);
+    expect(css.slice(css.indexOf("@media (pointer: coarse)"))).toMatch(/\.event-form__radio\s*\{\s*min-width:\s*var\(--radio-width\)/);
+  });
+
+  test("the Repeat every label is as bold as the other labels", () => {
+    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../editing/RepeatFields.tsx"), "utf8");
+    expect(source).toMatch(/className="event-form__label">Repeat every</);
   });
 });

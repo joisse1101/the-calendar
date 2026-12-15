@@ -80,7 +80,7 @@ export function RepeatFields({ date, repeat, custom, nth, summary, errorIdOf, me
       {repeat === "custom" && (
         <div className="event-form__repeatbox">
           <div className="event-form__inline">
-            <label htmlFor={`${uid}n`}>Repeat every</label>
+            <label htmlFor={`${uid}n`} className="event-form__label">Repeat every</label>
             <input
               id={`${uid}n`}
               className="event-form__input event-form__input--short"

@@ -1,5 +1,6 @@
 import {
   addDays as addLocalDays,
+  eventFieldsSchema,
   eventInputSchema,
   isTimeZone,
   TITLE_MAX_LENGTH,
@@ -13,6 +14,7 @@ import { dateToInput, inputsToDate, isoToDateInput, isoToTimeInput } from "./loc
 import {
   END_MESSAGE,
   isOccurrence,
+  endLimitOf,
   repeatErrorsOf,
   repeatFormValuesOf,
   ruleToSend,
@@ -93,8 +95,10 @@ function allDayRange({ date, endDate }: FormValues, series: OriginalRange | unde
     const end = inputsToDate(endDate, "23:59");
     return end && { start, end };
   }
-  const { timeZone } = series;
-  const shift = shiftOf(series.start, timeZone);
+  const { timeZone, occurrenceDate } = series;
+  // An all-day date is a day of the zone, so it moves by the shift at that day's midnight there,
+  // which is not that of the time of day the series was opened at.
+  const shift = shiftOf(toInstant(occurrenceDate, 0, timeZone), timeZone);
   const inZone = (day: string, time: number) => new Date(toInstant(addLocalDays(day, -shift), time, timeZone));
   if (!endDate) return { start: inZone(date, 0), end: null };
   return inputsToDate(endDate) && { start: inZone(date, 0), end: inZone(endDate, END_OF_DAY_MS) };
@@ -174,13 +178,16 @@ function orderErrors(allDay: boolean, range: { start: Date; end: Date | null } |
 export function validateForm(values: FormValues, original?: OriginalRange): Validation {
   const range = values.allDay ? allDayRange(values, original) : timedRange(values, original);
   const errors: FormErrors = { ...requiredErrors(values), ...orderErrors(values.allDay, range) };
-  if (showsRepeatFields(values.scope, original)) Object.assign(errors, repeatErrorsOf(values));
+  if (showsRepeatFields(values.scope, original)) Object.assign(errors, repeatErrorsOf(values, endLimitOf(values.scope, original)));
   if (Object.keys(errors).length > 0 || !range) return { ok: false, errors };
 
   const when = whenToSend(values, original, range);
   const opened = original && { ...original, repeat: original.repeat ?? null, occurrenceDate: original.occurrenceDate ?? null, date: whenValuesOf(original).date };
   const repeat = ruleToSend(values, opened, { instant: when.start, timeZone: when.timeZone });
-  const parsed = eventInputSchema.safeParse({
+  // A whole series may end before the occurrence that was opened, so the series' own first date,
+  // which the server knows, decides whether the rule gives a date.
+  const schema = isOccurrence(original) && values.scope === "all" ? eventFieldsSchema : eventInputSchema;
+  const parsed = schema.safeParse({
     title: values.title.trim(),
     ...when,
     allDay: values.allDay,

@@ -211,15 +211,30 @@ export function summaryRule(
   return rule;
 }
 
-/** What is wrong with a custom rule's fields; nothing while another choice is made. */
-export function repeatErrorsOf({ date, repeat, custom }: { date: string } & RepeatValues): RepeatErrors {
+/** A date that is before every date a series can have. */
+const NO_LIMIT = "0000-01-01";
+
+/**
+ * The earliest repeat end date to accept, or undefined for the form's date. A change to a whole
+ * series may end it before the occurrence that was opened: the page does not know the series' first
+ * date, so it leaves that to the server, which refuses an end that gives no date.
+ */
+export function endLimitOf(scope: SeriesScope, opened: Partial<OpenedSeries> | undefined): string | undefined {
+  return isOccurrence(opened) && scope === "all" ? NO_LIMIT : undefined;
+}
+
+/**
+ * What is wrong with a custom rule's fields; nothing while another choice is made. A repeat end
+ * date must be on or after `limit`, which is the form's date unless it is given.
+ */
+export function repeatErrorsOf({ date, repeat, custom }: { date: string } & RepeatValues, limit: string = date): RepeatErrors {
   if (repeat !== "custom") return {};
   const errors: RepeatErrors = {};
   const every = Number(custom.every);
   if (!Number.isInteger(every) || every < 1) errors.repeatEvery = EVERY_MESSAGE;
   else if (every > REPEAT_MAX) errors.repeatEvery = EVERY_MAX_MESSAGE;
   if (custom.unit === "week" && custom.days.length === 0) errors.repeatDays = DAYS_MESSAGE;
-  if (custom.ends === "date" && !(custom.until >= date)) errors.repeatEnd = END_MESSAGE;
+  if (custom.ends === "date" && !(isDateInput(custom.until) && custom.until >= limit)) errors.repeatEnd = END_MESSAGE;
   const count = Number(custom.count);
   if (custom.ends === "count" && (!Number.isInteger(count) || count < 1)) errors.repeatCount = COUNT_MESSAGE;
   else if (custom.ends === "count" && count > REPEAT_MAX) errors.repeatCount = COUNT_MAX_MESSAGE;

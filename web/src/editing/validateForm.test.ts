@@ -500,3 +500,57 @@ describe("validateForm from a zone on the other side of midnight", () => {
     expect(fields.repeat).toMatchObject({ days: [3, 5] });
   });
 });
+
+describe("validateForm all day from a zone that is a day ahead of the series' time", () => {
+  const SERIES_ZONE = "Europe/London";
+  const saturdays = { freq: "week" as const, every: 1, days: [5], monthBy: "date" as const, ends: "never" as const };
+
+  beforeEach(() => {
+    vi.stubEnv("TZ", "Europe/Berlin");
+  });
+
+  afterEach(() => {
+    vi.stubEnv("TZ", TEST_TIME_ZONE);
+    vi.unstubAllEnvs();
+  });
+
+  /** Saturday 16 March 2030, 23:30 in London, which is 00:30 on Sunday in Berlin. */
+  const late = () =>
+    saved("2030-03-16T23:30:00.000Z", "2030-03-17T00:30:00.000Z", {
+      timeZone: SERIES_ZONE,
+      repeat: saturdays,
+      occurrenceDate: "2030-03-16",
+    });
+
+  test("switching All day on keeps the date the form shows, as that day in the series' zone", () => {
+    const original = late();
+    const values = { ...opened(original, { allDay: true }), ...repeatValuesFor(original), scope: "all" as const };
+
+    const result = validateForm(values, original);
+
+    expect(values.date).toBe("2030-03-17");
+    expect(result).toMatchObject({ ok: true, fields: { start: "2030-03-17T00:00:00.000Z", timeZone: SERIES_ZONE } });
+  });
+});
+
+describe("validateForm repeat end of a whole series", () => {
+  const daily = { freq: "day" as const, every: 1, days: [], monthBy: "date" as const, ends: "never" as const };
+  const occurrence = saved(at(11, 9), at(11, 10), { timeZone: TEST_TIME_ZONE, repeat: daily, occurrenceDate: "2030-03-11" });
+
+  function endedOn(scope: FormValues["scope"], until: string) {
+    const custom = { ...repeatValuesFor(occurrence).custom, ends: "date" as const, until };
+    return validateForm({ ...opened(occurrence), ...repeatValuesFor(occurrence), scope, repeat: "custom", custom }, occurrence);
+  }
+
+  test("all events may end before the opened occurrence", () => {
+    expect(endedOn("all", "2030-03-08")).toMatchObject({ ok: true, fields: { repeat: { ends: "date", until: "2030-03-08" } } });
+  });
+
+  test("all events still need a repeat end date", () => {
+    expect(endedOn("all", "")).toMatchObject({ ok: false, errors: { repeatEnd: expect.any(String) } });
+  });
+
+  test("this and following events may not end before the opened occurrence", () => {
+    expect(endedOn("following", "2030-03-08")).toMatchObject({ ok: false, errors: { repeatEnd: expect.any(String) } });
+  });
+});

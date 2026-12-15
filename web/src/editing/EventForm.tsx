@@ -18,6 +18,7 @@ import {
   isOccurrence,
   END_MESSAGE,
   nthFor,
+  endLimitOf,
   repeatErrorsOf,
   showsRepeatFields,
   summaryRule,
@@ -100,7 +101,7 @@ function valuesFromEvent(event: CalendarEvent): FormValues {
  */
 function repeatSummary(values: FormValues, from: CalendarEvent | undefined): string | undefined {
   if (!showsRepeatFields(values.scope, from)) return undefined;
-  if (!isDateInput(values.date) || Object.keys(repeatErrorsOf(values)).length > 0) return "";
+  if (!isDateInput(values.date) || Object.keys(repeatErrorsOf(values, endLimitOf(values.scope, from))).length > 0) return "";
   const opened = from && { date: whenValuesOf(from).date, repeat: from.repeat };
   const rule = summaryRule(values, opened);
   return rule ? describeRepeat(rule, values.date) : "";
