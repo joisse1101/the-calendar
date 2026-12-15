@@ -97,11 +97,11 @@ function doesRuleGiveDate(body: Parameters<typeof recordOfNew>[0]): boolean {
 
 const noDateRule = { message: "the rule gives no date", path: ["repeat"] };
 
+/** The fields of an event, with their end checked; whether the rule gives a date is not. */
+export const eventFieldsSchema = z.object(eventFieldsShape).refine(isEndValid, endRule);
+
 /** Body of POST /api/events. */
-export const eventInputSchema = z
-  .object(eventFieldsShape)
-  .refine(isEndValid, endRule)
-  .refine(doesRuleGiveDate, noDateRule);
+export const eventInputSchema = eventFieldsSchema.refine(doesRuleGiveDate, noDateRule);
 
 /**
  * Body of PUT /api/events/:id. Whether its rule gives a date is checked by `planEventUpdate`, after

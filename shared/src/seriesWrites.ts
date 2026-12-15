@@ -247,7 +247,8 @@ function changeAll(series: SeriesRecord, update: SeriesUpdate, move: Move, sourc
   const repeat = update.repeat && movedRule(series.repeat, update.repeat, move.moved, move.newDate);
   let anchorDate: string | undefined;
   if (repeat === null) {
-    anchorDate = addDays(anchorDateOf(series), move.moved);
+    // The stored start need not be a date of the series, so the one-off starts at its first date.
+    anchorDate = addDays(firstDate(series.repeat, anchorDateOf(series)) ?? anchorDateOf(series), move.moved);
   } else {
     anchorDate = movedAnchor(series, repeat, move);
   }
@@ -274,7 +275,8 @@ function split(series: SeriesRecord, update: SeriesUpdate, move: Move, source: S
   const carried = repeat !== null && moved === 0 ? series.removed.filter((date) => date >= occurrenceDate) : [];
   return {
     ok: true,
-    series: keepIfDated(endedBefore(series, occurrenceDate)),
+    // A move to an earlier date must not leave the old series showing on the new series' days.
+    series: keepIfDated(endedBefore(series, newDate < occurrenceDate ? newDate : occurrenceDate)),
     isSeriesEdited: false,
     added: keepIfDated(recordOf(update, repeat, carried, source)),
   };

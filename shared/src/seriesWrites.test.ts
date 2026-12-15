@@ -202,6 +202,25 @@ describe("changing this and following events", () => {
     expect(plan).toMatchObject({ series: { title: "Glazing" }, isSeriesEdited: true, added: null });
   });
 
+  it("ends the old series before a new start that is earlier than the opened date", () => {
+    const stored = series(rule({ freq: "day" }), "2026-03-01");
+
+    const plan = planned(stored, update(stored, "following", "2026-03-10", at("2026-03-08")));
+
+    expect(plan.series?.repeat).toMatchObject({ ends: "date", until: "2026-03-07" });
+    const old = shownDates(plan.series, 20);
+    expect(old.at(-1)).toBe("2026-03-07");
+    expect(shownDates(plan.added, 1)).toEqual(["2026-03-08"]);
+  });
+
+  it("deletes the old series when the new start is before its first date", () => {
+    const stored = series(rule({ freq: "day" }), "2026-03-05");
+
+    const plan = planned(stored, update(stored, "following", "2026-03-10", at("2026-03-02")));
+
+    expect(plan.series).toBeNull();
+  });
+
   it("keeps 01:30 on every other date when a shifted occurrence is renamed", () => {
     const stored = series(rule({ freq: "day" }), "2027-03-26", { time: 1.5 * HOUR, timeZone: "Europe/London" });
 
@@ -320,6 +339,16 @@ describe("changing all events", () => {
 
     expect(plan.series).toMatchObject({ repeat: null, removed: [] });
     expect(shownDates(plan.series)).toEqual(["2026-12-06"]);
+  });
+
+  it("makes a one-off on the first date of the series when the stored start is not one", () => {
+    // 5 January 2026 is a Monday; the series is on Wednesdays only, so its first date is 7 January.
+    const stored = series(rule({ days: [2] }), "2026-01-05");
+
+    const plan = planned(stored, update(stored, "all", "2026-01-14", { repeat: null }));
+
+    expect(plan.series).toMatchObject({ repeat: null });
+    expect(shownDates(plan.series)).toEqual(["2026-01-07"]);
   });
 
   it("deletes a series whose new rule leaves only removed dates", () => {
