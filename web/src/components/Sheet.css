@@ -20,6 +20,7 @@
 }
 
 .sheet__panel {
+  outline: none; /* focus lands here only so that no input opens a keyboard; it is not a control */
   position: relative;
   display: flex;
   flex-direction: column;

@@ -9,13 +9,15 @@ export interface SheetProps {
   hasCloseButton?: boolean;
   /** An extra class on the panel, for content that brings its own surface. */
   className?: string;
+  /** Where focus goes on open: the first control (default), or the panel itself so that no input opens a touch keyboard. */
+  initialFocus?: "first" | "panel";
   children: ReactNode;
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** A panel docked to the bottom of the screen: focus is trapped inside, Escape closes it, and focus returns to the opener. */
-export function Sheet({ title, onClose, hasCloseButton = true, className, children }: SheetProps) {
+export function Sheet({ title, onClose, hasCloseButton = true, className, initialFocus = "first", children }: SheetProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -23,7 +25,9 @@ export function Sheet({ title, onClose, hasCloseButton = true, className, childr
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    (bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? closeRef.current)?.focus();
+    // Runs once on open; a later change of the prop must not move focus.
+    if (initialFocus === "panel") rootRef.current?.focus();
+    else (bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? closeRef.current)?.focus();
     return () => opener?.focus();
   }, []);
 
@@ -58,6 +62,7 @@ export function Sheet({ title, onClose, hasCloseButton = true, className, childr
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         onKeyDown={onKeyDown}
       >
         <div className="sheet__header">

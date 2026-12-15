@@ -63,7 +63,7 @@ Each theme in `web/src/styles/tokens.css` sets `color-scheme`, so the browser dr
 
 ### Sheet
 
-One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form, the people filter and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. Wider widths keep the dialog. The panel is at most 92% of the screen high, as in the design, so the header stays in view behind the scrim and a long form scrolls inside. A sheet library was passed over to avoid a new dependency.
+One `Sheet` component in `web/src/components/Sheet.tsx` wraps the event form, the people filter and the admin page's two forms at phone width. It traps focus, closes on Escape and returns focus to the control that opened it. Its header Close button can be left out where the content has its own way out, as a form's Cancel button. On open, focus goes to the first control by default; `initialFocus="panel"` puts it on the panel itself instead (the panel has `tabIndex={-1}` and no focus ring). The event form uses that for an existing event, and its dialog at wider widths does the same, so that no input opens a touch keyboard over the details the person came to read. A new event still focuses Title. Wider widths keep the dialog. The panel is at most 92% of the screen high, as in the design, so the header stays in view behind the scrim and a long form scrolls inside. A sheet library was passed over to avoid a new dependency.
 
 ### The repeat fields in the sheet and the dialog
 

@@ -5,13 +5,13 @@ import { describe, expect, test } from "vitest";
 import { readComponentCss } from "./cssRules";
 import { Sheet } from "./Sheet";
 
-function Harness() {
+function Harness({ initialFocus }: { initialFocus?: "first" | "panel" }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
       {open && (
-        <Sheet title="Demo sheet" onClose={() => setOpen(false)}>
+        <Sheet title="Demo sheet" onClose={() => setOpen(false)} initialFocus={initialFocus}>
           <input aria-label="First" />
           <button>Last</button>
         </Sheet>
@@ -27,6 +27,18 @@ describe("Sheet", () => {
     const dialog = screen.getByRole("dialog", { name: "Demo sheet" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(screen.getByLabelText("First")).toHaveFocus();
+  });
+
+  test("initialFocus panel focuses the panel, not an input, and Tab then reaches the first control", async () => {
+    render(<Harness initialFocus="panel" />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const dialog = screen.getByRole("dialog", { name: "Demo sheet" });
+    expect(dialog).toHaveFocus();
+    expect(screen.getByLabelText("First")).not.toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "Last" })).toHaveFocus();
   });
 
   test("Tab cycles inside the sheet in both directions", async () => {

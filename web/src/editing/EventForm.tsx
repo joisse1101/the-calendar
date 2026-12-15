@@ -259,6 +259,7 @@ export function EventForm(props: EventFormProps) {
     const text = errors[field];
     return text ? [{ field, text }] : [];
   });
+  const isNew = props.mode === "new";
   const lastEditor = props.mode === "edit" ? props.lastEditor : undefined;
 
   useEffect(() => {
@@ -266,7 +267,9 @@ export function EventForm(props: EventFormProps) {
     if (!dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
-    dialog.querySelector<HTMLElement>("input")?.focus();
+    // An existing event is opened to be read, so no input takes focus and no touch keyboard covers it.
+    if (isNew) dialog.querySelector<HTMLElement>("input")?.focus();
+    else dialog.focus();
     return () => {
       if (dialog.open) dialog.close();
       // The native dialog restores focus in browsers; this keeps it true where it does not (jsdom).
@@ -539,7 +542,7 @@ export function EventForm(props: EventFormProps) {
 
   if (isPhone) {
     return (
-      <Sheet title={heading} onClose={onClose} hasCloseButton={false} className="event-form__sheet">
+      <Sheet title={heading} onClose={onClose} hasCloseButton={false} className="event-form__sheet" initialFocus={isNew ? "first" : "panel"}>
         {body}
       </Sheet>
     );
@@ -550,6 +553,7 @@ export function EventForm(props: EventFormProps) {
       ref={dialogRef}
       className="event-form"
       aria-labelledby={titleId}
+      tabIndex={-1}
       onKeyDown={onKeyDown}
       onCancel={onNativeCancel}
     >
