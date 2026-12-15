@@ -1,5 +1,8 @@
-import type { SessionName } from "@calendar/shared";
+import type { DeviceSession, SessionName } from "@calendar/shared";
 import { createContext, useContext } from "react";
+
+/** The registered variant of a device's state. */
+export type RegisteredState = Extract<DeviceSession, { status: "registered" }>;
 
 /** What a registered device knows about itself. */
 export interface Session {
@@ -15,6 +18,11 @@ export interface Session {
    * The function stays the same between renders.
    */
   refresh: () => void;
+  /**
+   * Replaces the session with a registered state the caller already holds, such as the answer to
+   * a profile update. The function stays the same between renders.
+   */
+  update: (state: RegisteredState) => void;
 }
 
 export const SessionContext = createContext<Session | undefined>(undefined);

@@ -28,7 +28,11 @@ A state request that fails leaves the screen or the calendar as it is. Only befo
 
 ### Badge colours follow the names
 
-The registered answer gives `nameId`, the id of the device's own name, and every name with its id and disabled flag, in id order. Events say who they are for by those ids, and the disabled flag tells a disabled name from an unknown one. A name's colour follows its place in id order, one of four. Ids are handed out in the order names are added, so no colour changed when the ids joined the answer. `web/src/lib/people.ts` still looks a badge's colour up by the name's text, from the list that `useNames` gives. A name that is not listed gets a colour worked out from its characters. The list is as fresh as the last state answer. The admin page asks for the state each time it reads its names, so a name added there has its own colour at once. On the calendar, a name added from another device has the fallback colour until the page is loaded again.
+The registered answer gives `nameId`, the id of the device's own name, and every name with its id and disabled flag, in id order. Events say who they are for by those ids, and the disabled flag tells a disabled name from an unknown one. Each name also carries its stored colour, one of twelve or none, which the person picks in Settings. `web/src/lib/people.ts` looks a badge's colour up from that list, by the name's text or its id, and a name that is not listed or has no colour gets the neutral colour. The list is as fresh as the last state answer. The admin page asks for the state each time it reads its names, so a name added there shows at once. On the calendar, a name added from another device has the neutral colour until the page is loaded again. See the [Settings design](../settings/design.md#colour-is-a-class-and-a-token).
+
+### The session can be replaced
+
+Besides `refresh`, `useSession` gives `update(state)`, which sets the registered state from an answer the page already holds. Settings uses it with the answer of `PATCH /api/me`, so a new name or colour shows everywhere at once without a second request. See the [Settings design](../settings/design.md#the-session-is-replaced-from-the-answer).
 
 ### A removed device
 

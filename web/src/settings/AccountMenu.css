@@ -1,0 +1,46 @@
+/* A transparent layer over the page, so a press outside the menu closes it. */
+.account-menu__close {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-menu);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: default;
+}
+
+.account-menu {
+  z-index: calc(var(--z-menu) + 1);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: var(--menu-min-w);
+  padding: var(--gap-tight);
+  font-family: var(--font-family-body);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.account-menu--below {
+  position: absolute;
+  top: calc(100% + var(--gap-tight));
+  right: 0;
+}
+
+.account-menu--above {
+  position: fixed;
+  right: var(--space-2);
+  bottom: calc(var(--tabbar-h) + var(--space-2));
+}
+
+.account-menu__item {
+  justify-content: flex-start;
+  text-align: left;
+  border-color: transparent;
+}

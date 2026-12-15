@@ -109,6 +109,7 @@ describe("who reaches the admin page", () => {
     await renderPage();
 
     expect(screen.getByRole("banner")).toHaveTextContent("This devicealice");
+    expect(screen.getByRole("button", { name: /^This device\s*alice, settings$/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Dark mode" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Dark" })).toBeNull();
@@ -429,7 +430,7 @@ describe("reading the page", () => {
 });
 
 describe("badge colours", () => {
-  test("a name added on the page gets the colour of its place in the order added", async () => {
+  test("a name added on the page gets the next free stored colour", async () => {
     render(
       <SessionProvider>
         <CalendarApp />
@@ -439,8 +440,8 @@ describe("badge colours", () => {
 
     await addNameNamed("jdoe");
 
-    // Fourth name added, so the fourth colour; an unlisted "jdoe" would get the first.
+    // The server gives the fourth name its fourth colour; an unlisted "jdoe" would be neutral.
     const added = await screen.findByRole("group", { name: "jdoe" });
-    await waitFor(() => expect(within(added).getByRole("img")).toHaveClass("editor-badge--slot-3"));
+    await waitFor(() => expect(within(added).getByRole("img")).toHaveClass("person-lime"));
   });
 });

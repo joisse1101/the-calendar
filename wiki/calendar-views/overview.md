@@ -21,7 +21,7 @@ The web app shows events in a month, a week and a day view, and lets every regis
 
 ## Header
 
-The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the "Admin" link (on an admin's device), "This device" with the device's name, the dark mode button and the Add event button. On a phone the name, a "Dark" switch and the link sit in a strip below the header. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone has its own Month or Week choice and add button below the header, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
+The header at the top holds the name The Calendar, the Previous and Next arrows, the name of the period shown (such as "December 2026", "7 to 13 Dec 2026" or "12 December 2026"), Today, the view selector (Month, Week, Day), the profile control ("This device" with the device's name, which opens [Settings](../settings/overview.md)) and the Add event button. On a phone the header has no profile control and no strip, and Settings is the third tab. A Recent changes panel sits beside the views on a desktop and under them on a tablet. On a phone the header leaves out the view selector and Add event, because the phone has its own Month or Week choice and add button below the header, see [Responsive layout](../responsive-layout/overview.md#on-a-phone). Previous and Next move by one month, one week or one day, depending on the view. Today jumps back to the current date.
 
 ## The three views
 
@@ -55,7 +55,7 @@ A timed event shows on its start day only. This includes an older one that ends 
 
 ## Who an event is for
 
-An event is for Everyone or for some of the names an admin manages. Its chip is tinted with one of four colours when it is for one person, taken from the order in which names were added, with the accent colour for Everyone and grey for several people.
+An event is for Everyone or for some of the names an admin manages. Its chip is tinted with the colour that person picked in Settings, one of twelve, or a neutral grey when they have picked none, with the accent colour for Everyone and grey for several people.
 
 The marks on the chip repeat this without colour. Everyone has a group icon, and other events have one circle per name, up to three, then "+N" for the rest. A circle holds the first letter of the name. When another name starts with the same letter it holds as many letters as it takes to tell them apart, so "Jane" and "John" show "Ja" and "Jo". Pointing at the marks shows the full names.
 

@@ -42,12 +42,14 @@ export interface CalendarPageProps {
   onViewChange?: (date: Date, view: View) => void;
   onAddEvent?: (date: Date) => void;
   onSelectEvent?: (event: CalendarEvent) => void;
-  /** The device's name indicator for the header. */
+  /** The profile control for the header. */
   account?: ReactNode;
   /** The panel beside the calendar. */
   aside?: ReactNode;
   /** The change list; while given it takes the calendar's place (the phone's Changes tab). */
   changes?: ReactNode;
+  /** The Settings screen; while given it takes the calendar's place, under the title "Settings". */
+  settings?: ReactNode;
   /** True when the change log could not be read because the server cannot be reached. */
   isLogUnreachable?: boolean;
   /** Called when the events are read again after the server could not be reached. */
@@ -96,6 +98,7 @@ function CalendarPageBody({
   account,
   aside,
   changes,
+  settings,
   isLogUnreachable = false,
   onReadRecovered,
   ref,
@@ -149,7 +152,8 @@ function CalendarPageBody({
   const canFilter = useSessionNames().length > 0;
 
   const viewProps = { events: shownEvents, date, onSelectEvent };
-  const isChangesShown = changes !== undefined;
+  // The Changes tab and the Settings screen each replace the calendar and its controls.
+  const isChangesShown = changes !== undefined || settings !== undefined;
   const navigation = {
     onPrevious: () => setDate(step(view, date, -1)),
     onNext: () => setDate(step(view, date, 1)),
@@ -163,7 +167,7 @@ function CalendarPageBody({
 
   return (
     <PageShell
-      title={isChangesShown ? "Recent changes" : periodTitle(view, date, isPhone)}
+      title={settings !== undefined ? "Settings" : changes !== undefined ? "Recent changes" : periodTitle(view, date, isPhone)}
       navigation={isChangesShown ? undefined : navigation}
       views={!isChangesShown && !isPhone && <ViewSelector value={view} onChange={setView} />}
       account={account}
@@ -185,6 +189,7 @@ function CalendarPageBody({
         </div>
       )}
       {changes}
+      {settings}
       {/* Hidden, not unmounted, so the view and date survive a visit to the Changes tab. */}
       <div className="calendar-page" hidden={isChangesShown}>
         {canFilter && !isPhone && <PeoplePicker label="Showing" value={filter} onChange={setFilter} />}

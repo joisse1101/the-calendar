@@ -1,0 +1,30 @@
+.settings-screen {
+  padding: var(--space-4);
+}
+
+.settings-screen .settings-panel {
+  gap: var(--space-4);
+}
+
+.settings-screen .settings-panel__section {
+  box-sizing: border-box;
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The phone board draws Save name as the primary action; the dialog's is a plain button. */
+.settings-screen .name-form__actions .button {
+  color: var(--text-on-accent);
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.settings-screen .name-form__actions .button:hover:not(:disabled) {
+  color: var(--text-on-accent);
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}

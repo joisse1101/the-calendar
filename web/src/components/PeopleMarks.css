@@ -1,21 +1,57 @@
 /*
  * The colour of a person, of Everyone and of several people, read as --pc by whatever
- * carries the class. The people use the editor colours, so a mark matches that badge.
+ * carries the class. The people use their stored colours, so a mark matches that badge.
  */
-.p0 {
-  --pc: var(--editor-0);
+.person-blue {
+  --pc: var(--person-blue);
 }
 
-.p1 {
-  --pc: var(--editor-1);
+.person-purple {
+  --pc: var(--person-purple);
 }
 
-.p2 {
-  --pc: var(--editor-2);
+.person-coral {
+  --pc: var(--person-coral);
 }
 
-.p3 {
-  --pc: var(--editor-3);
+.person-lime {
+  --pc: var(--person-lime);
+}
+
+.person-pink {
+  --pc: var(--person-pink);
+}
+
+.person-teal {
+  --pc: var(--person-teal);
+}
+
+.person-amber {
+  --pc: var(--person-amber);
+}
+
+.person-green {
+  --pc: var(--person-green);
+}
+
+.person-red {
+  --pc: var(--person-red);
+}
+
+.person-indigo {
+  --pc: var(--person-indigo);
+}
+
+.person-brown {
+  --pc: var(--person-brown);
+}
+
+.person-slate {
+  --pc: var(--person-slate);
+}
+
+.person-none {
+  --pc: var(--person-none);
 }
 
 .p-all {

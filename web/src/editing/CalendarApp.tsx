@@ -1,7 +1,7 @@
 import type { CalendarEvent, SeriesScope } from "@calendar/shared";
 import { useEffect, useRef, useState } from "react";
 import { AdminPage } from "../admin/AdminPage";
-import { DeviceAccount, TabBar, ThemeSwitch } from "../components";
+import { TabBar } from "../components";
 import { ConnectionProvider } from "../hooks/useConnection";
 import { useChangeLog } from "../hooks/useChangeLog";
 import { useViewport } from "../hooks/useViewport";
@@ -9,6 +9,8 @@ import { useRoute } from "../routing/useRoute";
 import { readQuery, writeQuery } from "../routing/queryState";
 import { eventKey } from "../lib/groupByDay";
 import { useSession } from "../session/SessionContext";
+import { ProfileControl } from "../settings/ProfileControl";
+import { SettingsScreen } from "../settings/SettingsScreen";
 import { CalendarPage, type CalendarPageHandle, type CalendarPageProps } from "../views/CalendarPage";
 import { CHANGE_LIMIT } from "./ChangeList";
 import { ChangesTab } from "./ChangesTab";
@@ -42,10 +44,12 @@ export function CalendarApp(pageProps: CalendarAppProps) {
 
 function CalendarAppBody(pageProps: CalendarAppProps) {
   const { route, navigate } = useRoute();
-  const { name, isAdmin, names } = useSession();
+  const { isAdmin, names } = useSession();
   const isPhone = useViewport() === "phone";
   // Wider screens keep the list beside the calendar, so only a phone shows it in the calendar's place.
   const isChangesTab = isPhone && route === "changes";
+  // Likewise the Settings screen; wider screens reach Settings from the profile control instead.
+  const isSettingsScreen = isPhone && route === "settings";
   // The query string supplies the date and view on first render and on reload; props win when given.
   const [initial] = useState(() => readQuery());
   const pageRef = useRef<CalendarPageHandle>(null);
@@ -93,11 +97,10 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         ref={pageRef}
         onAddEvent={(date) => setOpenForm({ mode: "new", date })}
         onSelectEvent={(event) => setOpenForm({ mode: "edit", event })}
-        account={
-          <DeviceAccount name={name} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} themeSwitch={<ThemeSwitch />} />
-        }
+        account={<ProfileControl onOpenAdmin={isAdmin ? () => navigate("admin") : undefined} />}
         aside={<RecentChanges log={retryableLog} isOfflineBannerAbove />}
         changes={isChangesTab ? <ChangesTab log={retryableLog} /> : undefined}
+        settings={isSettingsScreen ? <SettingsScreen /> : undefined}
         isLogUnreachable={isLogUnreachable}
         onReadRecovered={reloadLog}
       />
@@ -125,7 +128,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
           onStale={finishDelete}
         />
       )}
-      {isPhone && <TabBar current={route} onNavigate={navigate} />}
+      {isPhone && <TabBar current={route} onNavigate={navigate} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} />}
     </>
   );
 }

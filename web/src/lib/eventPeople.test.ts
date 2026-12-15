@@ -11,8 +11,10 @@ import {
   peopleText,
 } from "./eventPeople";
 
+const COLOURS = ["blue", "purple", "coral", "lime", "pink"] as const;
+
 function named(...list: string[]): SessionName[] {
-  return list.map((name, index) => ({ id: index + 1, name, isDisabled: false }));
+  return list.map((name, index) => ({ id: index + 1, name, isDisabled: false, colour: COLOURS[index % COLOURS.length] }));
 }
 
 const FIVE = named("alice", "bob", "carol", "dave", "erin");
@@ -22,8 +24,18 @@ function markTexts(people: number[], names: SessionName[]): string[] {
 }
 
 describe("peopleColourClass", () => {
-  test("gives one person the colour of their place in id order, in four", () => {
-    expect(FIVE.map((entry) => peopleColourClass([entry.id], FIVE))).toEqual(["p0", "p1", "p2", "p3", "p0"]);
+  test("gives one person their stored colour", () => {
+    expect(FIVE.map((entry) => peopleColourClass([entry.id], FIVE))).toEqual([
+      "person-blue", "person-purple", "person-coral", "person-lime", "person-pink",
+    ]);
+    const recoloured = FIVE.map((entry) => (entry.id === 1 ? { ...entry, colour: "slate" as const } : entry));
+    expect(peopleColourClass([1], recoloured)).toBe("person-slate");
+  });
+
+  test("gives a listed person with no colour the neutral colour", () => {
+    const names: SessionName[] = [{ id: 1, name: "alice", isDisabled: false, colour: null }];
+    expect(peopleColourClass([1], names)).toBe("person-none");
+    expect(dotColourClasses([1], names)).toEqual(["person-none"]);
   });
 
   test("gives Everyone, several people and an unknown id their own colours", () => {
@@ -33,7 +45,7 @@ describe("peopleColourClass", () => {
   });
 
   test("gives each person of a shared event their own dot colour", () => {
-    expect(dotColourClasses([2, 3], FIVE)).toEqual(["p1", "p2"]);
+    expect(dotColourClasses([2, 3], FIVE)).toEqual(["person-purple", "person-coral"]);
     expect(dotColourClasses([], FIVE)).toEqual(["p-all"]);
   });
 });
@@ -61,7 +73,7 @@ describe("peopleMarks", () => {
 
   test("marks up to three people and counts the rest", () => {
     const list = peopleMarks([1, 2, 3, 4], FIVE);
-    expect(list.marks.map((mark) => [mark.text, mark.colourClass])).toEqual([["a", "p0"], ["b", "p1"], ["c", "p2"]]);
+    expect(list.marks.map((mark) => [mark.text, mark.colourClass])).toEqual([["a", "person-blue"], ["b", "person-purple"], ["c", "person-coral"]]);
     expect(list.hiddenCount).toBe(1);
   });
 
@@ -76,8 +88,8 @@ describe("peopleMarks", () => {
 
   test("counts disabled names when telling marks apart", () => {
     const names: SessionName[] = [
-      { id: 1, name: "Jane", isDisabled: false },
-      { id: 2, name: "John", isDisabled: true },
+      { id: 1, name: "Jane", isDisabled: false, colour: null },
+      { id: 2, name: "John", isDisabled: true, colour: null },
     ];
     expect(markTexts([1], names)).toEqual(["Ja"]);
   });

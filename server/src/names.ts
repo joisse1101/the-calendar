@@ -1,10 +1,13 @@
+import { COLOUR_IDS } from "@calendar/shared";
 import type {
   AdminAction,
   AdminDevice,
   AdminLogEntry,
   AdminName,
   AdminOverview,
+  Colour,
   DeviceInput,
+  MeUpdate,
   NameInput,
   NameUpdate,
 } from "@calendar/shared";
@@ -33,6 +36,14 @@ export class NameTakenError extends Error {
   constructor() {
     super("That name already exists");
     this.name = "NameTakenError";
+  }
+}
+
+export class ColourTakenError extends Error {
+  /** The colours held by other names, so a client can refresh its picker. */
+  constructor(readonly takenColours: Colour[]) {
+    super("That colour is already taken");
+    this.name = "ColourTakenError";
   }
 }
 
@@ -105,6 +116,7 @@ interface NameRow {
   name: string;
   is_admin: number;
   is_disabled: number;
+  colour: Colour | null;
 }
 
 interface DeviceRow {
@@ -126,16 +138,25 @@ function toName(row: NameRow, devices: DeviceRow[]): AdminName {
     name: row.name,
     isAdmin: row.is_admin === 1,
     isDisabled: row.is_disabled === 1,
+    colour: row.colour,
     devices: devices.filter((device) => device.name_id === row.id).map(toDevice),
   };
 }
 
+/** A name with its colour, read through the pairing table. */
+const NAME_SELECT = `SELECT n.id, n.name, n.is_admin, n.is_disabled, c.colour AS colour
+  FROM names n
+  LEFT JOIN names_to_colours nc ON nc.name_id = n.id
+  LEFT JOIN colours c ON c.colour_id = nc.colour_id`;
+
 function findName(db: Db, id: number): NameRow | undefined {
-  return db.prepare("SELECT * FROM names WHERE id = ?").get(id) as NameRow | undefined;
+  return db
+    .prepare(`${NAME_SELECT} WHERE n.id = ?`)
+    .get(id) as NameRow | undefined;
 }
 
 function listNames(db: Db): NameRow[] {
-  return db.prepare("SELECT * FROM names ORDER BY id").all() as NameRow[];
+  return db.prepare(`${NAME_SELECT} ORDER BY n.id`).all() as NameRow[];
 }
 
 function listRegisteredDevices(db: Db): DeviceRow[] {
@@ -155,6 +176,7 @@ function listAdminLog(db: Db): AdminLogEntry[] {
          CASE l.action
            WHEN 'device_registered' THEN device.label || ' to ' || owner.name
            WHEN 'device_removed' THEN device.label
+           WHEN 'name_renamed' THEN l.old_name || ' to ' || l.new_name
            ELSE target.name
          END AS target,
          l.at
@@ -193,17 +215,68 @@ type LogTarget = { nameId: number } | { deviceId: number };
 
 function writeLogRow(
   db: Db,
-  entry: { actorId: number; action: AdminAction; target: LogTarget; at: string },
+  entry: {
+    actorId: number;
+    action: AdminAction;
+    target: LogTarget;
+    at: string;
+    /** Only for `name_renamed`. */
+    rename?: { oldName: string; newName: string };
+  },
 ): void {
   const targetNameId = "nameId" in entry.target ? entry.target.nameId : null;
   const targetDeviceId = "deviceId" in entry.target ? entry.target.deviceId : null;
   db.prepare(
-    `INSERT INTO admin_log (actor_id, action, target_name_id, target_device_id, at)
-     VALUES (?, ?, ?, ?, ?)`,
-  ).run(entry.actorId, entry.action, targetNameId, targetDeviceId, entry.at);
+    `INSERT INTO admin_log (actor_id, action, target_name_id, target_device_id, at, old_name, new_name)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    entry.actorId,
+    entry.action,
+    targetNameId,
+    targetDeviceId,
+    entry.at,
+    entry.rename?.oldName ?? null,
+    entry.rename?.newName ?? null,
+  );
 }
 
-/** Adds a name. Throws NameTakenError when a stored name is the same apart from case. */
+/** The colours held by names other than `exceptId`. */
+function listTakenColours(db: Db, exceptId = 0): Colour[] {
+  const rows = db
+    .prepare(
+      `SELECT c.colour FROM names_to_colours nc JOIN colours c ON c.colour_id = nc.colour_id
+       WHERE nc.name_id <> ?`,
+    )
+    .pluck()
+    .all(exceptId) as Colour[];
+  return COLOUR_IDS.filter((colour) => rows.includes(colour));
+}
+
+/** Pairs a name with a colour, replacing its earlier pairing. The UNIQUE colour_id is the backstop. */
+function setColour(db: Db, nameId: number, colour: Colour): void {
+  db.prepare(
+    `INSERT INTO names_to_colours (name_id, colour_id)
+     SELECT ?, colour_id FROM colours WHERE colour = ?
+     ON CONFLICT (name_id) DO UPDATE SET colour_id = excluded.colour_id`,
+  ).run(nameId, colour);
+}
+
+/** The first colour in the default order that no name holds, or null when all twelve are held. */
+function firstFreeColour(db: Db): Colour | null {
+  const taken = listTakenColours(db);
+  return COLOUR_IDS.find((colour) => !taken.includes(colour)) ?? null;
+}
+
+/** Whether another name than `exceptId` is the same as `name` apart from case. */
+function isNameTaken(db: Db, name: string, exceptId = 0): boolean {
+  const wanted = name.toLowerCase();
+  return listNames(db).some((row) => row.id !== exceptId && row.name.toLowerCase() === wanted);
+}
+
+/**
+ * Adds a name with the first free colour. Throws NameTakenError when a stored name is the same
+ * apart from case.
+ */
 export function addName(
   db: Db,
   actorDeviceId: number,
@@ -211,17 +284,52 @@ export function addName(
   options: DeviceOptions = {},
 ): AdminName {
   return changeAsAdmin(db, actorDeviceId, options, (actor, now) => {
-    const wanted = input.name.toLowerCase();
-    if (listNames(db).some((row) => row.name.toLowerCase() === wanted)) {
+    if (isNameTaken(db, input.name)) {
       throw new NameTakenError();
     }
     const result = db
       .prepare("INSERT INTO names (name, is_admin, created_at) VALUES (?, ?, ?)")
       .run(input.name, input.isAdmin ? 1 : 0, now);
     const id = Number(result.lastInsertRowid);
+    const colour = firstFreeColour(db);
+    if (colour !== null) {
+      setColour(db, id, colour);
+    }
     writeLogRow(db, { actorId: actor.nameId, action: "name_added", target: { nameId: id }, at: now });
     return toName(findName(db, id) as NameRow, []);
   });
+}
+
+/**
+ * Renames the device's own name and sets its colour, in one transaction, so a refused colour also
+ * leaves the name alone. A rename is logged with both names; unchanged values write nothing.
+ * Throws NameTakenError or ColourTakenError, and the device errors when the name is disabled.
+ */
+export function updateOwnProfile(
+  db: Db,
+  deviceId: number,
+  update: MeUpdate,
+  options: DeviceOptions = {},
+): void {
+  const now = (options.clock ?? defaultClock)();
+  db.transaction(() => {
+    const { nameId } = readRegisteredDevice(db, deviceId);
+    const row = findName(db, nameId) as NameRow;
+    if (update.colour !== undefined && listTakenColours(db, nameId).includes(update.colour)) {
+      throw new ColourTakenError(listTakenColours(db, nameId));
+    }
+    if (update.name !== undefined && update.name !== row.name) {
+      if (isNameTaken(db, update.name, nameId)) {
+        throw new NameTakenError();
+      }
+      db.prepare("UPDATE names SET name = ? WHERE id = ?").run(update.name, nameId);
+      const rename = { oldName: row.name, newName: update.name };
+      writeLogRow(db, { actorId: nameId, action: "name_renamed", target: { nameId }, at: now, rename });
+    }
+    if (update.colour !== undefined) {
+      setColour(db, nameId, update.colour);
+    }
+  })();
 }
 
 interface FlagChange {

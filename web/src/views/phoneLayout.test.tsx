@@ -112,19 +112,14 @@ describe("phone Calendar tab", () => {
     expect(window.location.search).toContain("view=day");
   });
 
-  test("the header holds the title and period controls, and the device name and Dark sit below it", async () => {
+  test("the header holds only the title and period controls, with no device strip below it", async () => {
     renderPhone();
     await screen.findByRole("grid");
     const header = screen.getByRole("banner");
     expect(within(header).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Previous", "Next", "Today"]);
-    expect(screen.getByText("This device:")).toBeInTheDocument();
-    const dark = screen.getByRole("switch", { name: "Dark" });
-    expect(dark.closest(".device-strip")).not.toBeNull();
-    await userEvent.click(dark);
-    expect(dark).toHaveAttribute("aria-checked", "true");
-    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
-    await userEvent.click(dark);
-    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    expect(screen.queryByText(/This device/)).toBeNull();
+    expect(document.querySelector(".device-strip")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   test("one request reads the data, as at desktop width", async () => {
@@ -153,11 +148,11 @@ describe("phone people", () => {
     ]);
     const { monday, dots } = await mondayDots();
     expect(dots.map((dot) => dot.className)).toEqual([
-      "phone-calendar__dot p1",
+      "phone-calendar__dot person-purple",
       "phone-calendar__dot",
       "phone-calendar__dot phone-calendar__dot--everyone p-all",
     ]);
-    expect(dots[1].style.background).toBe("conic-gradient(var(--editor-0) 0deg 180deg, var(--editor-2) 180deg 360deg)");
+    expect(dots[1].style.background).toBe("conic-gradient(var(--person-blue) 0deg 180deg, var(--person-coral) 180deg 360deg)");
     expect(monday).toHaveAccessibleName("Monday, March 4, 2030, 3 events, for bob, alice, carol, Everyone");
   });
 
@@ -206,7 +201,7 @@ describe("phone multi-day bands", () => {
     expect(band.style.gridColumn).toBe("1 / span 2");
     expect(band).toHaveAttribute("aria-hidden", "true");
     expect(band.querySelector(".phone-band__title")).toHaveTextContent("Lisbon trip");
-    expect(band.querySelector(".phone-band__person.p1")).toHaveTextContent("b");
+    expect(band.querySelector(".phone-band__person.person-purple")).toHaveTextContent("b");
     for (const [day, place] of [["Monday, March 4, 2030", "day 1 of 2"], ["Tuesday, March 5, 2030", "day 2 of 2"]]) {
       const button = dayButton(day);
       expect(button).toHaveAccessibleName(`${day}, 1 event, for bob, Lisbon trip, ${place}`);
@@ -317,9 +312,10 @@ describe("phone people filter", () => {
 });
 
 describe("phone tab bar", () => {
-  test("shows Calendar and Changes tabs, marks the current one and switches route", async () => {
+  test("shows Calendar, Changes and Settings tabs in order, marks the current one and switches route", async () => {
     renderPhone();
     const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect([...nav.querySelectorAll(".tab-bar__tab")].map((tab) => tab.textContent)).toEqual(["Calendar", "Changes", "Settings"]);
     const calendar = within(nav).getByRole("link", { name: "Calendar" });
     const changes = within(nav).getByRole("link", { name: "Changes" });
     expect(calendar).toHaveAttribute("href", "/");
@@ -332,10 +328,10 @@ describe("phone tab bar", () => {
     expect(changes).toHaveAttribute("aria-current", "page");
     expect(calendar).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("heading", { level: 1, name: "Recent changes" })).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Dark" })).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Showing:/ })).toBeNull();
-    expect(screen.getByText("This device:")).toBeInTheDocument();
+    expect(screen.queryByText(/This device/)).toBeNull();
 
     await userEvent.click(calendar);
     expect(window.location.pathname).toBe("/");
@@ -354,6 +350,5 @@ describe("phone tab bar", () => {
     renderPhone();
     await screen.findByRole("grid");
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
-    expect(screen.queryByRole("switch", { name: "Dark" })).toBeNull();
   });
 });

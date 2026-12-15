@@ -28,6 +28,27 @@ const dateTimeSchema = z.iso.datetime();
 
 const nameIdSchema = z.number().int().positive();
 
+/** The twelve colours a person can hold, in the order they are handed out by default. */
+export const COLOUR_IDS = [
+  "blue",
+  "purple",
+  "coral",
+  "lime",
+  "pink",
+  "teal",
+  "amber",
+  "green",
+  "red",
+  "indigo",
+  "brown",
+  "slate",
+] as const;
+
+export const colourSchema = z.enum(COLOUR_IDS);
+
+/** A person's name as typed: trimmed, 1 to 60 characters. */
+const nameTextSchema = z.string().trim().min(1).max(NAME_MAX_LENGTH);
+
 /** Whether `zone` is a time zone name the runtime knows, and not a bare offset. */
 export function isTimeZone(zone: string): boolean {
   // Newer runtimes also take an offset such as "+01:00", which names no zone.
@@ -180,6 +201,8 @@ export const sessionNameSchema = z.object({
   id: nameIdSchema,
   name: z.string(),
   isDisabled: z.boolean(),
+  /** Null for a name that came after all twelve colours were held. */
+  colour: colourSchema.nullable(),
 });
 
 /** Body of the answer to POST /api/device/session. */
@@ -213,6 +236,7 @@ export const adminNameSchema = z.object({
   name: z.string(),
   isAdmin: z.boolean(),
   isDisabled: z.boolean(),
+  colour: colourSchema.nullable(),
   devices: z.array(adminDeviceSchema),
 });
 
@@ -224,13 +248,14 @@ export const adminActionSchema = z.enum([
   "admin_removed",
   "device_registered",
   "device_removed",
+  "name_renamed",
 ]);
 
 export const adminLogEntrySchema = z.object({
   id: z.number().int(),
   actor: z.string(),
   action: adminActionSchema,
-  /** A name, a device label, or "<label> to <name>" for a registration. */
+  /** A name, a device label, "<label> to <name>" for a registration, or "<old> to <new>" for a rename. */
   target: z.string(),
   at: z.string(),
 });
@@ -243,7 +268,7 @@ export const adminOverviewSchema = z.object({
 
 /** Body of POST /api/admin/names. */
 export const nameInputSchema = z.object({
-  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  name: nameTextSchema,
   isAdmin: z.boolean().default(false),
 });
 
@@ -252,6 +277,13 @@ export const nameUpdateSchema = z
   .object({ isAdmin: z.boolean().optional(), isDisabled: z.boolean().optional() })
   .refine((update) => (update.isAdmin === undefined) !== (update.isDisabled === undefined), {
     message: "send exactly one of isAdmin and isDisabled",
+  });
+
+/** Body of PATCH /api/me: the device's own name and colour; send at least one. */
+export const meUpdateSchema = z
+  .object({ name: nameTextSchema.optional(), colour: colourSchema.optional() })
+  .refine((update) => update.name !== undefined || update.colour !== undefined, {
+    message: "send at least one of name and colour",
   });
 
 /** Body of POST /api/admin/devices. */
@@ -271,6 +303,7 @@ export const errorCodeSchema = z.enum([
   "admin_required",
   "own_name",
   "name_taken",
+  "colour_taken",
   "code_invalid",
   "code_attempts",
   "internal",
@@ -297,6 +330,8 @@ export type AdminAction = z.infer<typeof adminActionSchema>;
 export type AdminLogEntry = z.infer<typeof adminLogEntrySchema>;
 export type AdminOverview = z.infer<typeof adminOverviewSchema>;
 export type NameInput = z.output<typeof nameInputSchema>;
+export type Colour = z.infer<typeof colourSchema>;
+export type MeUpdate = z.output<typeof meUpdateSchema>;
 export type NameUpdate = z.output<typeof nameUpdateSchema>;
 export type DeviceInput = z.output<typeof deviceInputSchema>;
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

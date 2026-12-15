@@ -1,4 +1,4 @@
-import type { CalendarEvent, ErrorCode } from "@calendar/shared";
+import type { CalendarEvent, Colour, ErrorCode } from "@calendar/shared";
 
 /** Status of a request that never got an HTTP answer (network down, request aborted). */
 export const NETWORK_FAILURE_STATUS = 0;
@@ -18,6 +18,8 @@ export class ApiError extends Error {
     readonly current?: CalendarEvent,
     /** The `Retry-After` header in seconds; sent with a 429. */
     readonly retryAfter?: number,
+    /** The colours other names hold; present on a 409 `colour_taken`. */
+    readonly takenColours?: readonly Colour[],
   ) {
     super(message);
     this.name = "ApiError";

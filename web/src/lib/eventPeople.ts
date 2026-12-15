@@ -2,10 +2,10 @@
  * How a list of people is shown: its colour, its marks and its words. An empty list is
  * Everyone. `names` is every name, disabled ones included, in id order.
  */
-import type { SessionName } from "@calendar/shared";
-import { firstName, SLOT_COUNT } from "./people";
+import type { Colour, SessionName } from "@calendar/shared";
+import { colourClassById, firstName } from "./people";
 
-export type ColourClass = "p0" | "p1" | "p2" | "p3" | "p-all" | "p-many";
+export type ColourClass = `person-${Colour}` | "person-none" | "p-all" | "p-many";
 
 export interface PersonMark {
   id: number;
@@ -26,11 +26,9 @@ const MARK_LIMIT = 3;
 const UNKNOWN_WORD = "Someone";
 const UNKNOWN_MARK = "?";
 
-const SLOT_CLASSES: readonly ColourClass[] = ["p0", "p1", "p2", "p3"];
-
 function personColour(id: number, names: readonly SessionName[]): ColourClass {
-  const place = names.findIndex((entry) => entry.id === id);
-  return place < 0 ? "p-many" : SLOT_CLASSES[place % SLOT_COUNT];
+  if (!names.some((entry) => entry.id === id)) return "p-many";
+  return colourClassById(id, names) as ColourClass;
 }
 
 /** The colour of an event: one person's, Everyone's, or the neutral one for several. */

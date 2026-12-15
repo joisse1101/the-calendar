@@ -10,11 +10,11 @@ The edges live in `web/src/styles/breakpoints.ts`. A phone is up to 639 px, a ta
 
 ### One component tree
 
-All widths render the same components from the same data, so there is one set of tests and one fetch. Separate phone pages were passed over because they double the tests and drift apart. CSS media queries decide most differences. Script decides what CSS cannot: the choice between sheet and dialog, the phone day grid in place of the desktop views, the places of the name indicator and the dark mode control, and the admin page's tabs in place of its two columns. A small hook in `web/src/hooks/useViewport.ts` reads `matchMedia` and returns phone, tablet or desktop.
+All widths render the same components from the same data, so there is one set of tests and one fetch. Separate phone pages were passed over because they double the tests and drift apart. CSS media queries decide most differences. Script decides what CSS cannot: the choice between sheet and dialog, the phone day grid in place of the desktop views, the profile control that only tablet and desktop draw, and the admin page's tabs in place of its two columns. A small hook in `web/src/hooks/useViewport.ts` reads `matchMedia` and returns phone, tablet or desktop.
 
 ### Routes
 
-The routes are `/`, `/changes` and `/admin`, and an unknown path falls back to `/`. The date and view stay in query parameters, so a reload keeps them. The phone tab bar renders two links to these routes. Client-side tab state was passed over because routes give reload and the back button for free. On a wider screen `/changes` shows the calendar, because the panel already lists the changes.
+The routes are `/`, `/changes`, `/settings` and `/admin`, and an unknown path falls back to `/`. The date and view stay in query parameters, so a reload keeps them. The phone tab bar renders the Calendar and Changes links to these routes and a Settings tab that leads to `/settings`. Client-side tab state was passed over because routes give reload and the back button for free. On a wider screen `/changes` shows the calendar, because the panel already lists the changes, and `/settings` shows the calendar too, because Settings opens there as a dialog from the header. See the [Settings design](../settings/design.md#the-route-and-the-two-containers).
 
 `CalendarApp` in `web/src/editing/CalendarApp.tsx` renders the admin page for an admin on `/admin`, so the calendar is not mounted there and reads nothing. A member's `/admin` address is replaced by `/`, so Back does not return to it. The server refuses a member's admin requests; the redirect only keeps the page from showing.
 
@@ -32,10 +32,10 @@ The routes are `/`, `/changes` and `/admin`, and an unknown path falls back to `
 | People filter button | shown | hidden | hidden | script |
 | People filter sheet, once opened | shown | hidden | hidden | script |
 | Recent changes panel | hidden | shown | shown | CSS |
-| Name indicator | shown | shown | shown | not hidden |
-| Admin link (admin devices only) | shown | shown | shown | not hidden |
+| Profile control | hidden | shown | shown | script |
+| Settings entry | shown | shown | shown | not hidden |
 
-Visitors at the same width see the same parts, except that only admins see the Admin link and the admin page. The Recent changes panel stays in the markup and CSS hides it on a phone, because the Changes tab already shows the log. The two column grid of the page becomes one column on a tablet.
+Visitors at the same width see the same parts, except that only admins get the menu with the Admin choice, and the admin page. The Settings entry is the Settings tab on a phone and the profile control on a tablet and a desktop. The Recent changes panel stays in the markup and CSS hides it on a phone, because the Changes tab already shows the log. The two column grid of the page becomes one column on a tablet.
 
 ### Phone page
 
@@ -47,11 +47,11 @@ An event over several days is a band, drawn by `web/src/views/PhoneBand.tsx` fro
 
 The day grid and the desktop month grid share `web/src/views/useGridFocus.ts`: one day is reachable by Tab, and the arrow, Home and End keys move from it. On a phone the focused element is the day's button inside its `gridcell`, which carries `aria-selected`.
 
-`web/src/components/PageShell.tsx` draws the name indicator below the header on a phone and leaves the header's moon icon out. The "Dark" switch sits in that strip, so the Calendar and the Changes tab both have it. `web/src/components/DeviceAccount.tsx` takes it as a property that only `CalendarApp` passes, so the admin page's header has none. `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Showing" button on the Calendar tab only. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
+`web/src/components/PageShell.tsx` has no strip and no dark mode control. It draws the profile control, which `CalendarApp` passes in, only on a tablet and a desktop, and a phone reaches Settings through its tab, see the [Settings design](../settings/design.md). `web/src/views/CalendarPage.tsx` draws one row with the view choice and the "Showing" button on the Calendar tab only. The footer and the tab bar are fixed and opaque, the page scrolls between them, and padding plus `scroll-padding-bottom` keep content and focused controls clear.
 
 ### Admin page
 
-`web/src/admin/AdminPage.tsx` draws its own header, because the page shell's has a period to move through and a theme toggle. It reuses the shell's header styles. Below 1024 px it shows one part at a time under a `ViewSelector`, and opens on Names. A phone has no name indicator there, as its design draws none. The phone tab bar is left out, so the page keeps no room for it.
+`web/src/admin/AdminPage.tsx` draws its own header, because the page shell's has a period to move through. It reuses the shell's header styles. Below 1024 px it shows one part at a time under a `ViewSelector`, and opens on Names. On a tablet and a desktop its header holds the profile control, which opens the Settings dialog directly. A phone has no profile control there, as its design draws none, and the phone tab bar is left out, so the page keeps no room for it and has no Settings entry. That gap is recorded in the [Settings design](../settings/design.md#the-admin-page-on-a-phone-has-no-way-to-settings).
 
 ### Month cells
 
@@ -75,7 +75,7 @@ The token `--tap` is 44 px. Each interactive class sets it as a minimum height a
 
 ### Contrast
 
-`web/src/styles/contrast.test.ts` computes the contrast ratio of colour token pairs in both themes. Text pairs need 4.5 to 1, and large text, icons, control borders and the focus ring need 3 to 1. It covers the pairs the tab bar, the sheet and the name strip use. A test feeds the checker a low contrast sample pair and expects a failure, which shows the check can fail.
+`web/src/styles/contrast.test.ts` computes the contrast ratio of colour token pairs in both themes. Text pairs need 4.5 to 1, and large text, icons, control borders and the focus ring need 3 to 1. It covers the pairs the tab bar, the sheet and the person colours use. A test feeds the checker a low contrast sample pair and expects a failure, which shows the check can fail.
 
 ### Connection state
 

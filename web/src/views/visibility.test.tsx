@@ -56,8 +56,9 @@ function present(container: HTMLElement): Record<string, boolean> {
     "people filter sheet": screen.queryByRole("dialog", { name: "Whose calendar" }) !== null,
     // Kept in the markup at every width; CSS hides it at phone width.
     "recent-changes panel": container.querySelector(".recent-changes") !== null,
-    "name indicator": container.querySelector(".device-account, .device-strip") !== null,
-    "admin link (admin devices only)": screen.queryByRole("link", { name: "Admin" }) !== null,
+    "profile control": container.querySelector(".profile-control") !== null,
+    // The profile control on tablet and desktop, the Settings tab on a phone.
+    "settings entry": screen.queryByRole("button", { name: /settings/i }) !== null,
   };
 }
 

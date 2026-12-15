@@ -1,36 +1,55 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
-import { DeviceAccount } from "./DeviceAccount";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { setViewportWidth } from "../test/mockViewport";
+import { TestSession } from "../test/session";
+import { ProfileControl } from "../settings/ProfileControl";
 import { PageShell } from "./PageShell";
 
-describe("PageShell", () => {
-  test("holds every header control around the period title", async () => {
-    const navigation = { onPrevious: vi.fn(), onNext: vi.fn(), onToday: vi.fn() };
-    render(
+afterEach(() => setViewportWidth(1280));
+
+function renderShell() {
+  const navigation = { onPrevious: vi.fn(), onNext: vi.fn(), onToday: vi.fn() };
+  render(
+    <TestSession>
       <PageShell
         title="December 2026"
         navigation={navigation}
         views={<div role="radiogroup" aria-label="View" />}
-        account={<DeviceAccount name="alice" isAdmin onOpenAdmin={vi.fn()} />}
+        account={<ProfileControl onOpenAdmin={vi.fn()} />}
         action={<button type="button">Add event</button>}
       >
         content
-      </PageShell>,
-    );
+      </PageShell>
+    </TestSession>,
+  );
+  return navigation;
+}
+
+describe("PageShell", () => {
+  test("holds every header control around the period title, and no dark mode or Admin control", async () => {
+    const navigation = renderShell();
     const header = screen.getByRole("banner");
     expect(within(header).getByText("The Calendar")).toBeTruthy();
     expect(within(header).getByRole("heading", { level: 1, name: "December 2026" })).toBeTruthy();
     expect(within(header).getByRole("radiogroup", { name: "View" })).toBeTruthy();
-    expect(within(header).getByText("This device")).toBeTruthy();
-    expect(within(header).getByRole("link", { name: "Admin" })).toBeTruthy();
-    for (const name of ["Dark mode", "Add event"]) {
-      expect(within(header).getByRole("button", { name })).toBeTruthy();
-    }
+    expect(within(header).getByRole("button", { name: /^This devicealice, settings$/ })).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "Add event" })).toBeTruthy();
+    expect(within(header).queryByRole("button", { name: "Dark mode" })).toBeNull();
+    expect(within(header).queryByRole("button", { name: "Admin" })).toBeNull();
+    expect(within(header).queryByRole("link", { name: "Admin" })).toBeNull();
     for (const name of ["Previous", "Next", "Today"]) await userEvent.click(within(header).getByRole("button", { name }));
     expect(navigation.onPrevious).toHaveBeenCalledTimes(1);
     expect(navigation.onNext).toHaveBeenCalledTimes(1);
     expect(navigation.onToday).toHaveBeenCalledTimes(1);
+  });
+
+  test("on a phone the header leaves out the profile control, and no strip sits below it", () => {
+    setViewportWidth(390);
+    renderShell();
+    expect(within(screen.getByRole("banner")).queryByRole("button", { name: /settings/ })).toBeNull();
+    expect(screen.queryByText("This device")).toBeNull();
+    expect(document.querySelector(".device-strip")).toBeNull();
   });
 
   test("leaves out the controls it is not given", () => {

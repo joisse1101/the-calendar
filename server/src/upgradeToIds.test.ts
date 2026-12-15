@@ -204,7 +204,7 @@ describe("upgradeToIds row checks", () => {
     ],
     [
       "an admin-log action is unknown, whatever its target",
-      (db) => ignoringChecks(db, () => addAdminRow(db, "alice", "name_renamed", "carol")),
+      (db) => ignoringChecks(db, () => addAdminRow(db, "alice", "name_removed", "carol")),
       { table: "admin_log", id: 1, reason: "action is not a known action" },
     ],
   ])("reports the row when %s", (_case, arrange, expected) => {
@@ -558,7 +558,7 @@ describe("tables after upgradeToIds", () => {
     ["an actor that is not stored", "99, 'name_added', 1, NULL"],
     ["a target name that is not stored", "1, 'name_added', 99, NULL"],
     ["a target device that is not stored", "1, 'device_removed', NULL, 99"],
-    ["an unknown action", "1, 'name_renamed', 1, NULL"],
+    ["an unknown action", "1, 'name_removed', 1, NULL"],
   ])("refuse %s in the admin log", (_case, values) => {
     const db = createUpgradedDatabase();
 

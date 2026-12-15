@@ -4,6 +4,7 @@ import {
   eventInputSchema,
   eventRangeSchema,
   eventUpdateSchema,
+  meUpdateSchema,
   nameInputSchema,
   nameUpdateSchema,
   occurrenceQuerySchema,
@@ -41,6 +42,7 @@ import {
 import {
   CodeAttemptsError,
   CodeInvalidError,
+  ColourTakenError,
   NameTakenError,
   NameUnavailableError,
   OwnNameError,
@@ -51,6 +53,7 @@ import {
   registerDevice,
   removeDevice,
   updateName,
+  updateOwnProfile,
 } from "./names.js";
 
 export const DEVICE_COOKIE = "calendar_device";
@@ -215,6 +218,15 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
     return c.json(session);
   });
 
+  // Not under /api/admin: any registered device may change its own name and colour. It answers
+  // with the device's new state, in the shape of the `registered` session.
+  app.patch("/api/me", async (c) => {
+    const update = parseOrThrow(meUpdateSchema, await readJsonBody(c));
+    updateOwnProfile(db, c.get("device").id, update, eventOptions);
+    const { session } = readDeviceSession(db, getCookie(c, DEVICE_COOKIE), eventOptions);
+    return c.json(session);
+  });
+
   app.get("/api/events", (c) => {
     const { from, to } = parseOrThrow(eventRangeSchema, c.req.query());
     return c.json({ events: listEvents(db, from, to) });
@@ -280,6 +292,11 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
     }
     if (error instanceof NameTakenError) {
       return errorResponse(c, 409, "name_taken", error.message);
+    }
+    if (error instanceof ColourTakenError) {
+      return errorResponse(c, 409, "colour_taken", error.message, {
+        takenColours: error.takenColours,
+      });
     }
     if (error instanceof NameUnavailableError) {
       return errorResponse(c, 400, "bad_request", error.message);

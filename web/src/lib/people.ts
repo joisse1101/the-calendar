@@ -1,16 +1,18 @@
-/** How many editor colours the tokens define (--editor-0 and up). */
-export const SLOT_COUNT = 4;
+import type { SessionName } from "@calendar/shared";
 
-/**
- * The colour slot of a name: it follows its place in `names`, the order in which names were added.
- * A name that is not listed, as in an old log entry, always gets the same slot from its characters.
- */
-export function colourSlot(name: string, names: readonly string[]): number {
-  const place = names.indexOf(name);
-  if (place >= 0) return place % SLOT_COUNT;
-  let hash = 0;
-  for (const character of name) hash = (hash * 31 + character.codePointAt(0)!) >>> 0;
-  return hash % SLOT_COUNT;
+/** The class of a stored colour, or the neutral one for a null colour. */
+export function personClass(colour: SessionName["colour"] | undefined): `person-${string}` {
+  return `person-${colour ?? "none"}` as `person-${string}`;
+}
+
+/** The colour class of a name, or the neutral one when the name is not listed or has no colour. */
+export function colourClassByName(name: string, names: readonly SessionName[]): `person-${string}` {
+  return personClass(names.find((entry) => entry.name === name)?.colour);
+}
+
+/** The colour class of a name id, or the neutral one when the id is not listed or has no colour. */
+export function colourClassById(id: number, names: readonly SessionName[]): `person-${string}` {
+  return personClass(names.find((entry) => entry.id === id)?.colour);
 }
 
 /** The first word of a name. */

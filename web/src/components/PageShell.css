@@ -123,7 +123,7 @@ h1 {
   }
 }
 
-/* Phone: the title leads a one-line header, the device's name is a strip under it, and the Changes
+/* Phone: the title leads a one-line header, and the Changes
    tab replaces the side panel. The fixed tab bar must not cover the foot of the page. */
 @media (max-width: 639px) {
   html {

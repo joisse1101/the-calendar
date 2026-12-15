@@ -3,6 +3,7 @@ import {
   adminNameSchema,
   adminOverviewSchema,
   changeLogEntrySchema,
+  colourSchema,
   deviceSessionSchema,
   errorBodySchema,
   eventListBodySchema,
@@ -11,10 +12,12 @@ import {
   type AdminName,
   type AdminOverview,
   type CalendarEvent,
+  type Colour,
   type ChangeLogEntry,
   type DeviceInput,
   type DeviceSession,
   type ErrorCode,
+  type MeUpdate,
   type EventDelete,
   type EventInput,
   type EventUpdate,
@@ -28,6 +31,7 @@ const EVENTS_PATH = "/api/events";
 const CHANGE_LOG_PATH = "/api/change-log";
 const SESSION_PATH = "/api/device/session";
 const ADMIN_PATH = "/api/admin";
+const ME_PATH = "/api/me";
 
 /** Errors that mean the server no longer sees this device as the page does. */
 const DEVICE_REFUSAL_CODES: readonly ApiErrorCode[] = [
@@ -77,6 +81,15 @@ function readCurrent(body: unknown): CalendarEvent | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
+/** The 409 `colour_taken` body carries the colours other names hold as `takenColours`. */
+function readTakenColours(body: unknown): Colour[] | undefined {
+  if (typeof body !== "object" || body === null || !("takenColours" in body)) {
+    return undefined;
+  }
+  const parsed = colourSchema.array().safeParse(body.takenColours);
+  return parsed.success ? parsed.data : undefined;
+}
+
 function readRetryAfter(response: Response): number | undefined {
   const header = response.headers.get("Retry-After");
   const seconds = header === null ? Number.NaN : Number(header);
@@ -90,7 +103,14 @@ async function toApiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status, "unknown", `Request failed with status ${response.status}`);
   }
   const { code, message } = parsed.data.error;
-  return new ApiError(response.status, code, message, readCurrent(body), readRetryAfter(response));
+  return new ApiError(
+    response.status,
+    code,
+    message,
+    readCurrent(body),
+    readRetryAfter(response),
+    readTakenColours(body),
+  );
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
@@ -183,6 +203,22 @@ export async function listChangeLog(limit?: number, before?: number): Promise<Ch
 export async function requestDeviceSession(): Promise<DeviceSession> {
   const response = await request(SESSION_PATH, jsonInit("POST"));
   return deviceSessionSchema.parse(await response.json());
+}
+
+/**
+ * PATCH /api/me: renames this device's name and/or sets its colour, and returns the device's
+ * registered state. Throws an ApiError with code `name_taken`, or `colour_taken` with
+ * `takenColours`.
+ */
+export async function updateOwnProfile(
+  update: MeUpdate,
+): Promise<Extract<DeviceSession, { status: "registered" }>> {
+  const response = await request(ME_PATH, jsonInit("PATCH", update));
+  const state = deviceSessionSchema.parse(await response.json());
+  if (state.status !== "registered") {
+    throw new ApiError(response.status, "unknown", "Unexpected profile response");
+  }
+  return state;
 }
 
 /** GET /api/admin/overview: names with their devices, and the newest admin log entries. */

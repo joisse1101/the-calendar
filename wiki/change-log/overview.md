@@ -4,7 +4,7 @@ The calendar keeps a log of who added, edited or removed an event, and shows the
 
 | I want to | Do this |
 | --- | --- |
-| Know which name my changes appear under | Look for "This device" in the header, see [The name on your changes](#the-name-on-your-changes) |
+| Know which name my changes appear under | Look for "This device" in the header, or open Settings, see [The name on your changes](#the-name-on-your-changes) |
 | See the latest changes | Look at the Recent changes panel, or the Changes tab on a phone, see [Recent changes](#recent-changes) |
 | See who last edited an event | Look at the event in the Day view, or open it, see [Last edited by](#last-edited-by) |
 | Know what the name controls | See [What the name controls](#what-the-name-controls) |
@@ -12,7 +12,7 @@ The calendar keeps a log of who added, edited or removed an event, and shows the
 
 ## The name on your changes
 
-Each device is registered to one name by an admin, and every add, edit and delete from it is saved under that name. The header shows it as "This device", and it cannot be changed there. On a phone it is a strip under the header, which also holds the "Dark" switch. See [device access](../device-access/overview.md).
+Each device is registered to one name by an admin, and every add, edit and delete from it is saved under that name. The header shows it as "This device". The person can change their own name in [Settings](../settings/overview.md#change-your-name), and the change list then shows the new name at once. On a phone Settings is a tab and not the header. See [device access](../device-access/overview.md).
 
 ## Recent changes
 
@@ -25,6 +25,10 @@ With no changes the list says "No changes yet. Add, edit or delete an event and 
 ## Last edited by
 
 The Day view marks each event with the badge of whoever last changed it, taken from the name that last changed it, and says "Last changed by" with the first name. The Month and Week views and the phone's day list show no editor badge, because a second coloured letter would be mistaken for who the event is for. The edit form says "Last changed by" with the first name on its "Saving as" line, also on a phone, which has no Day view. For a repeating series each date names its own last editor, so changing one date names the editor on that date only. It says nothing when the event does not say who changed it, which is true of an event older than the change log.
+
+## Renames
+
+A person can rename their own name, and the server writes an entry for it in the admin log (not in the Recent changes panel), keeping the old and the new name as text, such as "bob to Bobby". Events keep pointing at the name by id, so they show the new name straight away. See the [server reference](../calendar-server/reference.md#colours-and-renaming-yourself).
 
 ## What the name controls
 

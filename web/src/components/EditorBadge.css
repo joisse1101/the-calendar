@@ -30,18 +30,54 @@
   font-size: var(--font-sm);
 }
 
-.editor-badge--slot-0 {
-  --ring-colour: var(--editor-0);
+.editor-badge.person-blue {
+  --ring-colour: var(--person-blue);
 }
 
-.editor-badge--slot-1 {
-  --ring-colour: var(--editor-1);
+.editor-badge.person-purple {
+  --ring-colour: var(--person-purple);
 }
 
-.editor-badge--slot-2 {
-  --ring-colour: var(--editor-2);
+.editor-badge.person-coral {
+  --ring-colour: var(--person-coral);
 }
 
-.editor-badge--slot-3 {
-  --ring-colour: var(--editor-3);
+.editor-badge.person-lime {
+  --ring-colour: var(--person-lime);
+}
+
+.editor-badge.person-pink {
+  --ring-colour: var(--person-pink);
+}
+
+.editor-badge.person-teal {
+  --ring-colour: var(--person-teal);
+}
+
+.editor-badge.person-amber {
+  --ring-colour: var(--person-amber);
+}
+
+.editor-badge.person-green {
+  --ring-colour: var(--person-green);
+}
+
+.editor-badge.person-red {
+  --ring-colour: var(--person-red);
+}
+
+.editor-badge.person-indigo {
+  --ring-colour: var(--person-indigo);
+}
+
+.editor-badge.person-brown {
+  --ring-colour: var(--person-brown);
+}
+
+.editor-badge.person-slate {
+  --ring-colour: var(--person-slate);
+}
+
+.editor-badge.person-none {
+  --ring-colour: var(--person-none);
 }

@@ -8,7 +8,7 @@ import { PeoplePicker } from "./PeoplePicker";
 
 const WITH_DISABLED: Session = {
   ...TEST_SESSION,
-  names: [...TEST_SESSION.names, { id: 4, name: "Jane Doe", isDisabled: true }],
+  names: [...TEST_SESSION.names, { id: 4, name: "Jane Doe", isDisabled: true, colour: null }],
 };
 
 interface HarnessProps {
@@ -44,6 +44,13 @@ const pressedNames = () =>
     .map((button) => button.textContent);
 
 describe("PeoplePicker", () => {
+  test("colours each name's toggle by its stored colour, neutral when it has none", () => {
+    renderPicker({ alsoOffered: [4] }, WITH_DISABLED);
+    expect(toggle("alice")).toHaveClass("person-blue");
+    expect(toggle("bob")).toHaveClass("person-purple");
+    expect(within(group()).getByRole("button", { name: /Jane/ })).toHaveClass("person-none");
+  });
+
   test("offers Everyone, Just me and each enabled name as text", () => {
     renderPicker({}, WITH_DISABLED);
     const buttons = within(group()).getAllByRole("button");

@@ -7,11 +7,12 @@ export const TEST_SESSION: Session = {
   name: "alice",
   isAdmin: true,
   names: [
-    { id: 1, name: "alice", isDisabled: false },
-    { id: 2, name: "bob", isDisabled: false },
-    { id: 3, name: "carol", isDisabled: false },
+    { id: 1, name: "alice", isDisabled: false, colour: "blue" },
+    { id: 2, name: "bob", isDisabled: false, colour: "purple" },
+    { id: 3, name: "carol", isDisabled: false, colour: "coral" },
   ],
   refresh: () => {},
+  update: () => {},
 };
 
 /** Test wrapper for parts that need a registered device, without a session request. */

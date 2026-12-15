@@ -1,10 +1,12 @@
 import {
+  COLOUR_IDS,
   compareByStart,
   deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
   eventRangeSchema,
   eventUpdateSchema,
+  meUpdateSchema,
   nameInputSchema,
   nameUpdateSchema,
   occurrenceEventOn,
@@ -19,6 +21,7 @@ import {
   type AdminOverview,
   type CalendarEvent,
   type ChangeLogEntry,
+  type Colour,
   type DeviceSession,
   type ErrorCode,
   type EventRecord,
@@ -101,6 +104,7 @@ interface MockName {
   name: string;
   isAdmin: boolean;
   isDisabled: boolean;
+  colour: Colour | null;
 }
 
 /** A waiting device has a code and no name; a registered one has a name and a label. */
@@ -239,7 +243,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   }
 
   function addName(name: string, flags: { isAdmin?: boolean; isDisabled?: boolean } = {}): MockName {
-    const added = { id: names.length + 1, name, isAdmin: false, isDisabled: false, ...flags };
+    const added = { id: names.length + 1, name, isAdmin: false, isDisabled: false, colour: COLOUR_IDS[names.length] ?? null, ...flags };
     names.push(added);
     return added;
   }
@@ -301,13 +305,17 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
       if (device.codeExpiresAt! <= new Date().toISOString()) giveCode(device);
       return { status: "pending", code: device.code!, expiresAt: device.codeExpiresAt! };
     }
+    return registeredState(owner);
+  }
+
+  function registeredState(owner: MockName): DeviceSession {
     if (owner.isDisabled) return { status: "blocked" };
     return {
       status: "registered",
       nameId: owner.id,
       name: owner.name,
       isAdmin: owner.isAdmin,
-      names: names.map(({ id, name, isDisabled }) => ({ id, name, isDisabled })),
+      names: names.map(({ id, name, isDisabled, colour }) => ({ id, name, isDisabled, colour })),
     };
   }
 
@@ -517,6 +525,30 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     return jsonResponse(200, overview().names.find((entry) => entry.id === id));
   }
 
+  function changeOwnProfile(body: unknown, caller: Caller): Response {
+    const parsed = meUpdateSchema.safeParse(body);
+    if (!parsed.success) return errorResponse(400, parsed.error.issues[0].message);
+    const { name, colour } = parsed.data;
+    const own = caller.name;
+    const others = names.filter((entry) => entry.id !== own.id);
+    if (colour !== undefined) {
+      const taken = others.flatMap((entry) => (entry.colour === null ? [] : [entry.colour]));
+      if (taken.includes(colour)) {
+        const body = { error: { code: "colour_taken", message: "That colour is taken" }, takenColours: taken };
+        return jsonResponse(409, body);
+      }
+    }
+    if (name !== undefined && name !== own.name) {
+      if (others.some((entry) => entry.name.toLowerCase() === name.toLowerCase())) {
+        return codedResponse(409, "name_taken", "That name already exists");
+      }
+      logAdmin(caller, "name_renamed", `${own.name} to ${name}`);
+      own.name = name;
+    }
+    if (colour !== undefined) own.colour = colour;
+    return jsonResponse(200, registeredState(own));
+  }
+
   function claimDevice(body: unknown, caller: Caller): Response {
     const parsed = deviceInputSchema.safeParse(body);
     if (!parsed.success) return errorResponse(400, parsed.error.issues[0].message);
@@ -575,6 +607,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     if (caller instanceof Response) return caller;
     if (url.pathname.startsWith("/api/admin/")) return admin(url.pathname, method, init, caller);
     const editor = caller.name;
+    if (url.pathname === "/api/me" && method === "PATCH") return changeOwnProfile(await readBody(init), caller);
     if (url.pathname === "/api/events") {
       if (method === "GET") return list(url);
       if (method === "POST") return create(init, editor);
