@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
 import { useEvents, type UseEvents } from "./useEvents";
 
-const RANGE = { from: "2030-01-01T00:00:00.000Z", to: "2030-12-31T23:59:59.000Z" };
-const NEXT_RANGE = { from: "2031-01-01T00:00:00.000Z", to: "2031-12-31T23:59:59.000Z" };
+const RANGE = { from: "2030-03-01T00:00:00.000Z", to: "2030-03-31T23:59:59.000Z" };
+const NEXT_RANGE = { from: "2031-03-01T00:00:00.000Z", to: "2031-03-31T23:59:59.000Z" };
 const standup = {
   title: "Standup",
   start: "2030-03-04T09:00:00.000Z",
@@ -78,7 +78,7 @@ describe("useEvents", () => {
     const { result, rerender } = renderHook((range) => useEvents(range), { initialProps: RANGE });
     await waitFor(() => expect(result.current.hasLoaded).toBe(true));
     server.failNext("network");
-    rerender({ from: "2031-01-01T00:00:00.000Z", to: "2031-12-31T23:59:59.000Z" });
+    rerender({ from: "2031-03-01T00:00:00.000Z", to: "2031-03-31T23:59:59.000Z" });
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(result.current.events).toEqual([]);
 
@@ -94,7 +94,7 @@ describe("useEvents", () => {
     const { result, rerender } = renderHook((range) => useEvents(range), { initialProps: RANGE });
     await waitFor(() => expect(result.current.events).toHaveLength(1));
 
-    rerender({ from: "2031-01-01T00:00:00.000Z", to: "2031-12-31T23:59:59.000Z" });
+    rerender({ from: "2031-03-01T00:00:00.000Z", to: "2031-03-31T23:59:59.000Z" });
 
     await waitFor(() => expect(result.current.status).toBe("success"));
     expect(result.current.events).toEqual([]);

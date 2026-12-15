@@ -1,11 +1,19 @@
 import {
+  compareByStart,
   deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
+  eventRangeSchema,
   eventUpdateSchema,
   nameInputSchema,
   nameUpdateSchema,
-  normalisePeople,
+  occurrenceEventOn,
+  occurrenceEventsInRange,
+  occurrenceQuerySchema,
+  planEventCreate,
+  planEventDelete,
+  planEventUpdate,
+  recordOfNew,
   type AdminLogEntry,
   type AdminName,
   type AdminOverview,
@@ -13,6 +21,12 @@ import {
   type ChangeLogEntry,
   type DeviceSession,
   type ErrorCode,
+  type EventRecord,
+  type EventBody,
+  type SeriesRecord,
+  type SeriesTarget,
+  type StoredEvent,
+  type WriteRefusal,
 } from "@calendar/shared";
 
 /** A recorded write, with the name the server saved it under. */
@@ -22,14 +36,14 @@ export interface MockWrite {
   editor: string;
 }
 
-/** Event fields a test supplies when seeding the store. */
+/** Event fields a test supplies when seeding the store. A series needs a time zone. */
 export type SeedEvent = Pick<CalendarEvent, "title" | "start" | "end"> &
-  Partial<Pick<CalendarEvent, "allDay" | "people" | "timeZone">>;
+  Partial<Pick<CalendarEvent, "allDay" | "people" | "timeZone" | "repeat" | "updatedBy">>;
 
 export interface MockServer {
   /** Drop-in replacement for fetch: `vi.stubGlobal("fetch", server.fetch)`. */
   fetch: typeof fetch;
-  /** Copy of the stored events, ordered by start then id. */
+  /** Copy of the stored events, ordered by start then id: a series once, at its anchor. */
   events: () => CalendarEvent[];
   /** Adds an event at version 1 and returns it. */
   seed: (event: SeedEvent) => CalendarEvent;
@@ -99,6 +113,25 @@ interface MockDevice {
   lastSeenAt: string | null;
 }
 
+/** A stored event as answered, with what only a series keeps beside it. */
+interface MockEvent {
+  event: CalendarEvent;
+  removed: string[];
+  localStart: number | null;
+  localEnd: number | null;
+}
+
+/** The series a stored event is, or undefined when it does not repeat. */
+function seriesOf({ event, removed, localStart, localEnd }: MockEvent): SeriesRecord | undefined {
+  const { title, start, end, allDay, timeZone, people, repeat } = event;
+  if (repeat === null || timeZone === null || localStart === null) return undefined;
+  return { title, start, end, allDay, timeZone, people, repeat, removed, localStart, localEnd };
+}
+
+function storedOf(entry: MockEvent): StoredEvent {
+  return seriesOf(entry) ?? { repeat: null, people: entry.event.people };
+}
+
 /** Who sends a request: wrong codes are counted by `key`, and a write is saved under the name. */
 interface Caller {
   key: string;
@@ -125,6 +158,11 @@ function codedResponse(status: number, code: ErrorCode, message: string, headers
   return jsonResponse(status, { error: { code, message } }, headers);
 }
 
+/** The same status and message form as the real server gives a refused write. */
+function refusedResponse({ field, reason }: WriteRefusal): Response {
+  return errorResponse(400, `${field}: ${reason}`);
+}
+
 function requestUrl(input: Parameters<typeof fetch>[0]): URL {
   const raw = input instanceof Request ? input.url : input.toString();
   return new URL(raw, "http://localhost");
@@ -144,7 +182,7 @@ async function readBody(init: RequestInit | undefined): Promise<unknown> {
  * `current`. Devices, names and the admin routes refuse what the real server refuses.
  */
 export function createMockServer(initial: SeedEvent[] = []): MockServer {
-  const store = new Map<number, CalendarEvent>();
+  const store = new Map<number, MockEvent>();
   const writes: MockWrite[] = [];
   const log: ChangeLogEntry[] = [];
   const names: MockName[] = [];
@@ -161,20 +199,37 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   /** The device this browser's cookie names; undefined until it has one. */
   let thisDeviceId: number | undefined;
 
-  function seed(event: SeedEvent): CalendarEvent {
-    const created: CalendarEvent = {
-      allDay: false,
-      people: [],
-      timeZone: null,
-      ...event,
-      id: nextId,
-      version: 1,
+  /** Stores the record as a new event, or over the event `id` with its version raised. */
+  function save(record: EventRecord, edit: Partial<CalendarEvent>, id = nextId): CalendarEvent {
+    const { removed, localStart, localEnd, ...fields } = record;
+    const old = store.get(id)?.event;
+    const event: CalendarEvent = {
       createdAt: FIXED_NOW,
       updatedAt: FIXED_NOW,
+      updatedBy: null,
+      ...old,
+      ...fields,
+      ...edit,
+      id,
+      occurrenceDate: null,
+      version: old ? old.version + 1 : 1,
     };
-    nextId += 1;
-    store.set(created.id, created);
-    return created;
+    if (!old) nextId += 1;
+    store.set(id, { event, removed, localStart, localEnd });
+    return event;
+  }
+
+  function seed({ updatedBy = null, ...event }: SeedEvent): CalendarEvent {
+    const fields = { allDay: false, people: [], timeZone: null, repeat: null, ...event };
+    const { timeZone, repeat } = fields;
+    if (repeat === null) {
+      // A one-off may have no zone, as one from before zones were stored.
+      return save({ ...fields, timeZone: timeZone as string, removed: [], localStart: null, localEnd: null }, { updatedBy });
+    }
+    if (timeZone === null) throw new Error("mock server: a seeded series needs a timeZone");
+    const record = recordOfNew({ ...fields, timeZone });
+    if (!record) throw new Error("mock server: the seeded rule gives no date");
+    return save(record, { updatedBy });
   }
 
   function findName(name: string): MockName {
@@ -276,11 +331,17 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     return identify(ownerOf(device), `device:${thisDeviceId}`);
   }
 
-  function record(action: MockWrite["action"], event: CalendarEvent, editor: string) {
+  function record(
+    action: MockWrite["action"],
+    { id: eventId, title }: Pick<CalendarEvent, "id" | "title">,
+    editor: string,
+    { scope, occurrenceDate }: SeriesTarget = {},
+  ) {
     const id = log.length + 1;
     const at = new Date(Date.parse(FIXED_NOW) + id * 1000).toISOString();
-    writes.push({ action, eventId: event.id, editor });
-    log.push({ id, eventId: event.id, editor, action, eventTitle: event.title, at });
+    writes.push({ action, eventId, editor });
+    const target = { scope: scope ?? null, occurrenceDate: occurrenceDate ?? null };
+    log.push({ id, eventId, editor, action, eventTitle: title, at, ...target });
   }
 
   function newestFirst(): ChangeLogEntry[] {
@@ -299,70 +360,113 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   }
 
   function sortedEvents(): CalendarEvent[] {
-    return [...store.values()].sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id);
+    return [...store.values()].map((entry) => entry.event).sort(compareByStart);
   }
 
   function list(url: URL): Response {
-    const from = url.searchParams.get("from");
-    const to = url.searchParams.get("to");
-    if (!from || !to) {
-      return errorResponse(400, "from and to are required");
+    const parsed = eventRangeSchema.safeParse(Object.fromEntries(url.searchParams));
+    if (!parsed.success) {
+      return errorResponse(400, parsed.error.issues[0].message);
     }
-    const overlapping = sortedEvents().filter((e) => e.start <= to && (e.end ?? e.start) >= from);
-    return jsonResponse(200, { events: overlapping });
+    const { from, to } = parsed.data;
+    const found = [...store.values()].flatMap((entry) => {
+      const series = seriesOf(entry);
+      if (series) return occurrenceEventsInRange(entry.event, series, from, to);
+      const { start, end } = entry.event;
+      return start <= to && (end ?? start) >= from ? [entry.event] : [];
+    });
+    return jsonResponse(200, { events: found.sort(compareByStart) });
   }
 
-  async function create(init: RequestInit | undefined, editor: string): Promise<Response> {
+  function read(id: number, url: URL): Response {
+    const query = occurrenceQuerySchema.safeParse(Object.fromEntries(url.searchParams));
+    if (!query.success) {
+      return errorResponse(400, query.error.issues[0].message);
+    }
+    const entry = store.get(id);
+    const { occurrenceDate } = query.data;
+    let found = entry?.event;
+    if (entry && occurrenceDate !== undefined) {
+      const series = seriesOf(entry);
+      found = series && occurrenceEventOn(entry.event, series, occurrenceDate);
+    }
+    return found ? jsonResponse(200, found) : errorResponse(404, `Event ${id} was not found`);
+  }
+
+  async function create(init: RequestInit | undefined, editor: MockName): Promise<Response> {
     const parsed = eventInputSchema.safeParse(await readBody(init));
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
-    const people = normalisePeople(parsed.data.people, [], names);
-    if (!people.ok) {
-      return errorResponse(400, `people: ${people.reason}`);
-    }
-    const created = seed({ ...parsed.data, people: people.people });
-    record("added", created, editor);
+    const plan = planEventCreate(parsed.data, names);
+    if (!plan.ok) return refusedResponse(plan);
+    const created = save(plan.record, { updatedBy: editor.id });
+    record("added", created, editor.name);
     return jsonResponse(201, created);
   }
 
-  async function update(id: number, init: RequestInit | undefined, editor: string): Promise<Response> {
+  /** The event a write is for, or the refusal when it is gone or the version is stale. */
+  function findAt(id: number, version: number): MockEvent | Response {
+    const entry = store.get(id);
+    if (!entry) {
+      return errorResponse(404, `Event ${id} was not found`);
+    }
+    const current = entry.event;
+    if (version !== current.version) {
+      return errorResponse(409, `Event ${id} is at version ${current.version}`, { current });
+    }
+    return entry;
+  }
+
+  async function update(id: number, init: RequestInit | undefined, editor: MockName): Promise<Response> {
     const parsed = eventUpdateSchema.safeParse(await readBody(init));
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
-    const existing = store.get(id);
-    if (!existing) {
-      return errorResponse(404, `Event ${id} was not found`);
+    const found = findAt(id, parsed.data.version);
+    if (found instanceof Response) return found;
+    const plan = planEventUpdate(storedOf(found), parsed.data, names);
+    if (!plan.ok) return refusedResponse(plan);
+
+    const edit = { updatedBy: editor.id, updatedAt: FIXED_NOW };
+    let changed: CalendarEvent | undefined;
+    if (plan.series) {
+      changed = save(plan.series, plan.isSeriesEdited ? edit : {}, id);
+    } else {
+      store.delete(id);
     }
-    const { version, ...fields } = parsed.data;
-    if (version !== existing.version) {
-      return errorResponse(409, `Event ${id} is at version ${existing.version}`, { current: existing });
-    }
-    const people = normalisePeople(fields.people, existing.people, names);
-    if (!people.ok) {
-      return errorResponse(400, `people: ${people.reason}`);
-    }
-    const updated: CalendarEvent = { ...existing, ...fields, people: people.people, version: existing.version + 1 };
-    store.set(id, updated);
-    record("edited", updated, editor);
-    return jsonResponse(200, updated);
+    const added = plan.added && save(plan.added, edit);
+    const { scope, occurrenceDate, title } = parsed.data;
+    record("edited", { id, title }, editor.name, { scope, occurrenceDate });
+    return jsonResponse(200, added ?? changed ?? emptiedSeries(found.event, parsed.data, edit));
   }
 
-  async function remove(id: number, init: RequestInit | undefined, editor: string): Promise<Response> {
+  /** The answer to a change that left a series no date, so that nothing of it is stored. */
+  function emptiedSeries(
+    before: CalendarEvent,
+    { title, start, end, allDay, timeZone, people, repeat }: EventBody,
+    edit: Partial<CalendarEvent>,
+  ): CalendarEvent {
+    const fields = { title, start, end, allDay, timeZone, people, repeat };
+    return { ...before, ...fields, ...edit, version: before.version + 1 };
+  }
+
+  async function remove(id: number, init: RequestInit | undefined, editor: MockName): Promise<Response> {
     const parsed = eventDeleteSchema.safeParse(await readBody(init));
     if (!parsed.success) {
       return errorResponse(400, parsed.error.issues[0].message);
     }
-    const existing = store.get(id);
-    if (!existing) {
-      return errorResponse(404, `Event ${id} was not found`);
+    const found = findAt(id, parsed.data.version);
+    if (found instanceof Response) return found;
+    const plan = planEventDelete(storedOf(found), parsed.data);
+    if (!plan.ok) return refusedResponse(plan);
+
+    if (plan.series) {
+      save(plan.series, {}, id);
+    } else {
+      store.delete(id);
     }
-    if (parsed.data.version !== existing.version) {
-      return errorResponse(409, `Event ${id} is at version ${existing.version}`, { current: existing });
-    }
-    store.delete(id);
-    record("removed", existing, editor);
+    record("removed", found.event, editor.name, parsed.data);
     return new Response(null, { status: 204 });
   }
 
@@ -470,7 +574,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     const caller = who();
     if (caller instanceof Response) return caller;
     if (url.pathname.startsWith("/api/admin/")) return admin(url.pathname, method, init, caller);
-    const editor = caller.name.name;
+    const editor = caller.name;
     if (url.pathname === "/api/events") {
       if (method === "GET") return list(url);
       if (method === "POST") return create(init, editor);
@@ -479,10 +583,7 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     const match = /^\/api\/events\/(\d+)$/.exec(url.pathname);
     if (match) {
       const id = Number(match[1]);
-      if (method === "GET") {
-        const found = store.get(id);
-        return found ? jsonResponse(200, found) : errorResponse(404, `Event ${id} was not found`);
-      }
+      if (method === "GET") return read(id, url);
       if (method === "PUT") return update(id, init, editor);
       if (method === "DELETE") return remove(id, init, editor);
     }

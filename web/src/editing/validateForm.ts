@@ -146,10 +146,12 @@ export function validateForm(values: FormValues, original?: OriginalRange): Vali
     ...whenToSend(values, original, range),
     allDay: values.allDay,
     people: values.people,
+    // The form has no repeat fields: it saves a one-off, or one date of a series.
+    repeat: null,
   });
   if (parsed.success) {
-    const { title, start, end, allDay, timeZone, people } = parsed.data;
-    return { ok: true, fields: { title, start, end, allDay, timeZone, people } };
+    const { title, start, end, allDay, timeZone, people, repeat } = parsed.data;
+    return { ok: true, fields: { title, start, end, allDay, timeZone, people, repeat } };
   }
 
   for (const issue of parsed.error.issues) {

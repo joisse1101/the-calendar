@@ -43,7 +43,7 @@ describe("validateForm", () => {
   test("accepts valid values and returns trimmed ISO fields, without an end for a new event", () => {
     expect(validateForm(VALID)).toEqual({
       ok: true,
-      fields: { title: "Planning", start: at(4, 9), end: null, allDay: false, timeZone: TEST_TIME_ZONE, people: [] },
+      fields: { title: "Planning", start: at(4, 9), end: null, allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null },
     });
   });
 

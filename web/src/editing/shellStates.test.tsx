@@ -331,7 +331,7 @@ describe.each([
     await server.fetchAs("bob")("/api/events/1", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, start: STANDUP.start, end: STANDUP.end, allDay: false, timeZone: TEST_TIME_ZONE, people: [], version }),
+      body: JSON.stringify({ title, start: STANDUP.start, end: STANDUP.end, allDay: false, timeZone: TEST_TIME_ZONE, people: [], repeat: null, version }),
     });
   }
 

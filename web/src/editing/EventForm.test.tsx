@@ -423,6 +423,7 @@ describe("EventForm save failures", () => {
         allDay: false,
         timeZone: TEST_TIME_ZONE,
         people: [],
+        repeat: null,
         version: 1,
       }),
     });
@@ -500,5 +501,36 @@ describe("EventForm save failures", () => {
     release();
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     expect(server.writes()).toHaveLength(1);
+  });
+});
+
+describe("EventForm on one date of a series", () => {
+  /** The second Monday of a weekly series that starts on the page's 4 March, as the views hold it. */
+  async function secondMonday(): Promise<CalendarEvent> {
+    const repeat = { freq: "week" as const, every: 1, days: [0], monthBy: "date" as const, ends: "never" as const };
+    const series = server.seed({ title: "Choir", start: at(4, 9), end: at(4, 10), timeZone: TEST_TIME_ZONE, repeat });
+    const response = await server.fetch(`/api/events/${series.id}?occurrenceDate=2030-03-11`);
+    return (await response.json()) as CalendarEvent;
+  }
+
+  test("saves that date alone", async () => {
+    renderEdit(await secondMonday());
+    await userEvent.type(titleInput(), " practice");
+
+    expect(await savedEvent()).toMatchObject({ title: "Choir practice", start: at(11, 9), repeat: null });
+
+    expect(server.changeLog()[0]).toMatchObject({ scope: "one", occurrenceDate: "2030-03-11" });
+    expect(server.events().find((event) => event.repeat !== null)?.title).toBe("Choir");
+  });
+
+  test("reloads that date after a clash", async () => {
+    renderEdit(await secondMonday());
+    server.failNext(409);
+    await userEvent.click(saveButton());
+
+    await userEvent.click(await screen.findByRole("button", { name: "Reload their version" }));
+
+    await vi.waitFor(() => expect(screen.getByRole("group", { name: "Your earlier text" })).toBeInTheDocument());
+    expect(dateInput()).toHaveValue("2030-03-11");
   });
 });

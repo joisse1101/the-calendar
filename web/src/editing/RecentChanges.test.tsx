@@ -16,8 +16,8 @@ afterEach(() => {
 describe("RecentChanges", () => {
   test("lists entries in the given order with first name, verb and title", () => {
     const entries = [
-      { id: 2, eventId: 1, editor: "Bob Smith", action: "edited" as const, eventTitle: "Team lunch", at: "2030-01-02T10:00:00.000Z" },
-      { id: 1, eventId: 1, editor: "Alice Doe", action: "added" as const, eventTitle: "Team lunch", at: "2030-01-01T10:00:00.000Z" },
+      { id: 2, eventId: 1, editor: "Bob Smith", action: "edited" as const, eventTitle: "Team lunch", at: "2030-01-02T10:00:00.000Z", scope: null, occurrenceDate: null },
+      { id: 1, eventId: 1, editor: "Alice Doe", action: "added" as const, eventTitle: "Team lunch", at: "2030-01-01T10:00:00.000Z", scope: null, occurrenceDate: null },
     ];
     render(<RecentChanges log={log({ entries })} />);
     const items = within(screen.getByRole("list", { name: "Recent changes" })).getAllByRole("listitem");
@@ -32,7 +32,7 @@ describe("RecentChanges", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2030, 0, 1, 12, 1));
     const entries = [
-      { id: 1, eventId: 1, editor: "Carol Doe", action: "removed" as const, eventTitle: "Old standup", at: new Date(2030, 0, 1, 12, 0).toISOString() },
+      { id: 1, eventId: 1, editor: "Carol Doe", action: "removed" as const, eventTitle: "Old standup", at: new Date(2030, 0, 1, 12, 0).toISOString(), scope: null, occurrenceDate: null },
     ];
     render(<RecentChanges log={log({ entries })} />);
     const item = screen.getByRole("listitem");
@@ -41,7 +41,7 @@ describe("RecentChanges", () => {
   });
 
   test("shows names and titles as text, never as markup", () => {
-    const entries = [{ id: 1, eventId: 1, editor: "<img/src=x>", action: "removed" as const, eventTitle: "<b>t</b>", at: "2030-01-01T10:00:00.000Z" }];
+    const entries = [{ id: 1, eventId: 1, editor: "<img/src=x>", action: "removed" as const, eventTitle: "<b>t</b>", at: "2030-01-01T10:00:00.000Z", scope: null, occurrenceDate: null }];
     render(<RecentChanges log={log({ entries })} />);
     expect(screen.getByRole("listitem").querySelector(".change-list__text")).toHaveTextContent("<img/src=x> removed <b>t</b>");
     expect(document.querySelector("img")).toBeNull();

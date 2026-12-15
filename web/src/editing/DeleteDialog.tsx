@@ -4,6 +4,7 @@ import { deleteEvent } from "../api/client";
 import { ApiError } from "../api/errors";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useSession } from "../session/SessionContext";
+import { seriesTargetOf } from "./seriesTargetOf";
 
 export interface DeleteDialogProps {
   /** The event as it was when the form was opened; its version is sent with the delete. */
@@ -45,7 +46,7 @@ export function DeleteDialog({ event, onCancel, onDeleted, onStale }: DeleteDial
     setFailure(undefined);
     setIsDeleting(true);
     try {
-      await deleteEvent(event.id, event.version);
+      await deleteEvent(event.id, event.version, seriesTargetOf(event));
       onDeleted();
     } catch (error: unknown) {
       setFailure(toFailure(error));

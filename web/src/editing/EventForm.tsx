@@ -10,6 +10,7 @@ import { firstName } from "../lib/people";
 import { useSession, useSessionNames } from "../session/SessionContext";
 import { CHANGE_LIMIT } from "./ChangeList";
 import { dateToInput, inputsToDate } from "./localDateTime";
+import { seriesTargetOf } from "./seriesTargetOf";
 import { StaleMessage } from "./StaleMessage";
 import { DEFAULT_TIME, validateForm, whenValuesOf, type FormErrors, type FormValues } from "./validateForm";
 import "./EventForm.css";
@@ -214,7 +215,7 @@ export function EventForm(props: EventFormProps) {
     setIsSaving(true);
     try {
       const saved = base
-        ? await updateEvent(base.id, { ...result.fields, version: base.version })
+        ? await updateEvent(base.id, { ...result.fields, ...seriesTargetOf(base), version: base.version })
         : await createEvent(result.fields);
       onSaved(saved);
     } catch (error: unknown) {
@@ -233,7 +234,7 @@ export function EventForm(props: EventFormProps) {
     if (!base || isReloading) return;
     setIsReloading(true);
     try {
-      const latest = await getEvent(base.id);
+      const latest = await getEvent(base.id, base.occurrenceDate ?? undefined);
       setEarlierText({ ...values, people });
       setBase(latest);
       setValues(valuesFromEvent(latest));

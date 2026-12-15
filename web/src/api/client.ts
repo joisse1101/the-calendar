@@ -20,6 +20,7 @@ import {
   type EventUpdate,
   type NameInput,
   type NameUpdate,
+  type SeriesTarget,
 } from "@calendar/shared";
 import { ApiError, NETWORK_FAILURE_STATUS, type ApiErrorCode } from "./errors";
 
@@ -130,9 +131,13 @@ export async function listEvents(range: DateRange): Promise<CalendarEvent[]> {
   return eventListBodySchema.parse(await response.json()).events;
 }
 
-/** GET /api/events/:id. Throws an ApiError with status 404 when the event no longer exists. */
-export async function getEvent(id: number): Promise<CalendarEvent> {
-  const response = await request(eventPath(id));
+/**
+ * GET /api/events/:id: the stored event, or with `occurrenceDate` that occurrence of a series.
+ * Throws an ApiError with status 404 when it no longer exists.
+ */
+export async function getEvent(id: number, occurrenceDate?: string): Promise<CalendarEvent> {
+  const query = occurrenceDate === undefined ? "" : `?${new URLSearchParams({ occurrenceDate }).toString()}`;
+  const response = await request(`${eventPath(id)}${query}`);
   return eventSchema.parse(await response.json());
 }
 
@@ -148,9 +153,12 @@ export async function updateEvent(id: number, input: EventUpdateFields): Promise
   return eventSchema.parse(await response.json());
 }
 
-/** DELETE /api/events/:id with the version the caller last saw. */
-export async function deleteEvent(id: number, version: number): Promise<void> {
-  const body: EventDelete = { version };
+/**
+ * DELETE /api/events/:id with the version the caller last saw. A series also needs the part of it
+ * to delete.
+ */
+export async function deleteEvent(id: number, version: number, target: SeriesTarget = {}): Promise<void> {
+  const body: EventDelete = { ...target, version };
   await request(eventPath(id), jsonInit("DELETE", body));
 }
 
