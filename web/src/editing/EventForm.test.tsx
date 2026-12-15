@@ -1,5 +1,5 @@
 import { TITLE_MAX_LENGTH, type CalendarEvent } from "@calendar/shared";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createMockServer, type MockServer } from "../api/mockServer";
@@ -532,5 +532,483 @@ describe("EventForm on one date of a series", () => {
 
     await vi.waitFor(() => expect(screen.getByRole("group", { name: "Your earlier text" })).toBeInTheDocument());
     expect(dateInput()).toHaveValue("2030-03-11");
+  });
+});
+
+describe("EventForm repeat fields", () => {
+  const repeatSelect = () => screen.getByRole("combobox", { name: "Repeats" });
+  const summaryLine = () => repeatSelect().closest(".event-form__repeat")!.querySelector(".event-form__summary")!;
+
+  /** Saturday 12 December 2026, the date of the design's examples. */
+  function renderOn(date: Date) {
+    render(<EventForm mode="new" initialDate={date} onSaved={onSaved} onClose={onClose} />, { wrapper: TestSession });
+  }
+
+  async function choose(label: string) {
+    await userEvent.selectOptions(repeatSelect(), label);
+  }
+
+  test("sits between the date and time fields and Who is it for, and offers each choice", () => {
+    renderNew();
+    const fields = [endTimeInput(), repeatSelect(), screen.getByRole("group", { name: "Who is it for" })];
+    for (let index = 1; index < fields.length; index += 1) {
+      expect(fields[index - 1].compareDocumentPosition(fields[index])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    expect(within(repeatSelect()).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Does not repeat",
+      "Every day",
+      "Every week",
+      "Every month",
+      "Every year",
+      "Custom…",
+    ]);
+    expect(repeatSelect()).toHaveValue("none");
+  });
+
+  test("keeps a line for the rule in words while there is none, so that nothing below it moves", () => {
+    renderNew();
+    expect(summaryLine()).toHaveTextContent("");
+    expect(summaryLine()).toHaveAttribute("aria-live", "polite");
+    expect(readComponentCss("../editing/EventForm")).toMatch(/\.event-form__summary\s*\{\s*min-height: 1lh;/);
+  });
+
+  test("Every week on a Saturday says so in words", async () => {
+    renderOn(new Date(2026, 11, 12));
+    await choose("Every week");
+    expect(summaryLine()).toHaveTextContent("Every week on Sat");
+  });
+
+  test("Custom offers the number and unit, weekday toggles and the ends", async () => {
+    renderOn(new Date(2026, 11, 12));
+    await choose("Custom…");
+    expect(screen.getByLabelText("Repeat every")).toHaveValue(1);
+    expect(screen.getByLabelText("Unit")).toHaveValue("week");
+    expect(screen.getByRole("button", { name: "Saturday" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Monday" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("radio", { name: "Never" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "On date" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "After" })).not.toBeChecked();
+    expect(screen.getByLabelText("Number of times")).toHaveValue(10);
+  });
+
+  test("the summary follows the custom fields", async () => {
+    renderOn(new Date(2026, 11, 12));
+    await choose("Custom…");
+    change(screen.getByLabelText("Repeat every"), "2");
+    await userEvent.click(screen.getByRole("button", { name: "Monday" }));
+    await userEvent.click(screen.getByRole("radio", { name: "After" }));
+    change(screen.getByLabelText("Number of times"), "6");
+    expect(summaryLine()).toHaveTextContent("Every 2 weeks on Mon, Sat, 6 times");
+    expect(screen.getByLabelText("Unit")).toHaveDisplayValue("weeks");
+  });
+
+  test("monthly offers the day of the month and the weekday of it", async () => {
+    renderOn(new Date(2026, 11, 12));
+    await choose("Custom…");
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "month");
+    const where = screen.getByLabelText("Repeats on");
+    expect(within(where).getAllByRole("option").map((option) => option.textContent)).toEqual(["Day 12", "The second Saturday"]);
+    await userEvent.selectOptions(where, "The second Saturday");
+    expect(summaryLine()).toHaveTextContent("Every month on the second Saturday");
+  });
+
+  test("yearly says which day it repeats on and to change the date above", async () => {
+    renderOn(new Date(2026, 11, 12));
+    await choose("Custom…");
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "year");
+    expect(screen.getByText("Repeats on 12 December. Change the date above to move it.")).toBeInTheDocument();
+  });
+
+  test("a new event with a weekly repeat is saved as a series without a scope", async () => {
+    renderOn(new Date(2030, 2, 4));
+    await userEvent.type(titleInput(), "Choir");
+    await choose("Every week");
+    const saved = await savedEvent();
+    expect(saved).toMatchObject({ repeat: { freq: "week", days: [0] } });
+    expect(server.changeLog()[0]).toMatchObject({ scope: null, occurrenceDate: null });
+  });
+
+  test("a one-off may be given a repeat", async () => {
+    renderEdit();
+    await choose("Every day");
+    expect(await savedEvent()).toMatchObject({ id: seeded.id, repeat: { freq: "day", every: 1 } });
+  });
+
+  test("a series' rule opens as a preset only when it is nothing more", async () => {
+    const plain = { freq: "week" as const, every: 1, days: [0], monthBy: "date" as const, ends: "never" as const };
+    const first = server.seed({ title: "Choir", start: at(4, 9), end: at(4, 10), timeZone: TEST_TIME_ZONE, repeat: plain });
+    const second = server.seed({
+      title: "Bins",
+      start: at(4, 9),
+      end: at(4, 10),
+      timeZone: TEST_TIME_ZONE,
+      repeat: { ...plain, every: 2 },
+    });
+    const open = async (event: CalendarEvent) => (await (await server.fetch(`/api/events/${event.id}?occurrenceDate=2030-03-04`)).json()) as CalendarEvent;
+
+    const { unmount } = render(<EventForm mode="edit" event={await open(first)} onSaved={onSaved} onClose={onClose} />, { wrapper: TestSession });
+    await userEvent.click(screen.getByRole("radio", { name: "All events" }));
+    expect(repeatSelect()).toHaveValue("week");
+    unmount();
+
+    render(<EventForm mode="edit" event={await open(second)} onSaved={onSaved} onClose={onClose} />, { wrapper: TestSession });
+    await userEvent.click(screen.getByRole("radio", { name: "All events" }));
+    expect(repeatSelect()).toHaveValue("custom");
+    expect(screen.getByLabelText("Repeat every")).toHaveValue(2);
+  });
+});
+
+describe("EventForm custom repeat validation", () => {
+  const describedBy = (control: HTMLElement) => control.getAttribute("aria-describedby");
+
+  async function startCustom(date = new Date(2030, 2, 6)) {
+    render(<EventForm mode="new" initialDate={date} onSaved={onSaved} onClose={onClose} />, { wrapper: TestSession });
+    await userEvent.type(titleInput(), "Choir");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "Custom…");
+  }
+
+  test("an interval below 1 sends no request and is linked to the field", async () => {
+    await startCustom();
+    change(screen.getByLabelText("Repeat every"), "0");
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    expect(screen.getByLabelText("Repeat every")).toHaveAccessibleDescription("Say how often it repeats, 1 or more.");
+    expect(screen.getByLabelText("Repeat every")).toBeInvalid();
+  });
+
+  test("no weekday sends no request and says to pick one", async () => {
+    await startCustom();
+    await userEvent.click(screen.getByRole("button", { name: "Wednesday" }));
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    const message = screen.getByText("Pick at least one day to repeat on.");
+    const group = screen.getByRole("group", { name: "Repeats on" });
+    expect(describedBy(group)).toBe(message.id);
+  });
+
+  test("a count below 1 sends no request and is linked to the field", async () => {
+    await startCustom();
+    await userEvent.click(screen.getByRole("radio", { name: "After" }));
+    change(screen.getByLabelText("Number of times"), "0");
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    expect(screen.getByLabelText("Number of times")).toHaveAccessibleDescription("Say how many times it happens, 1 or more.");
+  });
+
+  test("a repeat end before the first day sends no request and is linked to the field", async () => {
+    await startCustom();
+    change(screen.getByLabelText("Repeat end date"), "2030-03-05");
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    expect(screen.getByLabelText("Repeat end date")).toHaveAccessibleDescription("Pick a repeat end date on or after the first day.");
+  });
+
+  test("a series that starts on a Wednesday, on Mondays only, ending the next day gives no date", async () => {
+    await startCustom();
+    await userEvent.click(screen.getByRole("button", { name: "Wednesday" }));
+    await userEvent.click(screen.getByRole("button", { name: "Monday" }));
+    change(screen.getByLabelText("Repeat end date"), "2030-03-07");
+    await userEvent.click(saveButton());
+    expect(server.requestCount()).toBe(0);
+    expect(screen.getByText("Pick a repeat end date on or after the first day.")).toBeInTheDocument();
+  });
+
+  test("fixing the rule and saving again sends the request", async () => {
+    await startCustom();
+    change(screen.getByLabelText("Repeat every"), "0");
+    await userEvent.click(saveButton());
+    change(screen.getByLabelText("Repeat every"), "2");
+    expect(screen.queryByText("Say how often it repeats, 1 or more.")).toBeNull();
+    expect(await savedEvent()).toMatchObject({ repeat: { freq: "week", every: 2 } });
+  });
+
+  test("a monthly weekday option names the rule's own weekday number while the date is unchanged", async () => {
+    // 23 February 2030 is the fourth Saturday and the last one, and the series was made on "last".
+    const last = { freq: "month" as const, every: 1, days: [], monthBy: "weekday" as const, nth: 5, ends: "never" as const };
+    const series = server.seed({
+      title: "Book club",
+      start: new Date(2030, 1, 23, 19).toISOString(),
+      end: null,
+      timeZone: TEST_TIME_ZONE,
+      repeat: last,
+    });
+    const occurrence = (await (await server.fetch(`/api/events/${series.id}?occurrenceDate=2030-02-23`)).json()) as CalendarEvent;
+    renderEdit(occurrence);
+    await userEvent.click(screen.getByRole("radio", { name: "All events" }));
+    const where = screen.getByLabelText("Repeats on");
+    expect(within(where).getAllByRole("option").map((option) => option.textContent)).toEqual(["Day 23", "The last Saturday"]);
+    expect(screen.getByRole("combobox", { name: "Repeats" })).toHaveTextContent("Custom…");
+
+    change(dateInput(), "2030-02-16");
+    expect(within(screen.getByLabelText("Repeats on")).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Day 16",
+      "The third Saturday",
+    ]);
+  });
+});
+
+describe("EventForm on a series occurrence", () => {
+  const weekly = { freq: "week" as const, every: 1, days: [0], monthBy: "date" as const, ends: "never" as const };
+
+  async function seedChoir(repeat = weekly) {
+    const series = server.seed({ title: "Choir", start: at(4, 9), end: at(4, 10), timeZone: TEST_TIME_ZONE, repeat });
+    return series;
+  }
+
+  async function occurrence(id: number, date: string): Promise<CalendarEvent> {
+    return (await (await server.fetch(`/api/events/${id}?occurrenceDate=${date}`)).json()) as CalendarEvent;
+  }
+
+  /** The stored events other than the one every test starts with. */
+  const others = () => server.events().filter((event) => event.id !== seeded.id);
+
+  const scopeOption = (name: string) => screen.getByRole("radio", { name });
+
+  test("opens on This event, with the choice labelled above the fields and no repeat field", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    const group = screen.getByRole("radiogroup", { name: "This event repeats. Change or delete" });
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "This event",
+      "This and following",
+      "All events",
+    ]);
+    expect(scopeOption("This event")).toHaveAttribute("aria-checked", "true");
+    expect(group.compareDocumentPosition(titleInput())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(dateInput()).toHaveValue("2030-03-11");
+    expect(screen.queryByRole("combobox", { name: "Repeats" })).toBeNull();
+    expect(screen.getByText("Only this date changes. Pick another choice above to change how it repeats.")).toBeInTheDocument();
+  });
+
+  test("a one-off has no such choice", () => {
+    renderEdit();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+  });
+
+  test("All events shows the series' rule", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    await userEvent.click(scopeOption("All events"));
+    expect(screen.getByRole("combobox", { name: "Repeats" })).toHaveValue("week");
+    expect(screen.getByText("Every week on Mon")).toBeInTheDocument();
+    expect(screen.queryByText(/Only this date changes/)).toBeNull();
+  });
+
+  test("This event saves that date alone, with no rule", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    await userEvent.type(titleInput(), " practice");
+    expect(await savedEvent()).toMatchObject({ title: "Choir practice", repeat: null });
+    expect(server.changeLog()[0]).toMatchObject({ scope: "one", occurrenceDate: "2030-03-11" });
+  });
+
+  test("All events with the rule changed changes the whole series and keeps its first date", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    await userEvent.click(scopeOption("All events"));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "Custom…");
+    change(screen.getByLabelText("Repeat every"), "2");
+    expect(await savedEvent()).toMatchObject({ id: series.id, start: at(4, 9), repeat: { freq: "week", every: 2, days: [0] } });
+    expect(server.changeLog()[0]).toMatchObject({ scope: "all", occurrenceDate: "2030-03-11" });
+    expect(others()).toHaveLength(1);
+  });
+
+  test("This and following ends the series before the date and starts a new one", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    await userEvent.click(scopeOption("This and following"));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "Every day");
+    await savedEvent();
+    expect(server.changeLog()[0]).toMatchObject({ scope: "following", occurrenceDate: "2030-03-11" });
+    const stored = others();
+    expect(stored).toHaveLength(2);
+    expect(stored.find((event) => event.id === series.id)?.repeat).toMatchObject({ ends: "date", until: "2030-03-10" });
+    expect(stored.find((event) => event.id !== series.id)).toMatchObject({ start: at(11, 9), repeat: { freq: "day" } });
+  });
+
+  test("an unchanged save for all events leaves the series as it was", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    await userEvent.click(scopeOption("All events"));
+    await savedEvent();
+    expect(others()).toMatchObject([{ id: series.id, start: at(4, 9), end: at(4, 10), repeat: weekly }]);
+  });
+
+  test("Delete gives the chosen scope to the caller", async () => {
+    const series = await seedChoir();
+    const onDelete = vi.fn();
+    const event = await occurrence(series.id, "2030-03-11");
+    render(<EventForm mode="edit" event={event} onSaved={onSaved} onClose={onClose} onDelete={onDelete} />, { wrapper: TestSession });
+    await userEvent.click(scopeOption("This and following"));
+    await userEvent.click(screen.getByRole("button", { name: "Delete event" }));
+    expect(onDelete).toHaveBeenCalledWith(event, "following");
+  });
+
+  test("reloading after a clash shows that occurrence as now saved, on This event", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    await userEvent.click(scopeOption("All events"));
+    // Another editor renames the series first.
+    await server.fetchAs("bob")(`/api/events/${series.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Choir (bob)",
+        start: series.start,
+        end: series.end,
+        allDay: false,
+        timeZone: TEST_TIME_ZONE,
+        people: [],
+        repeat: weekly,
+        scope: "all",
+        occurrenceDate: "2030-03-04",
+        version: 1,
+      }),
+    });
+    await userEvent.click(saveButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Reload their version" }));
+    await vi.waitFor(() => expect(titleInput()).toHaveValue("Choir (bob)"));
+    expect(dateInput()).toHaveValue("2030-03-11");
+    expect(scopeOption("This event")).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("reloading after the date was deleted says it was deleted and keeps the text", async () => {
+    const series = await seedChoir();
+    renderEdit(await occurrence(series.id, "2030-03-11"));
+    await userEvent.type(titleInput(), " practice");
+    await server.fetchAs("bob")(`/api/events/${series.id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version: 1, scope: "one", occurrenceDate: "2030-03-11" }),
+    });
+    await userEvent.click(saveButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Reload their version" }));
+    expect(await screen.findByText(/Someone deleted this event/)).toBeInTheDocument();
+    expect(titleInput()).toHaveValue("Choir practice");
+  });
+
+  test("the earlier text lists the repeat when it differs from the saved one", async () => {
+    renderEdit();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "Every week");
+    server.failNext(409);
+    await userEvent.click(saveButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Reload their version" }));
+    const earlier = await screen.findByRole("group", { name: "Your earlier text" });
+    expect(earlier).toHaveTextContent("Repeats: Every week on Mon");
+    expect(screen.getByRole("combobox", { name: "Repeats" })).toHaveValue("none");
+  });
+
+  test("the earlier text leaves the repeat out when it is the saved one", async () => {
+    renderEdit();
+    server.failNext(409);
+    await userEvent.click(saveButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Reload their version" }));
+    expect(await screen.findByRole("group", { name: "Your earlier text" })).not.toHaveTextContent("Repeats:");
+  });
+});
+
+describe("EventForm on a series from another time zone", () => {
+  const SERIES_ZONE = "Europe/London";
+  const saturdays = { freq: "week" as const, every: 1, days: [5], monthBy: "date" as const, ends: "never" as const };
+
+  beforeEach(() => {
+    vi.stubEnv("TZ", "America/New_York");
+  });
+
+  afterEach(() => {
+    vi.stubEnv("TZ", TEST_TIME_ZONE);
+    vi.unstubAllEnvs();
+  });
+
+  /** A London Saturday series that starts just after midnight, which is Friday evening in New York. */
+  async function openSaturdaySeries(timeZone = SERIES_ZONE) {
+    const series = server.seed({
+      title: "Market",
+      start: "2030-03-09T00:30:00.000Z",
+      end: "2030-03-09T01:30:00.000Z",
+      timeZone,
+      repeat: saturdays,
+    });
+    // Saturday 16 March in London.
+    const response = await server.fetch(`/api/events/${series.id}?occurrenceDate=2030-03-16`);
+    renderEdit((await response.json()) as CalendarEvent);
+    await userEvent.click(screen.getByRole("radio", { name: "All events" }));
+    return series;
+  }
+
+  const others = () => server.events().filter((event) => event.id !== seeded.id);
+
+  async function weekdaysAfterSave() {
+    await savedEvent();
+    const { repeat } = others()[0];
+    return repeat?.days;
+  }
+
+  test("a rule change keeps the Saturdays in London", async () => {
+    await openSaturdaySeries();
+    expect(screen.getByRole("combobox", { name: "Repeats" })).toHaveValue("week");
+    expect(screen.getByText("Every week on Fri")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "Custom…");
+    await userEvent.click(screen.getByRole("radio", { name: "After" }));
+    change(screen.getByLabelText("Number of times"), "8");
+
+    expect(await weekdaysAfterSave()).toEqual([5]);
+    expect(others()[0]).toMatchObject({ timeZone: SERIES_ZONE, repeat: { ends: "count", count: 8 } });
+  });
+
+  test("a time change keeps the dates removed earlier removed", async () => {
+    const series = await openSaturdaySeries();
+    // Someone removed the Saturday after, 23 March, before this change.
+    await server.fetchAs("bob")(`/api/events/${series.id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version: 1, scope: "one", occurrenceDate: "2030-03-23" }),
+    });
+    const stored = others()[0];
+    cleanup();
+    const response = await server.fetch(`/api/events/${series.id}?occurrenceDate=2030-03-16`);
+    renderEdit((await response.json()) as CalendarEvent);
+    await userEvent.click(screen.getByRole("radio", { name: "All events" }));
+    expect(stored.version).toBe(2);
+
+    change(timeInput(), "21:00");
+    await savedEvent();
+
+    const range = { from: "2030-03-01T00:00:00.000Z", to: "2030-04-10T00:00:00.000Z" };
+    const listed = (await (await server.fetch(`/api/events?${new URLSearchParams(range)}`)).json()) as { events: CalendarEvent[] };
+    const market = listed.events.filter((event) => event.id === series.id);
+    expect(market.map((event) => event.occurrenceDate)).toEqual(["2030-03-09", "2030-03-16", "2030-03-30", "2030-04-06"]);
+    expect(market[1].start).toBe("2030-03-16T01:00:00.000Z");
+  });
+
+  test("an unchanged save sends the series back as stored", async () => {
+    await openSaturdaySeries();
+    expect(await weekdaysAfterSave()).toEqual([5]);
+    expect(others()[0]).toMatchObject({ start: "2030-03-09T00:30:00.000Z", timeZone: SERIES_ZONE });
+  });
+
+  test("an all-day series keeps its Saturdays and its zone when its rule changes", async () => {
+    const series = server.seed({
+      title: "Fair",
+      start: "2030-03-09T00:00:00.000Z",
+      end: "2030-03-09T23:59:00.000Z",
+      allDay: true,
+      timeZone: SERIES_ZONE,
+      repeat: saturdays,
+    });
+    const response = await server.fetch(`/api/events/${series.id}?occurrenceDate=2030-03-16`);
+    renderEdit((await response.json()) as CalendarEvent);
+    await userEvent.click(screen.getByRole("radio", { name: "All events" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "Custom…");
+    change(screen.getByLabelText("Repeat every"), "2");
+
+    await savedEvent();
+
+    expect(others()[0]).toMatchObject({
+      start: "2030-03-09T00:00:00.000Z",
+      end: "2030-03-09T23:59:00.000Z",
+      timeZone: SERIES_ZONE,
+      repeat: { every: 2, days: [5] },
+    });
   });
 });

@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "@calendar/shared";
+import type { CalendarEvent, SeriesScope } from "@calendar/shared";
 import { useEffect, useRef, useState } from "react";
 import { AdminPage } from "../admin/AdminPage";
 import { DeviceAccount, TabBar, ThemeSwitch } from "../components";
@@ -50,7 +50,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
   const [initial] = useState(() => readQuery());
   const pageRef = useRef<CalendarPageHandle>(null);
   const [openForm, setOpenForm] = useState<OpenForm | undefined>();
-  const [deleting, setDeleting] = useState<CalendarEvent | undefined>();
+  const [deleting, setDeleting] = useState<{ event: CalendarEvent; scope: SeriesScope } | undefined>();
   const log = useChangeLog(CHANGE_LIMIT);
   const reloadLog = log.reload;
   const isLogUnreachable = log.status === "error" && Boolean(log.error?.isNetworkFailure);
@@ -113,12 +113,13 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
           onClose={closeForm}
           onSaved={onSaved}
           onOutdated={onOutdated}
-          onDelete={setDeleting}
+          onDelete={(event, scope) => setDeleting({ event, scope })}
         />
       )}
       {deleting && (
         <DeleteDialog
-          event={deleting}
+          event={deleting.event}
+          scope={deleting.scope}
           onCancel={() => setDeleting(undefined)}
           onDeleted={finishDelete}
           onStale={finishDelete}

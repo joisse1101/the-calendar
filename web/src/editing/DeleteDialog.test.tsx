@@ -39,3 +39,36 @@ test("deletes only the opened date of a series", async () => {
   expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope: "one", occurrenceDate: "2030-03-11" });
   expect(server.events()).toMatchObject([{ id: 1, version: 2 }]);
 });
+
+test.each([
+  ["one" as const, 'This removes "Choir" for everyone. Only the one on 11 Mar. The change is recorded under alice.'],
+  ["following" as const, 'This removes "Choir" for everyone. The one on 11 Mar and every one after it. The change is recorded under alice.'],
+  ["all" as const, 'This removes "Choir" for everyone. Every event in the series. The change is recorded under alice.'],
+])("says what goes for the scope %s and sends it with the date", async (scope, message) => {
+  const server = createMockServer();
+  vi.stubGlobal("fetch", server.fetch);
+  const repeat = { freq: "week" as const, every: 1, days: [0], monthBy: "date" as const, ends: "never" as const };
+  server.seed({ title: "Choir", start: "2030-03-04T09:00:00.000Z", end: "2030-03-04T10:00:00.000Z", timeZone: "UTC", repeat });
+  const occurrence = (await (await server.fetch("/api/events/1?occurrenceDate=2030-03-11")).json()) as CalendarEvent;
+  render(<DeleteDialog event={occurrence} scope={scope} onCancel={vi.fn()} onDeleted={vi.fn()} onStale={vi.fn()} />, {
+    wrapper: TestSession,
+  });
+
+  expect(screen.getByRole("dialog")).toHaveAccessibleDescription(message);
+  await userEvent.click(screen.getByRole("button", { name: "Delete event" }));
+
+  await vi.waitFor(() => expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope, occurrenceDate: "2030-03-11" }));
+});
+
+test("names no part of the event for a one-off", async () => {
+  const server = createMockServer();
+  vi.stubGlobal("fetch", server.fetch);
+  const event = server.seed({ title: "Standup", start: "2030-03-04T09:00:00.000Z", end: null });
+  render(<DeleteDialog event={event} scope="all" onCancel={vi.fn()} onDeleted={vi.fn()} onStale={vi.fn()} />, {
+    wrapper: TestSession,
+  });
+
+  expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+    'This removes "Standup" for everyone. The change is recorded under alice.',
+  );
+});

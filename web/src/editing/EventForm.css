@@ -8,6 +8,8 @@
   box-sizing: border-box;
   padding: var(--panel-pad);
   width: var(--form-width);
+  max-height: var(--form-max-height);
+  overflow-y: auto;
 }
 
 .event-form::backdrop {
@@ -169,6 +171,113 @@
   outline-offset: var(--space-1);
 }
 
+/* The repeat fields keep the form's rhythm; the box around the custom ones is as in the design. */
+.event-form__repeat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The line keeps one line of height while it is empty, so choosing "Does not repeat" moves nothing. */
+.event-form__summary {
+  min-height: 1lh;
+  margin: 0;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.event-form__repeat > .event-form__summary {
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.event-form__repeatbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.event-form__inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-form__inline > .event-form__input--short,
+.event-form__inline > .event-form__input--medium {
+  width: var(--field-short);
+}
+
+.event-form__inline > .event-form__input--medium {
+  width: var(--field-medium);
+}
+
+.event-form__inline > .event-form__input--auto {
+  width: auto;
+}
+
+.event-form__bare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-tight);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.event-form__bare legend {
+  padding: 0;
+  margin-bottom: var(--gap-tight);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+
+.event-form__radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.event-form__radio input {
+  accent-color: var(--brand-accent);
+  margin: 0;
+}
+
+.event-form__weekpick {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.event-form__weekday {
+  min-height: var(--tap);
+  padding: 0;
+  font-family: var(--font-family-body);
+  font-size: var(--font-sm);
+  color: var(--text-main);
+  background: var(--bg-surface);
+  border: var(--hairline) solid var(--input-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* Colour and outline show the choice; the weight stays, so that pressing a day moves nothing. */
+.event-form__weekday[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--brand-accent) 18%, var(--bg-surface));
+  border-color: var(--brand-accent);
+  box-shadow: inset 0 0 0 var(--hairline) var(--brand-accent);
+}
+
+.event-form__weekday:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--space-1);
+}
+
 .event-form__error {
   margin: 0;
   color: var(--color-danger);
@@ -226,8 +335,15 @@
 @media (pointer: coarse) {
   .event-form__reload,
   .event-form__input,
+  .event-form__weekday,
+  .event-form__radio,
   .event-form__clear::before {
     min-height: var(--tap);
     min-width: var(--tap);
+  }
+
+  /* Seven targets of the tap size wrap to a second row on a narrow screen instead of shrinking. */
+  .event-form__weekpick {
+    grid-template-columns: repeat(auto-fit, minmax(var(--tap), 1fr));
   }
 }

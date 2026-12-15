@@ -1,18 +1,39 @@
-import type { CalendarEvent, ChangeLogEntry } from "@calendar/shared";
+import type { CalendarEvent, ChangeLogEntry, SeriesScope } from "@calendar/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import { createEvent, getEvent, listChangeLog, updateEvent } from "../api/client";
 import { ApiError } from "../api/errors";
-import { Button, EditorBadge, PeoplePicker, Sheet, Switch } from "../components";
+import { Button, EditorBadge, PeoplePicker, Sheet, Switch, ViewSelector } from "../components";
 import { useViewport } from "../hooks/useViewport";
 import { formatSelectedDay } from "../lib/calendarDates";
+import { describeRepeat } from "../lib/describeRepeat";
 import { peopleText, withoutNewlyDisabled } from "../lib/eventPeople";
 import { firstName } from "../lib/people";
 import { useSession, useSessionNames } from "../session/SessionContext";
 import { CHANGE_LIMIT } from "./ChangeList";
 import { dateToInput, inputsToDate } from "./localDateTime";
+import { RepeatFields } from "./RepeatFields";
+import {
+  customFrom,
+  isDateInput,
+  isOccurrence,
+  END_MESSAGE,
+  nthFor,
+  repeatErrorsOf,
+  showsRepeatFields,
+  summaryRule,
+  type RepeatField,
+  type RepeatValues,
+} from "./repeatValues";
 import { seriesTargetOf } from "./seriesTargetOf";
 import { StaleMessage } from "./StaleMessage";
-import { DEFAULT_TIME, validateForm, whenValuesOf, type FormErrors, type FormValues } from "./validateForm";
+import {
+  DEFAULT_TIME,
+  repeatValuesFor,
+  validateForm,
+  whenValuesOf,
+  type FormErrors,
+  type FormValues,
+} from "./validateForm";
 import "./EventForm.css";
 
 export type EventFormProps = {
@@ -30,8 +51,8 @@ export type EventFormProps = {
       event: CalendarEvent;
       /** Who last changed the event, when the change log tells. */
       lastEditor?: string;
-      /** When given, the form shows a Delete button that calls it with the event. */
-      onDelete?: (event: CalendarEvent) => void;
+      /** When given, the form shows a Delete button that calls it with the event and the scope chosen. */
+      onDelete?: (event: CalendarEvent, scope: SeriesScope) => void;
     }
 );
 
@@ -39,15 +60,50 @@ type SaveFailure =
   | { kind: "stale"; change?: ChangeLogEntry; reloadFailed?: boolean }
   | { kind: "deleted" }
   | { kind: "names-changed" }
+  | { kind: "repeat-refused" }
   | { kind: "rate-limited" }
   | { kind: "failed"; title: string };
 
+const SCOPE_OPTIONS: ReadonlyArray<{ value: SeriesScope; label: string }> = [
+  { value: "one", label: "This event" },
+  { value: "following", label: "This and following" },
+  { value: "all", label: "All events" },
+];
+
+const NO_REPEAT_TEXT = "Does not repeat";
+
+const SCOPE_ONE_TEXT = "Only this date changes. Pick another choice above to change how it repeats.";
+
 function valuesForNewEvent(date: Date): FormValues {
-  return { title: "", date: dateToInput(date), endDate: "", time: DEFAULT_TIME, endTime: "", allDay: false, people: [] };
+  const day = dateToInput(date);
+  return {
+    title: "",
+    date: day,
+    endDate: "",
+    time: DEFAULT_TIME,
+    endTime: "",
+    allDay: false,
+    people: [],
+    repeat: "none",
+    custom: customFrom(null, day),
+    scope: "one",
+  };
 }
 
 function valuesFromEvent(event: CalendarEvent): FormValues {
-  return { title: event.title, ...whenValuesOf(event), people: event.people };
+  return { title: event.title, ...whenValuesOf(event), people: event.people, ...repeatValuesFor(event) };
+}
+
+/**
+ * The repeat rule in words as `values` say it: "" when there is none to say, undefined when the
+ * repeat fields are hidden. `from` is the event the form opened on.
+ */
+function repeatSummary(values: FormValues, from: CalendarEvent | undefined): string | undefined {
+  if (!showsRepeatFields(values.scope, from)) return undefined;
+  if (!isDateInput(values.date) || Object.keys(repeatErrorsOf(values)).length > 0) return "";
+  const opened = from && { date: whenValuesOf(from).date, repeat: from.repeat };
+  const rule = summaryRule(values, opened);
+  return rule ? describeRepeat(rule, values.date) : "";
 }
 
 /** `title` is what was being saved, so the message can name it. */
@@ -59,6 +115,10 @@ function toFailure(error: unknown, title: string): SaveFailure {
     return { kind: "names-changed" };
   }
   if (error instanceof ApiError && error.isRateLimited) return { kind: "rate-limited" };
+  // The server found that the rule gives no date once the series' own dates are counted.
+  if (error instanceof ApiError && error.status === 400 && error.message.startsWith("repeat:")) {
+    return { kind: "repeat-refused" };
+  }
   return { kind: "failed", title };
 }
 
@@ -89,8 +149,14 @@ function timesText({ allDay, time, endTime }: FormValues): string {
   return endTime ? `${start} to ${endTime}` : start;
 }
 
-/** The person's text in the words the page uses for dates, times and people. */
-function EarlierText({ values }: { values: FormValues }) {
+/** What the person had typed before a reload; `repeat` is its rule in words, when that differs from the saved one. */
+interface Earlier {
+  values: FormValues;
+  repeat?: string;
+}
+
+/** The person's text in the words the page uses for dates, times, repeats and people. */
+function EarlierText({ values, repeat }: Earlier) {
   const names = useSessionNames();
   return (
     <div role="group" aria-label="Your earlier text" className="event-form__earlier">
@@ -98,6 +164,7 @@ function EarlierText({ values }: { values: FormValues }) {
       <p className="event-form__earlier-line">Title: {values.title}</p>
       <p className="event-form__earlier-line">Date: {daysText(values)}</p>
       <p className="event-form__earlier-line">Time: {timesText(values)}</p>
+      {repeat !== undefined && <p className="event-form__earlier-line">Repeats: {repeat}</p>}
       <p className="event-form__earlier-line">For: {peopleText(values.people, names)}</p>
     </div>
   );
@@ -105,6 +172,9 @@ function EarlierText({ values }: { values: FormValues }) {
 
 /** The fields in the order their validation messages are listed. */
 const FIELD_ORDER = ["title", "date", "endDate", "time", "endTime"] as const;
+
+/** The repeat fields' messages, in the order the fields come. */
+const REPEAT_FIELD_ORDER: readonly RepeatField[] = ["repeatEvery", "repeatDays", "repeatEnd", "repeatCount"];
 
 interface ControlAttributes {
   id: string;
@@ -173,7 +243,7 @@ export function EventForm(props: EventFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
   // The person's text from before "Reload their version", kept read-only for copying until the form closes.
-  const [earlierText, setEarlierText] = useState<FormValues | undefined>();
+  const [earlierText, setEarlierText] = useState<Earlier | undefined>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const errorIdBase = useId();
@@ -181,6 +251,13 @@ export function EventForm(props: EventFormProps) {
   const { name: editor, names, refresh } = useSession();
   // Worked out on each render, so that a session that answers later drops a name disabled since.
   const people = withoutNewlyDisabled(values.people, base?.people ?? [], names);
+  const openedDate = base ? whenValuesOf(base).date : undefined;
+  const isShown = showsRepeatFields(values.scope, base);
+  const summary = repeatSummary(values, base) ?? "";
+  const repeatMessages = REPEAT_FIELD_ORDER.flatMap((field) => {
+    const text = errors[field];
+    return text ? [{ field, text }] : [];
+  });
   const lastEditor = props.mode === "edit" ? props.lastEditor : undefined;
 
   useEffect(() => {
@@ -201,6 +278,11 @@ export function EventForm(props: EventFormProps) {
     setErrors({});
   }
 
+  function setRepeat(patch: Partial<RepeatValues>) {
+    setValues((previous) => ({ ...previous, ...patch }));
+    setErrors({});
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving) return;
@@ -215,12 +297,13 @@ export function EventForm(props: EventFormProps) {
     setIsSaving(true);
     try {
       const saved = base
-        ? await updateEvent(base.id, { ...result.fields, ...seriesTargetOf(base), version: base.version })
+        ? await updateEvent(base.id, { ...result.fields, ...seriesTargetOf(base, values.scope), version: base.version })
         : await createEvent(result.fields);
       onSaved(saved);
     } catch (error: unknown) {
       const next = toFailure(error, result.fields.title);
       if (next.kind === "stale" && base) next.change = await newestChange(base.id);
+      if (next.kind === "repeat-refused") setErrors({ repeatEnd: END_MESSAGE });
       setFailure(next);
       if (next.kind === "names-changed") refresh();
       if (next.kind === "stale" || next.kind === "deleted") onOutdated?.();
@@ -235,9 +318,14 @@ export function EventForm(props: EventFormProps) {
     setIsReloading(true);
     try {
       const latest = await getEvent(base.id, base.occurrenceDate ?? undefined);
-      setEarlierText({ ...values, people });
+      const reloaded = valuesFromEvent(latest);
+      const earlier = repeatSummary({ ...values, people }, base);
+      // The saved rule in words is what the earlier one is compared with, whichever scope is chosen.
+      const saved = repeatSummary({ ...reloaded, scope: "all" }, latest) ?? "";
+      const isDifferent = earlier !== undefined && earlier !== saved;
+      setEarlierText({ values: { ...values, people }, repeat: isDifferent ? earlier || NO_REPEAT_TEXT : undefined });
       setBase(latest);
-      setValues(valuesFromEvent(latest));
+      setValues(reloaded);
       setErrors({});
       setFailure(undefined);
     } catch (error: unknown) {
@@ -284,6 +372,15 @@ export function EventForm(props: EventFormProps) {
         </span>
         {lastEditor && <span className="event-form__last-by">Last changed by {firstName(lastEditor)}</span>}
       </div>
+      {isOccurrence(base) && (
+        <ViewSelector
+          label="This event repeats. Change or delete"
+          showLabel
+          value={values.scope}
+          onChange={(scope) => setField("scope", scope)}
+          options={SCOPE_OPTIONS}
+        />
+      )}
       <Field
         label="Title"
         errorId={errorIdOf("title")}
@@ -372,6 +469,20 @@ export function EventForm(props: EventFormProps) {
           {errors[field]}
         </p>
       ))}
+      {isShown ? (
+        <RepeatFields
+          date={values.date}
+          repeat={values.repeat}
+          custom={values.custom}
+          nth={nthFor(values.date, openedDate, base?.repeat)}
+          summary={summary}
+          errorIdOf={errorIdOf}
+          messages={repeatMessages}
+          onChange={setRepeat}
+        />
+      ) : (
+        <p className="event-form__summary">{SCOPE_ONE_TEXT}</p>
+      )}
       <PeoplePicker
         label="Who is it for"
         value={people}
@@ -389,7 +500,7 @@ export function EventForm(props: EventFormProps) {
         />
       )}
       {isDeleted && <StaleMessage kind="deleted" />}
-      {earlierText && <EarlierText values={earlierText} />}
+      {earlierText && <EarlierText {...earlierText} />}
       {failure?.kind === "names-changed" && (
         <p role="alert" className="event-form__error">
           The list of names changed. Check who this is for and save again.
@@ -411,7 +522,7 @@ export function EventForm(props: EventFormProps) {
             variant="danger"
             className="event-form__delete"
             disabled={isDeleted}
-            onClick={() => props.onDelete?.(base ?? props.event)}
+            onClick={() => props.onDelete?.(base ?? props.event, values.scope)}
           >
             {isPhone ? "Delete" : "Delete event"}
           </Button>

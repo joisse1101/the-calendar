@@ -402,3 +402,79 @@ describe("CalendarApp last editor", () => {
     expect(await main().findByText("Last changed by bob")).toBeInTheDocument();
   });
 });
+
+describe("CalendarApp deletion of part of a series", () => {
+  const weekly = { freq: "week" as const, every: 1, days: [0], monthBy: "date" as const, ends: "never" as const };
+
+  /** Opens Monday 11 March of a weekly "Choir" and asks to delete it with `scope` chosen. */
+  async function askToDelete(scope: "This event" | "This and following" | "All events") {
+    server = createMockServer([{ title: "Choir", start: at(4, 9), end: at(4, 10), timeZone: TEST_TIME_ZONE, repeat: weekly }]);
+    vi.stubGlobal("fetch", server.fetch);
+    render(<CalendarApp initialDate={new Date(2030, 2, 11)} initialView="day" />, { wrapper: TestSession });
+    await userEvent.click(await afterEffects(screen.findByRole("button", { name: /Choir/ })));
+    const form = screen.getByRole("dialog", { name: "Edit event" });
+    await userEvent.click(within(form).getByRole("radio", { name: scope }));
+    await userEvent.click(within(form).getByRole("button", { name: "Delete event" }));
+    return screen.getByRole("dialog", { name: "Delete this event?" });
+  }
+
+  test("This event names the one date and removes only it", async () => {
+    const dialog = await askToDelete("This event");
+    expect(dialog).toHaveAccessibleDescription(
+      'This removes "Choir" for everyone. Only the one on 11 Mar. The change is recorded under alice.',
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope: "one", occurrenceDate: "2030-03-11" });
+    expect(server.events()).toMatchObject([{ id: 1, repeat: weekly }]);
+  });
+
+  test("This and following names the date and every one after it and ends the series before it", async () => {
+    const dialog = await askToDelete("This and following");
+    expect(dialog).toHaveAccessibleDescription(
+      'This removes "Choir" for everyone. The one on 11 Mar and every one after it. The change is recorded under alice.',
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope: "following", occurrenceDate: "2030-03-11" });
+    expect(server.events()).toMatchObject([{ id: 1, repeat: { ends: "date", until: "2030-03-10" } }]);
+  });
+
+  test("All events says every event in the series and removes it", async () => {
+    const dialog = await askToDelete("All events");
+    expect(dialog).toHaveAccessibleDescription(
+      'This removes "Choir" for everyone. Every event in the series. The change is recorded under alice.',
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(server.changeLog()[0]).toMatchObject({ action: "removed", scope: "all", occurrenceDate: "2030-03-11" });
+    expect(server.events()).toEqual([]);
+  });
+
+  test("a series that changed meanwhile is not deleted and the dialog says so", async () => {
+    const dialog = await askToDelete("All events");
+    await server.fetchAs("bob")("/api/events/1", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Choir (bob)",
+        start: at(4, 9),
+        end: at(4, 10),
+        allDay: false,
+        timeZone: TEST_TIME_ZONE,
+        people: [],
+        repeat: weekly,
+        scope: "all",
+        occurrenceDate: "2030-03-11",
+        version: 1,
+      }),
+    });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete event" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("This event changed meanwhile, so it was not deleted.");
+    expect(server.events()).toHaveLength(1);
+  });
+});
