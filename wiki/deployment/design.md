@@ -57,6 +57,12 @@ Only an admin can register a device, so the first one is added from outside the 
 
 `sqlite3` runs on the Pi rather than in the calendar's image, which does not have it. It runs with `sudo`, because the database belongs to the calendar's service account. Writing to the database does not change its owner. Assumed: SQLite, run as `root`, gives the journal file it makes during a write the database's owner, as its source code does.
 
+### The camera feed
+
+The calendar can show footage from a camera that saves into an OMV shared folder, through `CAMERA_FEED_DIR`. Three layers keep the calendar from changing that footage: `compose.yaml` mounts the folder read-only, the service account gets only read and enter permission through an ACL (a list of named permissions on a folder), and the calendar's code never writes there. A mistake in one layer still leaves the other two, and the footage is something the camera must keep writing, so a write by the calendar would be worse than a missing picture. The account is not added to the share's group, because OMV groups often can write. The container runs as `CALENDAR_UID` and `CALENDAR_GID`, so the host's permissions for that account decide what it can read.
+
+A mount needs a source, and a short-syntax line with an empty source is rejected by compose, which would break every install that does not use the feed and the start-up check. So when `CAMERA_FEED_DIR` is empty the line falls back to the data folder that is already mounted, read-only. Nothing reads it, because `CAMERA_FEED` is empty then, and it makes no new host folder. A separate override file was passed over because it makes the update steps longer and a forgotten file silently turns the camera off. An invented placeholder folder was passed over because Docker would create it on the Pi as `root`.
+
 ### Names
 
 On the home network a small script, run by one `avahi-alias@<name>` unit per name, announces `<name>.local` with the address of the network that holds the default route. A name server for the home network was passed over because the router cannot hand it out.
@@ -74,3 +80,5 @@ A release can change the database as it starts, and going back to an earlier one
 Checked, before the start-up check registered a device: it passed on a development machine under Docker Desktop with an x86 image and with an emulated ARM 64-bit image, and failed when the proxy was changed to pass a forged header on. Checked against the files: the workflow's jobs and permissions.
 
 Checked, also before that: the workflow's `check` job, with its start-up check, passed on a pull request on GitHub's ARM 64-bit runner. Unchecked: the check that registers a device, with its `sudo sqlite3` command, has not run, and only the pull request run will run it. Its requests and the page's SQL passed against a server started without Docker, with Python's SQLite in place of `sqlite3`. Unchecked: the `publish` job has not run, so pushing the image and uploading the bundle are untested. Unchecked: nothing was run on a Raspberry Pi.
+
+Checked, for the camera feed: `docker compose config` with a made-up `.env` shows the read-only mount and the fallback described above. Unchecked: the ACL steps, the OMV screens and a real camera writing were not tried.
