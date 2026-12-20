@@ -53,6 +53,8 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
   // The query string supplies the date and view on first render and on reload; props win when given.
   const [initial] = useState(() => readQuery());
   const pageRef = useRef<CalendarPageHandle>(null);
+  // The phone's camera screen covers the tab bar; its back arrow brings it back.
+  const [isCameraScreen, setIsCameraScreen] = useState(false);
   const [openForm, setOpenForm] = useState<OpenForm | undefined>();
   const [deleting, setDeleting] = useState<{ event: CalendarEvent; scope: SeriesScope } | undefined>();
   const log = useChangeLog(CHANGE_LIMIT);
@@ -103,6 +105,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
         settings={isSettingsScreen ? <SettingsScreen /> : undefined}
         isLogUnreachable={isLogUnreachable}
         onReadRecovered={reloadLog}
+        onCameraScreenChange={setIsCameraScreen}
       />
       {openForm?.mode === "new" && (
         <EventForm mode="new" initialDate={openForm.date} onClose={closeForm} onSaved={onSaved} onOutdated={onOutdated} />
@@ -128,7 +131,7 @@ function CalendarAppBody(pageProps: CalendarAppProps) {
           onStale={finishDelete}
         />
       )}
-      {isPhone && <TabBar current={route} onNavigate={navigate} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} />}
+      {isPhone && !isCameraScreen && <TabBar current={route} onNavigate={navigate} isAdmin={isAdmin} onOpenAdmin={() => navigate("admin")} />}
     </>
   );
 }

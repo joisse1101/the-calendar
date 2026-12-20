@@ -65,6 +65,18 @@ export function describeItem(item: CameraItem): string {
   return `${item.kind === "video" ? "Video" : "Image"}, ${clockOf(item.time)}${length}`;
 }
 
+function countOf(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/** What a day holds, as its heading says: "6 videos, 7 images", "1 video" or "No footage". */
+export function summariseItems(items: readonly CameraItem[]): string {
+  const videos = items.filter((item) => item.kind === "video").length;
+  const images = items.length - videos;
+  const parts = [videos > 0 && countOf(videos, "video"), images > 0 && countOf(images, "image")].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : "No footage";
+}
+
 export function matchesFilter(item: CameraItem, filter: CameraFilter): boolean {
   return filter === "all" || item.kind === filter;
 }

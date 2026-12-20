@@ -13,6 +13,7 @@ import {
   dayRange,
   formatDayTitle,
   formatMonth,
+  formatShortDayTitle,
   formatWeekSpan,
   formatWeekTitle,
   monthGridDays,
@@ -22,6 +23,7 @@ import { isShownFor } from "../lib/eventPeople";
 import { toDayKey } from "../lib/groupByDay";
 import { useSessionNames } from "../session/SessionContext";
 import { CameraDay } from "./CameraDay";
+import { CameraKeyLine } from "./CameraMark";
 import { CameraSwitch, type DayMode } from "./CameraSwitch";
 import { DayView } from "./DayView";
 import { MonthView } from "./MonthView";
@@ -54,6 +56,8 @@ export interface CalendarPageProps {
   changes?: ReactNode;
   /** The Settings screen; while given it takes the calendar's place, under the title "Settings". */
   settings?: ReactNode;
+  /** Called when the phone's camera screen opens or closes; it covers the tab bar, so the app hides it. */
+  onCameraScreenChange?: (isOpen: boolean) => void;
   /** True when the change log could not be read because the server cannot be reached. */
   isLogUnreachable?: boolean;
   /** Called when the events are read again after the server could not be reached. */
@@ -105,6 +109,7 @@ function CalendarPageBody({
   settings,
   isLogUnreachable = false,
   onReadRecovered,
+  onCameraScreenChange,
   ref,
 }: CalendarPageProps) {
   const [chosenView, setView] = useState<View>(initialView);
@@ -129,6 +134,7 @@ function CalendarPageBody({
   const [dayMode, setDayMode] = useState<DayMode>("events");
   const hasCamera = camera.feed === "on";
   const isCameraChosen = hasCamera && dayMode === "camera";
+  const footageDays = hasCamera ? camera.days : undefined;
   // The offline banner's Retry reads the camera day again as well as the events.
   const [cameraReloads, setCameraReloads] = useState(0);
   function retryOffline() {
@@ -172,11 +178,19 @@ function CalendarPageBody({
   const viewProps = { events: shownEvents, date, onSelectEvent };
   // The Changes tab and the Settings screen each replace the calendar and its controls.
   const isChangesShown = changes !== undefined || settings !== undefined;
+  // On a phone Camera opens a screen of its own over the calendar, with a back arrow to it.
+  const isCameraScreen = isPhone && isCameraChosen && !isChangesShown;
+  useEffect(() => {
+    onCameraScreenChange?.(isCameraScreen);
+  }, [isCameraScreen]);
   const navigation = {
-    onPrevious: () => setDate(step(view, date, -1)),
-    onNext: () => setDate(step(view, date, 1)),
+    onPrevious: () => setDate(step(isCameraScreen ? "day" : view, date, -1)),
+    onNext: () => setDate(step(isCameraScreen ? "day" : view, date, 1)),
     onToday: () => setDate(new Date()),
+    unit: isCameraScreen ? "day" : undefined,
   };
+  const isCameraDayShown = !isPhone && view === "day" && isCameraChosen;
+  const hasKeyLine = !isPhone && hasCamera && view !== "day";
 
   function openDay(day: Date) {
     setDate(day);
@@ -185,7 +199,8 @@ function CalendarPageBody({
 
   return (
     <PageShell
-      title={settings !== undefined ? "Settings" : changes !== undefined ? "Recent changes" : periodTitle(view, date, isPhone)}
+      title={settings !== undefined ? "Settings" : changes !== undefined ? "Recent changes" : isCameraScreen ? formatShortDayTitle(date) : periodTitle(view, date, isPhone)}
+      back={isCameraScreen ? { label: "Back to the calendar", onBack: () => setDayMode("events") } : undefined}
       navigation={isChangesShown ? undefined : navigation}
       views={!isChangesShown && !isPhone && <ViewSelector value={view} onChange={setView} />}
       account={account}
@@ -204,7 +219,7 @@ function CalendarPageBody({
       aside={isChangesShown ? undefined : aside}
       offline={showOffline ? { onRetry: retryOffline } : undefined}
     >
-      {isPhone && !isChangesShown && (
+      {isPhone && !isChangesShown && !isCameraScreen && (
         <div className="calendar-page__tools">
           <ViewSelector options={PHONE_VIEWS} value={view} onChange={setView} />
           {canFilter && <PeopleFilterButton value={filter} onChange={setFilter} />}
@@ -222,7 +237,10 @@ function CalendarPageBody({
         ) : (
           peoplePicker
         )}
-        {showViews && !isPhone && <SelectedDay date={date} events={shownEvents} isUnread={isUnread} />}
+        {showViews && !isPhone && !isCameraDayShown && (
+          <SelectedDay date={date} events={shownEvents} isUnread={isUnread} hasFootage={footageDays?.has(toDayKey(date))} />
+        )}
+        {showViews && hasKeyLine && <CameraKeyLine />}
         {status === "loading" && !hasEverLoaded && !showOffline && (
           <p role="status" className="calendar-page__status">
             Loading events…
@@ -236,24 +254,39 @@ function CalendarPageBody({
             </Button>
           </div>
         )}
-        {showViews && isPhone && (
+        {showViews && isCameraScreen && (
+          <div className="calendar-page__camera-screen">
+            <CameraDay
+              date={date}
+              reloadToken={cameraReloads}
+              lead={(summary) => <SelectedDay date={date} events={shownEvents} summary={summary} modeSwitch={cameraSwitch} />}
+            />
+          </div>
+        )}
+        {showViews && isPhone && !isCameraScreen && (
           <PhoneCalendar
             {...viewProps}
             view={view === "week" ? "week" : "month"}
             isUnread={isUnread}
             modeSwitch={hasCamera ? cameraSwitch : undefined}
-            cameraDay={isCameraChosen ? <CameraDay date={date} reloadToken={cameraReloads} /> : undefined}
+            footageDays={footageDays}
             onSelectDate={setDate}
             onAddEvent={onAddEvent}
           />
         )}
         {showViews && !isPhone && view === "month" && (
-          <MonthView {...viewProps} onSelectDate={setDate} onOpenDay={openDay} />
+          <MonthView {...viewProps} footageDays={footageDays} onSelectDate={setDate} onOpenDay={openDay} />
         )}
         {showViews && !isPhone && view === "week" && (
-          <WeekView {...viewProps} isUnread={isUnread} onSelectDate={setDate} onAddEvent={onAddEvent} />
+          <WeekView {...viewProps} isUnread={isUnread} footageDays={footageDays} onSelectDate={setDate} onAddEvent={onAddEvent} />
         )}
-        {showViews && !isPhone && view === "day" && isCameraChosen && <CameraDay date={date} reloadToken={cameraReloads} />}
+        {showViews && isCameraDayShown && (
+          <CameraDay
+            date={date}
+            reloadToken={cameraReloads}
+            lead={(summary) => <SelectedDay date={date} events={shownEvents} summary={summary} />}
+          />
+        )}
         {showViews && !isPhone && view === "day" && !isCameraChosen && (
           <DayView {...viewProps} isUnread={isUnread} onAddEvent={onAddEvent} />
         )}

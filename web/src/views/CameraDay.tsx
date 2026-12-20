@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "../components";
 import { useCameraDay } from "../hooks/useCameraDay";
 import { useConnection } from "../hooks/useConnection";
 import { useViewport } from "../hooks/useViewport";
 import { formatDate } from "../lib/calendarDates";
-import { sortItems, type CameraFilter } from "../lib/cameraItems";
+import { sortItems, summariseItems, type CameraFilter } from "../lib/cameraItems";
 import { toDayKey } from "../lib/groupByDay";
 import { CameraThumbnails } from "./CameraThumbnails";
 import { CameraTimeline } from "./CameraTimeline";
@@ -15,6 +15,11 @@ export interface CameraDayProps {
   date: Date;
   /** Reads the day again each time this number changes; the page's offline banner uses it. */
   reloadToken?: number;
+  /**
+   * What stands above the camera day, such as the date's heading. It is given what the day holds,
+   * as "6 videos, 7 images" or "No footage", or null while that is not known (loading or unreadable).
+   */
+  lead?: (summary: string | null) => ReactNode;
 }
 
 /** The item picked on one day. A different day means nothing is picked. */
@@ -35,7 +40,7 @@ function targetMatches(event: KeyboardEvent, selector: string): boolean {
 }
 
 /** The camera's day: its timeline, the viewer and the thumbnails, or the state that stands in for them. */
-export function CameraDay({ date, reloadToken = 0 }: CameraDayProps) {
+export function CameraDay({ date, reloadToken = 0, lead }: CameraDayProps) {
   const day = toDayKey(date);
   const camera = useCameraDay(day);
   const { retry, status } = camera;
@@ -117,85 +122,88 @@ export function CameraDay({ date, reloadToken = 0 }: CameraDayProps) {
   }
 
   return (
-    <section aria-label={`Camera on ${label}`} className="camera-day" tabIndex={-1} onKeyDown={onKeyDown}>
-      <h3 className="camera-day__sr">Camera on {label}</h3>
-      {status === "loading" && (
-        <div role="status" className="camera-day__loading">
-          <span className="camera-day__loading-text">Loading camera footage</span>
-        </div>
-      )}
-      <section aria-labelledby="camera-timeline-title" className="camera-card">
-        <div className="camera-card__line">
-          <h3 id="camera-timeline-title" className="camera-card__title">
-            Timeline
-          </h3>
-          <span className="camera-card__note">00:00 to 24:00</span>
-        </div>
-        <CameraTimeline
-          items={items}
-          date={date}
-          selectedName={selected?.name}
-          isCompact={isPhone}
-          isLoading={status === "loading"}
-          onPick={(item) => setPicked({ day, name: item.name })}
-        />
-      </section>
-      {status === "loading" && <CameraDaySkeleton />}
-      {camera.status === "unreadable" && (
-        <div role="alert" className="camera-day__error">
-          <p>Can't read the feed folder. Check that it is available and try again.</p>
-          <Button variant="primary" onClick={retry}>
-            Retry
-          </Button>
-        </div>
-      )}
-      {camera.status === "error" && (
-        <div role="alert" className="camera-day__error">
-          <p>Could not load camera footage: {camera.error.message}</p>
-          <Button variant="primary" onClick={retry}>
-            Retry
-          </Button>
-        </div>
-      )}
-      {status === "offline" && (
-        <div className="camera-card camera-day__empty">
-          <p>Camera footage cannot be loaded while the server is unreachable.</p>
-        </div>
-      )}
-      {status === "off" && (
-        <div className="camera-card camera-day__empty">
-          <p>No camera is set up.</p>
-        </div>
-      )}
-      {camera.status === "loaded" && items.length === 0 && (
-        <div className="camera-card camera-day__empty">
-          <p>No camera footage for {DAY_MONTH_FORMAT.format(date)}.</p>
-          <p className="camera-card__note">Footage shows up here when the feed folder has files for this day.</p>
-        </div>
-      )}
-      {camera.status === "loaded" && items.length > 0 && (
-        <>
-          <CameraViewer
-            item={selected}
-            position={selected ? index + 1 : undefined}
-            total={items.length}
-            isPhone={isPhone}
-            previousRef={previousRef}
-            nextRef={nextRef}
-            videoRef={videoRef}
-            onPrevious={() => stepBy(-1, true)}
-            onNext={() => stepBy(1, true)}
-          />
-          <CameraThumbnails
+    <>
+      {lead?.(camera.status === "loaded" ? summariseItems(items) : null)}
+      <section aria-label={`Camera on ${label}`} className="camera-day" tabIndex={-1} onKeyDown={onKeyDown}>
+        <h3 className="camera-day__sr">Camera on {label}</h3>
+        {status === "loading" && (
+          <div role="status" className="camera-day__loading">
+            <span className="camera-day__loading-text">Loading camera footage</span>
+          </div>
+        )}
+        <section aria-labelledby="camera-timeline-title" className="camera-card">
+          <div className="camera-card__line">
+            <h3 id="camera-timeline-title" className="camera-card__title">
+              Timeline
+            </h3>
+            <span className="camera-card__note">00:00 to 24:00</span>
+          </div>
+          <CameraTimeline
             items={items}
-            filter={filter}
-            onFilter={setFilter}
+            date={date}
             selectedName={selected?.name}
+            isCompact={isPhone}
+            isLoading={status === "loading"}
             onPick={(item) => setPicked({ day, name: item.name })}
           />
-        </>
-      )}
-    </section>
+        </section>
+        {status === "loading" && <CameraDaySkeleton />}
+        {camera.status === "unreadable" && (
+          <div role="alert" className="camera-day__error">
+            <p>Can't read the feed folder. Check that it is available and try again.</p>
+            <Button variant="primary" onClick={retry}>
+              Retry
+            </Button>
+          </div>
+        )}
+        {camera.status === "error" && (
+          <div role="alert" className="camera-day__error">
+            <p>Could not load camera footage: {camera.error.message}</p>
+            <Button variant="primary" onClick={retry}>
+              Retry
+            </Button>
+          </div>
+        )}
+        {status === "offline" && (
+          <div className="camera-card camera-day__empty">
+            <p>Camera footage cannot be loaded while the server is unreachable.</p>
+          </div>
+        )}
+        {status === "off" && (
+          <div className="camera-card camera-day__empty">
+            <p>No camera is set up.</p>
+          </div>
+        )}
+        {camera.status === "loaded" && items.length === 0 && (
+          <div className="camera-card camera-day__empty">
+            <p>No camera footage for {DAY_MONTH_FORMAT.format(date)}.</p>
+            <p className="camera-card__note">Footage shows up here when the feed folder has files for this day.</p>
+          </div>
+        )}
+        {camera.status === "loaded" && items.length > 0 && (
+          <>
+            <CameraViewer
+              item={selected}
+              position={selected ? index + 1 : undefined}
+              total={items.length}
+              isPhone={isPhone}
+              previousRef={previousRef}
+              nextRef={nextRef}
+              videoRef={videoRef}
+              onPrevious={() => stepBy(-1, true)}
+              onNext={() => stepBy(1, true)}
+            />
+            <CameraThumbnails
+              items={items}
+              filter={filter}
+              onFilter={setFilter}
+              selectedName={selected?.name}
+              onPick={(item) => setPicked({ day, name: item.name })}
+            />
+          </>
+        )}
+      </section>
+    </>
   );
 }
 

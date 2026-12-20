@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { image, video } from "../views/cameraFixtures";
-import { describeItem, formatLength, groupByHour, itemUrl, nearestItem, secondsOfDay, sortItems } from "./cameraItems";
+import { describeItem, formatLength, groupByHour, itemUrl, nearestItem, secondsOfDay, sortItems, summariseItems } from "./cameraItems";
 
 describe("camera items", () => {
   test("reads the seconds of the day from the time without a zone", () => {
@@ -43,5 +43,15 @@ describe("camera items", () => {
       ["06:00", 2],
       ["08:00", 1],
     ]);
+  });
+
+  test("summarises a day as its counts of videos and images, with singular and missing kinds", () => {
+    expect(summariseItems([video("06:00:00"), video("07:00:00"), image("08:00:00")])).toBe("2 videos, 1 image");
+    expect(summariseItems([image("08:00:00")])).toBe("1 image");
+    expect(summariseItems([video("08:00:00")])).toBe("1 video");
+  });
+
+  test("summarises a day with no items as No footage", () => {
+    expect(summariseItems([])).toBe("No footage");
   });
 });

@@ -207,6 +207,8 @@
   --view-choice-w: 10.5rem;
   /* The Events | Camera switch of a day */
   --camera-switch-w: 14rem;
+  --camera-mark-size: 0.875rem; /* the mark on a day that has footage; smaller on a phone */
+  --camera-mark-size-phone: 0.75rem;
   /* The camera day: the timeline, the viewer and the thumbnails */
   --camera-bar-min-w: 6px; /* a short or unknown-length video stays this wide so it can be pressed */
   --camera-track-h: 4.5rem;

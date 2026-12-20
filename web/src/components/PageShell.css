@@ -158,6 +158,11 @@ h1 {
     font-size: var(--title-size-phone);
   }
 
+  /* Ahead of the title, which already leads the header. */
+  .page-shell__back {
+    order: -2;
+  }
+
   .page-shell__nav .button {
     padding: var(--space-2);
   }

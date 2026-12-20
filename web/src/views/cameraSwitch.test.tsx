@@ -56,6 +56,16 @@ describe("the Events | Camera switch in the Day view", () => {
     expect(await screen.findByText("Standup with alice")).toBeInTheDocument();
   });
 
+  test("says what the camera day holds in place of the event count", async () => {
+    renderDay();
+    expect(await screen.findByText("1 event, camera footage")).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Camera" }));
+
+    expect(await screen.findByText("1 video")).toBeInTheDocument();
+    expect(screen.queryByText(/^1 event/)).toBeNull();
+  });
+
   test("Previous, Next and Today move the camera day and keep Camera chosen", async () => {
     renderDay();
     await userEvent.click(await screen.findByRole("radio", { name: "Camera" }));
@@ -139,17 +149,71 @@ describe("the Events | Camera switch in the phone's day list", () => {
     expect(await screen.findByRole("list", { name: /^Events on / })).toBeInTheDocument();
   });
 
-  test("Camera replaces the list with the camera day, and picking another date keeps Camera", async () => {
+  test("Camera opens a screen of its own for the same date, with its footage counts and no calendar", async () => {
     renderPhone();
     await userEvent.click(await screen.findByRole("radio", { name: "Camera" }));
 
     expect(await screen.findByRole("heading", { name: "Camera on Monday, March 4, 2030" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Mon 4 Mar", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Monday 4 March", level: 2 })).toBeInTheDocument();
+    expect(await screen.findByText("1 video")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Camera" })).toBeChecked();
     expect(screen.queryByRole("list", { name: /^Events on / })).toBeNull();
+    expect(screen.queryByRole("grid")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Add event/ })).toBeNull();
+  });
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Tuesday, March 5, 2030/ }));
+  test("Previous day and Next day move the camera screen by one day and keep Camera", async () => {
+    renderPhone();
+    await userEvent.click(await screen.findByRole("radio", { name: "Camera" }));
+    await screen.findByRole("heading", { name: "Camera on Monday, March 4, 2030" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Next day" }));
 
     expect(await screen.findByRole("heading", { name: "Camera on Tuesday, March 5, 2030" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Camera" })).toBeChecked();
+    expect(await screen.findByText("No footage")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Previous day" }));
+    await userEvent.click(screen.getByRole("button", { name: "Previous day" }));
+
+    expect(await screen.findByRole("heading", { name: "Camera on Sunday, March 3, 2030" })).toBeInTheDocument();
+  });
+
+  test("the back arrow returns to the calendar with Events chosen and the date the camera screen was on", async () => {
+    renderPhone();
+    await userEvent.click(await screen.findByRole("radio", { name: "Camera" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Next day" }));
+    await screen.findByRole("heading", { name: "Camera on Tuesday, March 5, 2030" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Back to the calendar" }));
+
+    expect(await screen.findByRole("grid", { name: "March 2030" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tuesday 5 March", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Events" })).toBeChecked();
+    expect(screen.queryByRole("heading", { name: /^Camera on/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back to the calendar" })).toBeNull();
+  });
+
+  test("choosing Events on the camera screen also returns to the calendar", async () => {
+    renderPhone();
+    await userEvent.click(await screen.findByRole("radio", { name: "Camera" }));
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Events" }));
+
+    expect(await screen.findByRole("grid", { name: "March 2030" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Monday 4 March", level: 2 })).toBeInTheDocument();
+  });
+
+  test("tells the page when the camera screen opens and closes, so the app can hide the tab bar", async () => {
+    const onCameraScreenChange = vi.fn();
+    render(<CalendarPage initialDate={new Date(2030, 2, 4)} initialView="month" onCameraScreenChange={onCameraScreenChange} />, {
+      wrapper: TestSession,
+    });
+    await userEvent.click(await screen.findByRole("radio", { name: "Camera" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Back to the calendar" }));
+
+    expect(onCameraScreenChange.mock.calls.map(([isOpen]) => isOpen)).toEqual([false, true, false]);
   });
 
   test("is hidden when no feed is configured", async () => {
