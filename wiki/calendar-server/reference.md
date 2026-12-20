@@ -1,6 +1,6 @@
 # Calendar server reference
 
-This page holds the facts to look up about the calendar server: endpoints, the device check, fields, error codes, the limits, the page files and the environment variables. For what the server does and how to run it, see the [overview](overview.md). For why it is built this way, see the [design](design.md).
+This page holds the facts to look up about the calendar server: endpoints, the device check, fields, error codes, the limits, the camera feed, the page files and the environment variables. For what the server does and how to run it, see the [overview](overview.md). For why it is built this way, see the [design](design.md).
 
 All API paths start with `/api`, API bodies are JSON, field names are camelCase, and times are ISO 8601 date-times such as `2030-01-15T09:00:00Z`.
 
@@ -26,6 +26,13 @@ These requests manage devices and names. The first two need only a registered de
 | `PATCH /api/admin/names/:id` | exactly one of `isAdmin` and `isDisabled` | 200 and the name | 400, 403, 404 |
 | `POST /api/admin/devices` | `code`, `label`, `nameId` | 201 and the device | 400, 429 |
 | `DELETE /api/admin/devices/:id` | none | 204 and no body | 400, 404 |
+
+These requests read the [camera feed](#camera-feed) and need a registered device.
+
+| Method and path | Query | Success | Errors |
+| --- | --- | --- | --- |
+| `GET /api/camera/items` | `date`, required, a date such as `2026-12-20` | 200 `{ "state": "off" }` or `{ "state": "ok", "items": [...] }` | 400, 503 |
+| `GET /api/camera/days` | `from` and `to`, both required dates, at most 100 days apart | 200 `{ "state": "off" }` or `{ "state": "ok", "days": [...] }` | 400, 503 |
 
 Every endpoint can also answer 400 for a write that is not declared as JSON, 429 from the rate limit and 500 for a fault. Every endpoint but `POST /api/device/session` can answer 401 or 403 from the device check. An unknown route answers 404 with code `not_found` to a registered device.
 
@@ -210,6 +217,7 @@ Every error is JSON in the shape `{ "error": { "code": "...", "message": "..." }
 | `version_conflict` | 409 | The sent `version` is not current; the body also holds `current`, the event as it is now |
 | `rate_limited` | 429 | The client used up its requests in the window; the `Retry-After` header gives the seconds to wait |
 | `code_attempts` | 429 | The admin device sent too many wrong codes; the `Retry-After` header gives the seconds to wait |
+| `feed_unreadable` | 503 | `CAMERA_FEED` is set but the folder cannot be resolved or read, or is not a folder; also answered on `/footage` |
 | `internal` | 500 | An unexpected fault; the message has no stack trace |
 
 ## Rate limit
@@ -219,6 +227,22 @@ Each client address may make 120 requests to `/api/*` in a 60-second window. The
 ## Wrong-code limit
 
 After 10 wrong codes from one admin device within 10 minutes of the first, its registration requests answer 429 until those 10 minutes end, even with a right code. A missing or disabled name does not count. Each admin device is counted on its own, in memory, so a restart clears the count.
+
+## Camera feed
+
+The feed is the folder named by `CAMERA_FEED`, laid out as `<year>/<month>/<day>/<file>` with a four-digit year and two-digit month and day. A file counts only when its name is anything without `/` or `\` followed by `_`, 14 digits for the local date and time as `YYYYMMDDHHMMSS`, and `.mp4` or `.jpg`, and when that stamp is a real time on the date of its folder. Any other file is not listed and cannot be fetched.
+
+Each item of a day is `{ "name", "kind", "time", "lengthSeconds" }`. `kind` is `video` or `image`, `time` is the stamp as a local date-time with no zone, such as `2026-12-20T06:57:53`, and `lengthSeconds` is a number or null. Items are ordered by `time`, then video before image, then name. A day with no folder gives an empty list. `days` holds each date in the range, both ends included, that has at least one matching file, in order.
+
+Files come from `GET /footage/<year>/<month>/<day>/<file>`, which is outside `/api`, so the [rate limit](#rate-limit) does not count it, but it needs a registered device like the API. The answer is an MP4 video or a JPEG picture by content type, with `Accept-Ranges: bytes` and `Cache-Control: private, no-store`. A request with a single range such as `bytes=0-99`, `bytes=100-` or `bytes=-100` answers 206 with `Content-Range`. A range that starts past the end of the file answers 416 with `Content-Range: bytes */<size>`. Any other `Range` value is ignored and the whole file is sent. An unset feed, an unknown file, a name or date that does not pass the rules above and a path that leads out of the feed all answer 404 `not_found`.
+
+A video's length is read from the `mvhd` box inside the `moov` box of a plain MP4, reading headers only, with at most 3 decimals. It is null for an image and for a video that has no readable `moov` and `mvhd`, a zero length, a broken box or a truncated file, which covers a file still being written and a fragmented MP4. A failed read gives null for that item and never fails the day. At most 8 headers are read at once.
+
+The server keeps each length it read in memory, keyed by the file's real path, size and modified time, so a changed file is read again. It never keeps the length of a file modified in the last minute, and the cache is empty after a restart.
+
+A path is built only from the checked parts and is refused unless its real path (after symbolic links are resolved) lies inside the real path of the feed, so a link that leads out is not followed. Nothing in the feed is opened for writing.
+
+Unchecked: the feed was not tried on a real camera folder or on a real Raspberry Pi. Unchecked: the file is closed when a client disconnects in the middle of a stream; the code cancels the stream for that, but it was not run. Unchecked: a request for several ranges is ignored and the whole file is sent, which the code does but a client was not tried against. Unchecked: the time to list a busy day on a hard drive.
 
 ## Page files
 
@@ -242,7 +266,8 @@ No file outside the folder is served, whether the path climbs with `..`, encoded
 | `PORT` | `3000` | Port to listen on, a whole number from 0 to 65535; the server refuses to start on any other value |
 | `TRUSTED_PROXY` | off | Set to `true` only behind a proxy you control, so the first `X-Forwarded-For` address counts as the client address |
 | `WEB_DIR` | none | Folder of the built web page, relative to where the server starts or absolute; without it only the API is served, and the server refuses to start when the folder has no `index.html` |
+| `CAMERA_FEED` | none | Folder of the camera's files, read only; empty or missing means the camera is off. The folder need not exist at start, and a folder that cannot be read answers 503 `feed_unreadable` when it is asked for |
 
 ## Checked and unchecked
 
-Checked against `server/src/app.ts`, `server/src/db.ts`, `server/src/upgradeToOptionalEnds.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts`, `shared/src/index.ts`, `shared/src/repeat.ts` and `shared/src/seriesWrites.ts`. The repeat rules, the scopes and the range limit are checked by tests. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.
+Checked against `server/src/app.ts`, `server/src/db.ts`, `server/src/upgradeToOptionalEnds.ts`, `server/src/events.ts`, `server/src/devices.ts`, `server/src/names.ts`, `server/src/rateLimit.ts`, `server/src/index.ts`, `shared/src/index.ts`, `shared/src/repeat.ts` and `shared/src/seriesWrites.ts`; the camera feed section is checked against `server/src/cameraFeed.ts`, `server/src/cameraNames.ts`, `server/src/mp4Length.ts`, `server/src/lengthCache.ts` and `shared/src/camera.ts`, by reading, not by a run. The repeat rules, the scopes and the range limit are checked by tests. The page-file answers are checked by the tests in `server/src/app.test.ts`. A running server was sent `/`, `/changes`, one asset and one event to add and list, before the device check existed. Unchecked: the device and admin endpoints and the other event endpoints were not sent to a running server.

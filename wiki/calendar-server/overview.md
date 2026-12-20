@@ -12,6 +12,7 @@ The calendar server stores events in one SQLite file and offers them to the web 
 | Run the built app without the Vite dev server | Run `npm run build`, then start the server with `WEB_DIR`, see [Serve the built page](#serve-the-built-page) |
 | Look up an endpoint, a field or an error code | Read the [reference](reference.md) |
 | Change the port or the database file | Set `PORT` or `DATABASE_FILE`, see the [reference](reference.md#environment-variables) |
+| Show a camera's saved videos and pictures | Set `CAMERA_FEED`, see [The camera feed](#the-camera-feed) |
 | Understand why it is built this way | Read the [design](design.md) |
 
 ## What the server does
@@ -31,6 +32,14 @@ Two people may edit the same event at once. Each event carries a `version` numbe
 The server knows a browser by a cookie it sets itself. A browser it does not know yet gets a 6-character security code, and an admin registers it under a name by giving that code. Until then the server answers every other API request with 401, and it answers 403 to a device whose name an admin has disabled. The name of the device is what the change log records.
 
 Admins use their own requests under `/api/admin` to add names, disable and enable them, give and remove the admin right, and register and remove devices. Each of those actions is written to an admin log. The [reference](reference.md#devices-and-the-device-check) has the details.
+
+## The camera feed
+
+When `CAMERA_FEED` names a folder, the server lists a camera's saved videos and pictures for a day, says which days of a range hold any, and sends the files themselves. The folder is laid out as `<year>/<month>/<day>/` and holds files such as `cam_20261220065753.mp4` and `cam_20261220065753.jpg`, where the number is the local date and time. Without `CAMERA_FEED` the camera is off: the two list requests answer `{ "state": "off" }` and every file request answers 404. The server only reads the feed and never writes to it.
+
+The lists are under `/api/camera`, and the files are under `/footage`, outside `/api`, so that a day of thumbnails does not use up the request limit. A device must still be registered to read either. A video's length is read from the file's own header and is unknown for a file that is damaged, still being written or fragmented (see the [design](design.md#the-camera-feed)). The [reference](reference.md#camera-feed) has the routes and the answers.
+
+Unchecked: the feed was not tried on a real camera folder or on a Raspberry Pi. Unchecked: the time to list a busy day on a hard drive was not measured.
 
 ## Limits
 
