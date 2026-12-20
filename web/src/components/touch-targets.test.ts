@@ -27,6 +27,7 @@ const INTERACTIVE_COMPONENTS: Array<[stylesheet: string, selector: string]> = [
   ["../settings/ProfileControl", ".profile-control__button"],
   ["PeoplePicker", ".people-picker__toggle"],
   ["../views/PeopleFilterButton", ".filter-button"],
+  ["../views/CameraThumbnails", ".camera-thumbs__thumb"],
 ];
 
 describe("tap targets on touch devices", () => {

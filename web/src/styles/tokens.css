@@ -48,6 +48,7 @@
   --disabled-bg: #ece6e8;
   --disabled-text: #7a686f;
   --scrim: #00000073;
+  --cam-frame: #1c1519; /* the camera picture's dark, the same in both themes */
 
   /* Borders and inputs */
   --border-subtle: #e7dfe2;
@@ -206,6 +207,29 @@
   --view-choice-w: 10.5rem;
   /* The Events | Camera switch of a day */
   --camera-switch-w: 14rem;
+  /* The camera day: the timeline, the viewer and the thumbnails */
+  --camera-bar-min-w: 6px; /* a short or unknown-length video stays this wide so it can be pressed */
+  --camera-track-h: 4.5rem;
+  --camera-track-h-compact: 3.5rem;
+  --camera-bar-h: 1.5rem;
+  --camera-bar-h-compact: 1.25rem;
+  --camera-dot-size: 0.625rem;
+  --camera-dot-top: 2.75rem;
+  --camera-dot-top-compact: 2.25rem;
+  --camera-now-w: 2px;
+  --camera-axis-h: 1.125rem;
+  --camera-stage-min-w: 24rem;
+  --camera-stage-max-w: 46rem;
+  --camera-viewer-min-h: 24rem;
+  --camera-meta-basis: 14rem;
+  --camera-empty-min-h: 20rem;
+  --camera-thumb-w: 8.5rem;
+  --camera-hour-label-w: 5rem;
+  --camera-row-pic-w: 5.5rem;
+  --camera-filter-w: 19rem;
+  --camera-play-mark: 1.75rem;
+  --camera-error-msg-basis: 16rem;
+  --camera-skeleton-line-h: 0.75rem;
   --caps-tracking: 0.04em;
   --week-column-min-h: 26rem;
   --day-box-min-h: 24rem;
@@ -287,6 +311,7 @@
   --disabled-bg: #27272a;
   --disabled-text: #94949d;
   --scrim: #00000073;
+  --cam-frame: #1c1519;
 
   --border-subtle: #27272a;
   --border-color: #3f3f46;

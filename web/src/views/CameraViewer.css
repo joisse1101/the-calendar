@@ -1,0 +1,161 @@
+.camera-card.camera-viewer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--panel-pad);
+  min-height: var(--camera-viewer-min-h);
+}
+
+.camera-viewer__stage {
+  box-sizing: border-box;
+  position: relative;
+  flex: 1 1 var(--camera-stage-min-w);
+  min-width: 0;
+  max-width: var(--camera-stage-max-w);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  color: var(--text-on-accent);
+  background: var(--cam-frame);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.camera-viewer__stage p {
+  margin: 0;
+}
+
+.camera-viewer__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.camera-viewer__stage--blank,
+.camera-viewer__stage--failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.camera-viewer__stage--blank {
+  color: var(--text-muted);
+  background: var(--bg-main);
+  border-style: dashed;
+  border-color: var(--input-border);
+}
+
+.camera-viewer__stage--failed {
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.camera-viewer__stage--failed .camera-viewer__file {
+  color: var(--text-on-accent);
+}
+
+/* A link that looks like the other buttons. */
+.camera-viewer a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.camera-viewer__meta {
+  display: flex;
+  flex: 1 1 var(--camera-meta-basis);
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.camera-viewer__meta p {
+  margin: 0;
+}
+
+.camera-viewer__kind {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.camera-viewer__time {
+  font-family: var(--font-family-mono);
+  font-size: var(--form-title-size);
+  font-weight: 500;
+}
+
+.camera-viewer__file {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.camera-viewer__note {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.camera-viewer__steps {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.camera-viewer__steps > * {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-tight);
+}
+
+.camera-viewer__steps .icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+/* Keeps its height when empty, so a message does not move what is below. */
+.camera-viewer__status {
+  min-height: calc(var(--font-sm) * 1.8);
+  font-size: var(--font-sm);
+}
+
+.camera-viewer__limit {
+  display: inline-block;
+  margin-right: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-radius: var(--radius-md);
+}
+
+.camera-viewer__download {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 600;
+  color: var(--brand-text);
+}
+
+.camera-viewer__download:hover {
+  color: var(--brand-text-hover);
+}
+
+/* Phone: the picture runs the full width, with the details under it. */
+@media (max-width: 639px) {
+  .camera-card.camera-viewer {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .camera-viewer__stage {
+    flex: none;
+    max-width: none;
+  }
+}

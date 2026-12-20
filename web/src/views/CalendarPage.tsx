@@ -129,6 +129,12 @@ function CalendarPageBody({
   const [dayMode, setDayMode] = useState<DayMode>("events");
   const hasCamera = camera.feed === "on";
   const isCameraChosen = hasCamera && dayMode === "camera";
+  // The offline banner's Retry reads the camera day again as well as the events.
+  const [cameraReloads, setCameraReloads] = useState(0);
+  function retryOffline() {
+    reload();
+    setCameraReloads((count) => count + 1);
+  }
   useImperativeHandle(ref, () => ({ reload, invalidate }), [reload, invalidate]);
   useUnknownNames(events);
   const { offline, reportRead } = useConnection();
@@ -196,7 +202,7 @@ function CalendarPageBody({
         )
       }
       aside={isChangesShown ? undefined : aside}
-      offline={showOffline ? { onRetry: reload } : undefined}
+      offline={showOffline ? { onRetry: retryOffline } : undefined}
     >
       {isPhone && !isChangesShown && (
         <div className="calendar-page__tools">
@@ -236,7 +242,7 @@ function CalendarPageBody({
             view={view === "week" ? "week" : "month"}
             isUnread={isUnread}
             modeSwitch={hasCamera ? cameraSwitch : undefined}
-            cameraDay={isCameraChosen ? <CameraDay date={date} /> : undefined}
+            cameraDay={isCameraChosen ? <CameraDay date={date} reloadToken={cameraReloads} /> : undefined}
             onSelectDate={setDate}
             onAddEvent={onAddEvent}
           />
@@ -247,7 +253,7 @@ function CalendarPageBody({
         {showViews && !isPhone && view === "week" && (
           <WeekView {...viewProps} isUnread={isUnread} onSelectDate={setDate} onAddEvent={onAddEvent} />
         )}
-        {showViews && !isPhone && view === "day" && isCameraChosen && <CameraDay date={date} />}
+        {showViews && !isPhone && view === "day" && isCameraChosen && <CameraDay date={date} reloadToken={cameraReloads} />}
         {showViews && !isPhone && view === "day" && !isCameraChosen && (
           <DayView {...viewProps} isUnread={isUnread} onAddEvent={onAddEvent} />
         )}
