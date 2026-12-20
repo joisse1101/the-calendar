@@ -33,6 +33,11 @@ export class ApiError extends Error {
     return this.status === 429;
   }
 
+  /** True when the camera feed is set up but its folder cannot be read (503 `feed_unreadable`). */
+  get isFeedUnreadable(): boolean {
+    return this.code === "feed_unreadable";
+  }
+
   /** True when the server could not be reached: no answer at all, or a gateway reply without the API's error body. */
   get isNetworkFailure(): boolean {
     if (this.status === NETWORK_FAILURE_STATUS) return true;
