@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
+import { createCameraFeed } from "./cameraFeed.js";
 import { openDatabase } from "./db.js";
 import { createRateLimit } from "./rateLimit.js";
 
@@ -11,7 +12,7 @@ export const DEFAULT_PORT = 3000;
 
 /**
  * Opens the database named by DATABASE_FILE and listens on PORT. With WEB_DIR set it also serves
- * the built web page from that folder. Nothing runs on import.
+ * the built web page from that folder. With CAMERA_FEED set it serves the camera folder's footage. Nothing runs on import.
  */
 export function start(env: NodeJS.ProcessEnv = process.env): ServerType {
   const databaseFile = env.DATABASE_FILE || DEFAULT_DATABASE_FILE;
@@ -25,7 +26,9 @@ export function start(env: NodeJS.ProcessEnv = process.env): ServerType {
   }
   mkdirSync(dirname(databaseFile), { recursive: true });
   const middleware = createRateLimit({ trustedProxy: env.TRUSTED_PROXY === "true" });
-  const app = createApp(openDatabase(databaseFile), { middleware, webDir });
+  // The folder need not exist yet: an unreadable feed is reported when it is asked for.
+  const cameraFeed = env.CAMERA_FEED ? createCameraFeed(env.CAMERA_FEED) : undefined;
+  const app = createApp(openDatabase(databaseFile), { middleware, webDir, cameraFeed });
   return serve({ fetch: app.fetch, port }, (info) => {
     console.log(JSON.stringify({ level: "info", event: "listening", port: info.port }));
   });
