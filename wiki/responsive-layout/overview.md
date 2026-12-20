@@ -36,6 +36,9 @@ Every width shows the same events, because one page holds the same data and only
 | Profile control ("This device" and the name) | hidden | in the header | in the header |
 | Settings entry | the Settings tab | the profile control | the profile control |
 | People filter | "Showing" button that opens a sheet | "Showing" choice above the selected day | "Showing" choice above the selected day |
+| Events \| Camera switch (only when a camera feed is set up) | under the selected day in the day list | in the Day view, beside the "Showing" choice | in the Day view, beside the "Showing" choice |
+| Camera day | its own screen with a back arrow and no tab bar | in the Day view, in place of the events | in the Day view, in place of the events |
+| Camera marks and their key line (only when a camera feed is set up) | on the day grid, key line above it | in Month and Week, key line above them | in Month and Week, key line above them |
 
 Assumed: this table matches the Who sees what board, which is not supplied. It matches what the page does today.
 
@@ -46,6 +49,8 @@ The header holds the period title, Previous, Next and Today. A week is titled wi
 The Calendar tab starts with a Month or Week choice and a "Showing: <names>" button with the marks of the chosen people. The button opens a "Whose calendar" sheet, see [Show only some people](../calendar-views/overview.md#show-only-some-people). Below them is a day grid: the whole weeks of the month, or one row for the week. Each day shows its number, and an event over several days is a bar across its days with the initials of who it is for, or the group icon, and its title. A week holds at most two bars over one day. Every other event, a third one over several days included, is a dot in the colour of who it is for. A dot is split between the colours of several people and drawn long for Everyone, and "+N" counts the events that have no room. Today's number is filled and the chosen day is outlined. A tap on a bar picks the day under it. A screen reader hears how many events a day has, who they are for, and the title and "day n of m" of each event over several days. A wider screen's day view shows as the month on a phone, and returns as the day view when the screen widens.
 
 Tapping a day lists its events under the grid, under the date and the event count: events over several days first, then all-day events, then timed events by start time. Each shows its marks, its time and the names, then the title. The time reads like "10:00 to 11:00", or "All day, day 2 of 3". A day with no events says "Nothing planned for this day.". The button at the foot, such as "Add event on 12 Dec", adds an event on the chosen day. It and the tab bar stay in place while the page scrolls, and the page leaves room for them so nothing stays covered.
+
+When a camera feed is set up, an Events | Camera switch sits under the date and the event count. Choosing Camera opens the camera day as a screen of its own, see [Camera](../calendar-views/overview.md#camera). Its header has a back arrow named "Back to the calendar" at the left, then the short date, Previous, Next and Today, and Previous and Next move by one day. The tab bar and the add button are not shown there, and the back arrow returns to the calendar with Events chosen. The timeline, the viewer and the thumbnails are stacked in that order, the timeline axis is labelled every sixth hour, and the hint about the arrow keys is left out.
 
 The Changes tab shows "Recent changes" as its title and the change list. The Settings tab shows the Settings screen, or for an admin first a menu with "My Account" and "Admin".
 
@@ -108,3 +113,5 @@ Checked once in headless Chrome at 390 px, with the built stylesheet and mock da
 Unchecked: the "Showing" choice, the "Showing" button and its sheet in any real browser, also at 320 px. The Chrome check above was made before they were built.
 
 Unchecked: the layout on a real phone or tablet, browsers other than Chrome, and the admin page in any real browser.
+
+Unchecked: the camera day and the camera marks at 1440, 768 and 390 px. Nothing was compared in a browser against the design files, because the design review comes in a later task of this change. Unchecked: the real camera and a real Raspberry Pi, and playing a real video in a real browser.
