@@ -43,6 +43,14 @@ export function ChevronRightIcon() {
   );
 }
 
+export function PlayIcon() {
+  return (
+    <Icon>
+      <path d="M8 5v14l11-7z" fill="currentColor" />
+    </Icon>
+  );
+}
+
 export function MoonIcon() {
   return (
     <Icon>
