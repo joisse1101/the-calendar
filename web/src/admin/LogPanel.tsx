@@ -21,6 +21,7 @@ const WORDING: Record<AdminAction, Wording> = {
   admin_removed: { verb: "took admin from", colour: "edited" },
   device_registered: { verb: "registered", colour: "added" },
   device_removed: { verb: "removed", colour: "removed", lead: "the device " },
+  name_renamed: { verb: "renamed", colour: "edited" },
 };
 
 /** What admins did, newest first (the order the server gives). */

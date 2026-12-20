@@ -13,6 +13,7 @@ import {
   requestDeviceSession,
   updateEvent,
   updateName,
+  updateOwnProfile,
 } from "./client";
 import { ApiError } from "./errors";
 import { createMockServer, type MockServer } from "./mockServer";
@@ -216,5 +217,29 @@ describe("api client device session", () => {
 
     const overview = await getAdminOverview();
     expect(overview.names.find((n) => n.id === added.id)?.devices).toEqual([device]);
+  });
+});
+
+describe("api client own profile", () => {
+  it("renames, sets a colour and returns the registered state", async () => {
+    const state = await updateOwnProfile({ name: "Alicia", colour: "slate" });
+
+    expect(state.status).toBe("registered");
+    expect(state.name).toBe("Alicia");
+    expect(state.names[0]).toEqual({ id: 1, name: "Alicia", isDisabled: false, colour: "slate" });
+  });
+
+  it("keeps takenColours on a colour_taken error and gives name_taken its code", async () => {
+    const taken = await caught(updateOwnProfile({ colour: "purple" }));
+    expect([taken.status, taken.code, taken.takenColours]).toEqual([409, "colour_taken", ["purple", "coral"]]);
+
+    const name = await caught(updateOwnProfile({ name: "bob" }));
+    expect([name.status, name.code, name.takenColours]).toEqual([409, "name_taken", undefined]);
+  });
+
+  it("throws when the device is not registered, and on a bad request", async () => {
+    expect((await caught(updateOwnProfile({}))).code).toBe("bad_request");
+    server.forgetThisDevice();
+    expect((await caught(updateOwnProfile({ name: "x" }))).code).toBe("device_unregistered");
   });
 });

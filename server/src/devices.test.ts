@@ -122,8 +122,8 @@ describe("device state", () => {
       name: "carol",
       isAdmin: true,
       names: [
-        { id: nameId, name: "carol", isDisabled: false },
-        { id: aliceId, name: "alice", isDisabled: true },
+        { id: nameId, name: "carol", isDisabled: false, colour: null },
+        { id: aliceId, name: "alice", isDisabled: true, colour: null },
       ],
     });
   });

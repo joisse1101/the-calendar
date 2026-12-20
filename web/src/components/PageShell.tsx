@@ -4,7 +4,6 @@ import { IconButton } from "./IconButton";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { Button } from "./Button";
 import { OfflineBanner } from "./OfflineBanner";
-import { ThemeToggle } from "./ThemeToggle";
 import "./PageShell.css";
 
 /** The header's moves through time. */
@@ -21,7 +20,7 @@ export interface PageShellProps {
   navigation?: PeriodNavigation;
   /** The view selector. */
   views?: ReactNode;
-  /** The device's name indicator. */
+  /** The profile control; tablet and desktop only. */
   account?: ReactNode;
   /** The page's main action, last in the header. */
   action?: ReactNode;
@@ -58,12 +57,10 @@ export function PageShell({ title, navigation, views, account, action, aside, of
         <div className="page-shell__spacer" />
         {offline && <span className="page-shell__failed">Refresh failed</span>}
         {views}
+        {/* A phone has no profile control: its Settings tab leads to the same place. */}
         {!isPhone && account}
-        {/* A phone has the name as a strip below the header, with the dark mode switch in it. */}
-        {!isPhone && <ThemeToggle />}
         {action}
       </header>
-      {isPhone && account}
       {offline && <OfflineBanner onRetry={offline.onRetry} />}
       <div className="page-shell__body">
         <main className="page-shell__content">

@@ -27,8 +27,9 @@ export const VISIBILITY: readonly VisibilityRow[] = [
   // Opened by the filter button, so it is in the markup only while open.
   { part: "people filter sheet", phone: true, tablet: false, desktop: false, hiddenBy: "script" },
   { part: "recent-changes panel", phone: false, tablet: true, desktop: true, hiddenBy: "css" },
-  { part: "name indicator", phone: true, tablet: true, desktop: true },
-  { part: "admin link (admin devices only)", phone: true, tablet: true, desktop: true },
+  // The phone has no profile control: its Settings tab is the way in.
+  { part: "profile control", phone: false, tablet: true, desktop: true, hiddenBy: "script" },
+  { part: "settings entry", phone: true, tablet: true, desktop: true },
 ];
 
 /** True when the part shows at the viewport. */

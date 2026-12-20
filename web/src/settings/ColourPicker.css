@@ -1,0 +1,69 @@
+.colour-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.colour-picker__bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.colour-picker__swatch {
+  flex: none;
+  width: var(--swatch-size);
+  height: var(--swatch-size);
+  border-radius: 50%;
+  background: var(--pc);
+  transition: box-shadow 0.15s;
+}
+
+.colour-picker__bubble:hover:not(:disabled) .colour-picker__swatch {
+  box-shadow:
+    0 0 0 var(--swatch-gap) var(--bg-surface),
+    0 0 0 var(--swatch-hover-ring) var(--border-color);
+}
+
+.colour-picker__bubble[aria-pressed="true"] .colour-picker__swatch,
+.colour-picker__bubble[aria-pressed="true"]:hover .colour-picker__swatch {
+  box-shadow:
+    0 0 0 var(--swatch-gap) var(--bg-surface),
+    0 0 0 var(--swatch-chosen-ring) var(--pc);
+}
+
+.colour-picker__bubble:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.colour-picker__bubble:disabled {
+  cursor: not-allowed;
+}
+
+.colour-picker__bubble:disabled .colour-picker__swatch {
+  opacity: 0.35;
+}
+
+.colour-picker__bubble:disabled::after {
+  content: "";
+  position: absolute;
+  width: var(--focus-ring-width);
+  height: var(--swatch-cross-length);
+  border-radius: var(--hairline);
+  background: var(--text-muted);
+  transform: rotate(45deg);
+}
+
+.colour-picker__error {
+  margin: 0;
+  color: var(--color-danger);
+}

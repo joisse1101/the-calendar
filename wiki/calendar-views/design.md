@@ -30,7 +30,7 @@ In the month the first chip of a run in each week is sized to the days it covers
 
 ### Who an event is for
 
-`web/src/lib/eventPeople.ts` turns a list of name ids into the colour class, the marks, the words and the full names, and counts how many dots fit a phone day. It is pure, so every rule is tested without a page, and the chip, the day view and the phone grid cannot disagree. The colour follows a name's place among all names in id order, disabled ones included, which is also how a badge gets its colour. The marks are told apart against every name, disabled ones included, so disabling a name does not change another person's mark.
+`web/src/lib/eventPeople.ts` turns a list of name ids into the colour class, the marks, the words and the full names, and counts how many dots fit a phone day. It is pure, so every rule is tested without a page, and the chip, the day view and the phone grid cannot disagree. The colour is the name's stored colour, looked up among all names, disabled ones included, which is also how a badge gets its colour. The marks are told apart against every name, disabled ones included, so disabling a name does not change another person's mark.
 
 `web/src/views/EventButton.tsx` is the one place that knows which form of chip each view uses, and it gives the button its accessible name. It takes a day's item and a `place` (month, week, day or list) instead of separate switches for time and stacking, so a view cannot pick a mix the design does not have.
 

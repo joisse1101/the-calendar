@@ -9,7 +9,8 @@ The calendar opens only on a browser that an admin has registered. Nobody types 
 | Add the first admin, or get back in when no admin can | Follow [Adding an admin](../deployment/adding-an-admin.md) on the server |
 | Know why registering says "Too many tries" | See [Too many wrong codes](#too-many-wrong-codes) |
 | Know why a device says it can't be used | See [A blocked device](#a-blocked-device) |
-| See which name my changes are saved under | Look for "This device" in the header, see [A registered device](#a-registered-device) |
+| See which name my changes are saved under | Look for "This device" in the header, or open Settings, see [A registered device](#a-registered-device) |
+| Change my own name or colour | Open Settings, see [Settings](../settings/overview.md) |
 | Move a device to another name | Have the admin remove it, then register it again, see [A removed device](#a-removed-device) |
 | Understand how it is built | Read the [design](design.md) |
 
@@ -23,7 +24,7 @@ Before the first answer arrives the screen shows only the wordmark. When the ser
 
 ## A registered device
 
-The header shows "This device" and the name, and on a phone a strip below the header says "This device: alice". Nothing on the page changes the name. The event form says "Saving as" with it, and every change is recorded under it. An admin's device also has an "Admin" link.
+On a tablet and a desktop the header shows the profile control: the badge, "This device" and the name. On a phone the Profile section of the Settings screen shows them, and there is no strip under the header. The control opens Settings, where the person can change their own name and colour, see [Settings](../settings/overview.md). The event form says "Saving as" with the name, and every change is recorded under it. An admin's device gets a menu from the control (the Settings tab on a phone) with "My Account" and "Admin".
 
 The device stays registered across visits. A browser keeps one identity for each address the calendar is reached by, so a device that uses two addresses is registered once for each. Clearing the browser's data makes it a new device.
 
@@ -37,7 +38,7 @@ A removed device starts again as a new one: on its next request it shows the cod
 
 ## The admin page
 
-An admin's device has an "Admin" link that opens the page at `/admin`. Only admins see the link and the page. A member who opens `/admin` gets the calendar, and the address becomes `/`. The page links back to the calendar and uses the chosen light or dark theme, without a control to change it.
+An admin's device has an "Admin" choice in the menu of the profile control, or of the Settings tab on a phone, that opens the page at `/admin`. Only admins see the menu and the page. A member who opens `/admin` gets the calendar, and the address becomes `/`. The page links back to the calendar and uses the chosen light or dark theme, without a control to change it.
 
 The page shows every name in the order added, with its devices and when each was last seen, and a log of what admins did, newest first. On a desktop the two action buttons and the log sit beside the names. On a tablet and a phone they are the Names, Actions and Log tabs, and the page opens on Names.
 
@@ -54,6 +55,8 @@ The page then says, for example, "Kitchen tablet is registered to bob.", and the
 ### Names and devices
 
 "Add new name" adds a name of 1 to 60 characters, with or without the admin right, that no other name has in any case. The "Admin" switch on a name gives or takes that right, and "Disable" blocks every device under the name after a question. "Enable" brings them back without a new code. "Remove" on a device sends it back to the code screen after a question. Names are never deleted.
+
+A person does not need an admin to rename themselves or pick their own colour: any registered device can send `PATCH /api/me` for its own name, which the server logs as a rename with the old and new name. The Settings screen does this, see [Settings](../settings/overview.md), and the [server reference](../calendar-server/reference.md#colours-and-renaming-yourself) describes the request.
 
 An admin's own name is tagged "You". It has no Disable button and its switch cannot be moved, so an admin cannot lock themself out by name; another admin sets that access. An admin can remove their own devices, and the question then says that another admin will be needed if the device is in use.
 

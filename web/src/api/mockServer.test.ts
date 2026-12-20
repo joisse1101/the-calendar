@@ -318,9 +318,9 @@ describe("mock server devices", () => {
       name: "alice",
       isAdmin: true,
       names: [
-        { id: 1, name: "alice", isDisabled: false },
-        { id: 2, name: "bob", isDisabled: false },
-        { id: 3, name: "carol", isDisabled: true },
+        { id: 1, name: "alice", isDisabled: false, colour: "blue" },
+        { id: 2, name: "bob", isDisabled: false, colour: "purple" },
+        { id: 3, name: "carol", isDisabled: true, colour: "coral" },
       ],
     });
   });
@@ -434,4 +434,72 @@ describe("mock server devices", () => {
     vi.advanceTimersByTime(7 * 60_000);
     expect((await wrong()).status).toBe(400);
   });
+});
+
+describe("mock server PATCH /api/me", () => {
+  const patch = (server: MockServer, body: unknown) => server.fetch("/api/me", send("PATCH", body));
+
+  it("hands out colours by id order and none past the twelfth, in the overview too", () => {
+    const server = createMockServer();
+    for (let i = 4; i <= 13; i += 1) server.addName(`name${i}`);
+
+    const colours = server.overview().names.map((entry) => entry.colour);
+
+    expect(colours.slice(0, 3)).toEqual(["blue", "purple", "coral"]);
+    expect(colours[11]).toBe("slate");
+    expect(colours[12]).toBeNull();
+  });
+
+  it("renames with a trimmed name, answers the full registered state and logs it", async () => {
+    const server = createMockServer();
+
+    const response = await patch(server, { name: "  Alicia " });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: "registered",
+      nameId: 1,
+      name: "Alicia",
+      names: [{ id: 1, name: "Alicia", colour: "blue" }, { id: 2 }, { id: 3 }],
+    });
+    expect(server.overview().log[0]).toMatchObject({ action: "name_renamed", target: "alice to Alicia" });
+  });
+
+  it("accepts the own name in another case and unchanged values", async () => {
+    const server = createMockServer();
+
+    expect((await patch(server, { name: "ALICE", colour: "blue" })).status).toBe(200);
+    expect((await patch(server, { name: "ALICE" })).status).toBe(200);
+    expect(server.overview().log.filter((entry) => entry.action === "name_renamed")).toHaveLength(1);
+  });
+
+  it("refuses a name another name holds, in any case, with 409 name_taken", async () => {
+    const server = createMockServer();
+
+    expect(await codeOf(await patch(server, { name: "BOB" }))).toEqual([409, "name_taken"]);
+    expect(server.overview().names[0].name).toBe("alice");
+  });
+
+  it("sets a free colour and refuses one another name holds with the taken list", async () => {
+    const server = createMockServer();
+
+    const set = await patch(server, { colour: "slate" });
+    expect(set.status).toBe(200);
+    expect(await set.json()).toMatchObject({ names: [{ id: 1, colour: "slate" }, { id: 2 }, { id: 3 }] });
+
+    const taken = await patch(server, { colour: "purple" });
+    expect(taken.status).toBe(409);
+    expect(await taken.json()).toEqual({
+      error: { code: "colour_taken", message: expect.any(String) },
+      takenColours: ["purple", "coral"],
+    });
+    expect(server.overview().names[0].colour).toBe("slate");
+  });
+
+  it.each([{}, { name: "   " }, { name: "x".repeat(61) }, { colour: "mauve" }, { name: 3 }])(
+    "refuses %j with 400 bad_request",
+    async (body) => {
+      expect(await codeOf(await patch(createMockServer(), body))).toEqual([400, "bad_request"]);
+    },
+  );
 });

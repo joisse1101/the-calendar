@@ -1,6 +1,7 @@
+import { COLOUR_IDS } from "@calendar/shared";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { TestSession } from "../test/session";
+import { TEST_SESSION, TestSession } from "../test/session";
 import { readComponentCss } from "./cssRules";
 import { EditorBadge } from "./EditorBadge";
 
@@ -18,7 +19,7 @@ describe("EditorBadge", () => {
     expect(badge).toHaveAttribute("title", "Alice Doe");
   });
 
-  test("colours a listed name by its place in the order added, the same at every size", () => {
+  test("colours a listed name by its stored colour, the same at every size", () => {
     render(
       <TestSession>
         <EditorBadge name="bob" size="lg" />
@@ -27,9 +28,33 @@ describe("EditorBadge", () => {
       </TestSession>,
     );
     for (const badge of screen.getAllByRole("img", { name: "bob" })) {
-      expect(badge).toHaveClass("editor-badge--slot-1");
+      expect(badge).toHaveClass("person-purple");
     }
-    expect(screen.getByRole("img", { name: "carol" })).toHaveClass("editor-badge--slot-2");
+    expect(screen.getByRole("img", { name: "carol" })).toHaveClass("person-coral");
+  });
+
+  test("is neutral for a name with no colour or that is not listed", () => {
+    const session = { ...TEST_SESSION, names: [{ id: 1, name: "alice", isDisabled: false, colour: null }] };
+    render(
+      <TestSession session={session}>
+        <EditorBadge name="alice" />
+        <EditorBadge name="testuser" />
+      </TestSession>,
+    );
+    expect(screen.getByRole("img", { name: "alice" })).toHaveClass("person-none");
+    expect(screen.getByRole("img", { name: "testuser" })).toHaveClass("person-none");
+  });
+
+  test("follows a colour change", () => {
+    const withColour = (colour: "red" | "green") => ({
+      ...TEST_SESSION,
+      names: [{ id: 1, name: "alice", isDisabled: false, colour }],
+    });
+    const { rerender } = render(<TestSession session={withColour("red")}><EditorBadge name="alice" /></TestSession>);
+    expect(screen.getByRole("img", { name: "alice" })).toHaveClass("person-red");
+    rerender(<TestSession session={withColour("green")}><EditorBadge name="alice" /></TestSession>);
+    expect(screen.getByRole("img", { name: "alice" })).toHaveClass("person-green");
+    expect(screen.getByRole("img", { name: "alice" })).not.toHaveClass("person-red");
   });
 
   test("is medium unless another size is asked for", () => {
@@ -37,9 +62,9 @@ describe("EditorBadge", () => {
     expect(screen.getByRole("img", { name: "Jane Doe" })).toHaveClass("editor-badge--md");
   });
 
-  test("draws the ring from the editor colour tokens", () => {
+  test("draws the ring from the person colour tokens", () => {
     const css = readComponentCss("EditorBadge");
-    for (let slot = 0; slot < 4; slot++) expect(css).toContain(`var(--editor-${slot})`);
+    for (const id of [...COLOUR_IDS, "none"]) expect(css).toContain(`var(--person-${id})`);
     expect(css).toContain("var(--ring-colour)");
   });
 });

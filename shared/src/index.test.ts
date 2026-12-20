@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  COLOUR_IDS,
   changeLogEntrySchema,
+  colourSchema,
+  meUpdateSchema,
   deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
@@ -295,5 +298,34 @@ describe("admin request schemas", () => {
     expect(deviceInputSchema.safeParse({ ...body, code: " abc - 234 " }).success).toBe(true);
     expect(deviceInputSchema.safeParse({ ...body, code: "a".repeat(16) }).success).toBe(true);
     expect(deviceInputSchema.safeParse({ ...body, code: "a".repeat(17) }).success).toBe(false);
+  });
+});
+
+describe("colour and own-profile schemas", () => {
+  it("holds the twelve colours in the default order", () => {
+    expect(COLOUR_IDS).toEqual([
+      "blue", "purple", "coral", "lime", "pink", "teal",
+      "amber", "green", "red", "indigo", "brown", "slate",
+    ]);
+  });
+
+  it("refuses a colour outside the twelve", () => {
+    expect(colourSchema.safeParse("mauve").success).toBe(false);
+    expect(meUpdateSchema.safeParse({ colour: "mauve" }).success).toBe(false);
+  });
+
+  it("trims the name of an own-profile update", () => {
+    expect(meUpdateSchema.parse({ name: "  Alice B " })).toEqual({ name: "Alice B" });
+  });
+
+  it.each([{ name: "" }, { name: "   " }, { name: "x".repeat(61) }])(
+    "refuses the name in %j",
+    (body) => {
+      expect(meUpdateSchema.safeParse(body).success).toBe(false);
+    },
+  );
+
+  it("refuses an update with neither a name nor a colour", () => {
+    expect(meUpdateSchema.safeParse({}).success).toBe(false);
   });
 });

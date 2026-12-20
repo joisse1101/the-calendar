@@ -6,7 +6,7 @@ The web screens share one set of design tokens (named colours, sizes and type), 
 | --- | --- |
 | Use a component | Import it from `web/src/components/index.ts`, see [Components](#components) |
 | Change a colour or size | Edit `web/src/styles/tokens.css` only, see [Change a token](#change-a-token) |
-| Switch the theme | Use the theme toggle, see [Theme toggle](#theme-toggle) |
+| Switch the theme | Use the "Dark mode" switch in Settings, see [Theme toggle](#theme-toggle) |
 | Run the web tests | Run `npm test` from the repo root |
 | Start the web dev server | Run `npm run dev` from the repo root |
 | Check the web build | Run `npm run build` from the repo root |
@@ -35,16 +35,15 @@ Every component takes plain props and carries its own stylesheet. Each styleshee
 | EventChip | `title`, `people`, optional `time`, `stacked`, `repeats` and `isBlank` | The marks, the time and the title on a tint of the colour of who it is for, on one line or with the marks and time above the title, and a repeat mark at the end of the line (or of the top row) when `repeats` is set; a blank one is the tint alone, for a day under a month bar or an empty row |
 | PeopleMarks | `people` | A group icon for Everyone, or up to three circles with letters and "+N", announced with the full names |
 | PeoplePicker | `label`, `value`, `onChange(people)`, optional `alsoOffered`, `isStacked` | Everyone, Just me and a toggle for each enabled name; `alsoOffered` adds disabled names an event already has, and `isStacked` puts the label on its own row without the divider, as in the event form |
-| EditorBadge | `name`, optional `size` | Initials in a ring of that name's colour, with the full name for screen readers |
-| DeviceAccount | `name`, `isAdmin`, optional `onOpenAdmin` | "This device" with the name, which nothing can change, and the Admin link for admins; a strip on a phone |
+| EditorBadge | `name`, optional `size` | Initials in a ring of that name's stored colour (neutral when it has none), with the full name for screen readers |
+| ProfileControl (in `web/src/settings/`) | optional `onOpenAdmin` | The header pill with the badge, "This device" and the name; it opens the Settings dialog, through a menu for an admin |
 | ConfirmDialog | `open`, `title`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, and optional `busy`, `busyText`, `destructive`, `message`, `error` | A native modal dialog; Cancel has the focus, and Escape or a press outside cancels |
 | Sheet | `title`, `onClose`, `children`, optional `hasCloseButton` | A panel that slides up from the bottom of a phone screen |
-| TabBar | `current`, `onNavigate` | The phone's Calendar and Changes tabs |
+| TabBar | `current`, `isAdmin`, `onNavigate`, `onOpenAdmin` | The phone's Calendar, Changes and Settings tabs |
 | OfflineBanner | `onRetry` | The "cannot reach the server" message with Retry |
-| ThemeToggle and ThemeSwitch | none | The dark mode icon button in the header, and the "Dark" switch on a phone |
 | PageShell | see `PageShell.tsx` | The header, the content area and the side panel |
 
-A badge's colour follows the order in which names were added, see the [device access design](../device-access/design.md#badge-colours-follow-the-names).
+A badge's colour is the colour its name stores, which the person picks in [Settings](../settings/overview.md#pick-your-colour), see the [device access design](../device-access/design.md#badge-colours-follow-the-names).
 
 ## Button variants
 
@@ -65,7 +64,7 @@ Token names are the design system's names and say what a value is for. They are 
 | Brand | `--brand-accent`, `--brand-hover`, `--brand-active`, `--brand-text` and related `--brand-*` names |
 | Status | `--color-danger`, `--color-success`, `--color-info`, `--color-warning` |
 | Borders and inputs | `--border-subtle`, `--border-color`, `--border-focus`, `--input-bg`, `--input-border` |
-| People and changes | `--editor-0` to `--editor-3` (one person's badge, mark, tint and dot), `--brand-accent` for Everyone, `--muted-ink` for several people, `--change-added`, `--change-edited`, `--change-removed` |
+| People and changes | `--person-<colour>` for the twelve stored colours and `--person-none` (one person's badge, mark, tint and dot), `--brand-accent` for Everyone, `--muted-ink` for several people, `--change-added`, `--change-edited`, `--change-removed` |
 | Shape and size | `--tap` (the 2.75rem touch target), `--radius-md`, `--radius`, `--header-h`, `--tabbar-h`, `--shadow-sm` to `--shadow-lg` |
 | Type | `--font-family-display` (Newsreader), `--font-family-body` (Inter), `--font-family-mono` (JetBrains Mono), `--font-xs`, `--font-sm` |
 
@@ -77,7 +76,7 @@ The fonts load from Google Fonts through the link in `web/index.html`, and each 
 
 ## Theme toggle
 
-The toggle sets a `data-theme` attribute of `light` or `dark` on the root element and saves the choice in the browser's local storage under the key `calendar-theme`. On the next visit the script in `web/index.html` reads that choice, or the device's colour preference when nothing is saved, and sets the attribute before first paint so the page does not flash the wrong theme. When storage is blocked the toggle still works and only the memory between visits is lost.
+The only control is the "Dark mode" switch in the Appearance section of Settings, see [Settings](../settings/overview.md#dark-mode). It sets a `data-theme` attribute of `light` or `dark` on the root element and saves the choice in the browser's local storage under the key `calendar-theme`. On the next visit the script in `web/index.html` reads that choice, or the device's colour preference when nothing is saved, and sets the attribute before first paint so the page does not flash the wrong theme. When storage is blocked the toggle still works and only the memory between visits is lost.
 
 ## Change a token
 

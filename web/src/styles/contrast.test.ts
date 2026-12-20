@@ -1,3 +1,4 @@
+import { COLOUR_IDS } from "@calendar/shared";
 import { describe, expect, test } from "vitest";
 import { readTokens, type Theme } from "./tokens-parse";
 
@@ -71,12 +72,12 @@ const lightOnlyPairs: Pair[] = [["--brand-text-dark", "--brand-surface-subtle"]]
 /** The 18% of the chip's tint, as the alpha of an 8-digit hex colour. */
 const CHIP_TINT_ALPHA = "2e";
 
+/** The twelve stored colours and the neutral one. */
+const PERSON_CLASSES = [...COLOUR_IDS, "none"];
+
 /** The colour behind each of the chip's colour classes. */
 const chipColours: Record<string, string> = {
-  p0: "--editor-0",
-  p1: "--editor-1",
-  p2: "--editor-2",
-  p3: "--editor-3",
+  ...Object.fromEntries(PERSON_CLASSES.map((id) => [`person-${id}`, `--person-${id}`])),
   "p-all": "--brand-accent",
   "p-many": "--muted-ink",
 };
@@ -88,7 +89,7 @@ const chipBases = ["--bg-surface", "--bg-main"];
  * The colours a person's initial can have on a phone band. A band shared by several people is
  * striped across, so an initial lies over every person's tint and not only its own.
  */
-const bandPeople = ["p0", "p1", "p2", "p3", "p-many"];
+const bandPeople = [...PERSON_CLASSES.map((id) => `person-${id}`), "p-many"];
 
 /** The opaque colour of `color-mix(in srgb, colour percent, base)`. */
 function mix(colour: string, percent: string, base: string): string {

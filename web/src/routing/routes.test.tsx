@@ -69,15 +69,17 @@ describe("routes", () => {
   });
 
   test.each([
-    ["/", true],
-    ["/changes", true],
+    ["/", false],
+    ["/changes", false],
+    ["/settings", true],
     ["/admin", false],
-  ])("on a phone, %s has the Dark switch: %s", async (path, hasSwitch) => {
+  ])("on a phone, %s has the Dark mode switch: %s", async (path, hasSwitch) => {
     setViewportWidth(390);
     window.history.replaceState(null, "", path);
     render(<CalendarApp />, { wrapper: TestSession });
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByRole("switch", { name: "Dark" }) !== null).toBe(hasSwitch);
+    expect(screen.queryByRole("switch", { name: "Dark mode" }) !== null).toBe(hasSwitch);
+    expect(screen.queryByRole("switch", { name: "Dark" })).toBeNull();
   });
 
   test("an unknown path falls back to / and keeps the query", async () => {

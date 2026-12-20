@@ -24,7 +24,7 @@ export function findLiterals(css: string): string[] {
   const rules: Array<[string, RegExp]> = [
     ["hex colour", /#[0-9a-fA-F]{3,8}\b/g],
     ["colour function", /\b(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\(/g],
-    ["named colour", new RegExp(`:[^;{}]*\\b(?:${NAMED})\\b`, "gi")],
+    ["named colour", new RegExp(`:[^;{}]*(?<![\\w-])(?:${NAMED})(?![\\w-])`, "gi")],
     ["literal size", /(?<![\w-])-?\d*\.?\d+(?:px|rem|em|pt|vh|vw|ch|ex)\b/g],
   ];
   for (const [label, re] of rules) {
@@ -37,6 +37,7 @@ describe("style check", () => {
   test("detects literals in a sample", () => {
     expect(findLiterals(".a { color: #fff; }")).not.toEqual([]);
     expect(findLiterals(".a { color: red; }")).not.toEqual([]);
+    expect(findLiterals(".a { --pc: var(--person-blue); }")).toEqual([]);
     expect(findLiterals(".a { padding: 8px; }")).not.toEqual([]);
     expect(findLiterals(".a { background: rgb(0 0 0); }")).not.toEqual([]);
     expect(findLiterals("@media (max-width: 599px) { .a { margin: 0; } }")).toEqual([]);
