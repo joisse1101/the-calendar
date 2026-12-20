@@ -13,6 +13,7 @@ This page says how to install the calendar on a 64-bit Raspberry Pi that already
 | Return to an earlier release | [Go back to an earlier release](#go-back-to-an-earlier-release) |
 | Save or restore the events | [Back up and restore](#back-up-and-restore) |
 | Fix a name after the Pi got a new address | [When the Pi's address changes](#when-the-pis-address-changes) |
+| Show the camera's footage in the calendar | [Show the camera feed](#show-the-camera-feed) |
 | Put another app on the Pi | [Add another app](#add-another-app) |
 | Undo the installation | [Remove it](#remove-it) |
 | Understand why it is built this way | Read the [design](design.md) |
@@ -109,6 +110,7 @@ In `.env`, set `TAILSCALE_ADDRESS` to the address that `tailscale ip -4` printed
 | `CALENDAR_UID` | The user id the calendar runs as | None: you must set it |
 | `CALENDAR_GID` | The group id the calendar runs as | None: you must set it |
 | `CALENDAR_DATA_DIR` | The folder that holds the database | `data`, beside `compose.yaml` |
+| `CAMERA_FEED_DIR` | The camera's shared folder, mounted read-only; see [Show the camera feed](#show-the-camera-feed) | Empty: the camera feed is off |
 
 3. Create the data folder, owned by the service account, before the first start. The calendar cannot write to a folder it does not own:
 
@@ -210,6 +212,64 @@ sudo systemctl restart avahi-alias@calendar avahi-alias@omv
 8. When the update is the one that removes event categories, the database is upgraded as the calendar starts, and the stored category of every event is deleted for good. The events and both logs are otherwise kept. Reload any page that was open during the update. After the upgrade, [going back](#go-back-to-an-earlier-release) needs the backup from step 1.
 9. When the update is the one that makes an event's end optional, the database is upgraded as the calendar starts, and every timed event that lasts exactly one hour loses its end for good. The calendar used to fill that end in, so it cannot tell it from one a person meant; the backup from step 1 still holds them. All other ends, the events and both logs are kept. Check that it started with `sudo docker compose logs --tail 40 calendar`, and if the log lists rows that point at no row, follow [Fixing a stopped upgrade](fixing-a-stopped-upgrade.md). Reload any page that was open during the update. After the upgrade, [going back](#go-back-to-an-earlier-release) needs the backup from step 1.
 10. When the update is the one that adds repeating events, the database is upgraded as the calendar starts, and every stored row is kept. Reload any page that was open during the update. After the upgrade, [going back](#go-back-to-an-earlier-release) needs the backup from step 1.
+11. When the update is the one that adds the optional camera feed, nothing is upgraded in the database and there is nothing to do if you do not use it. To use it, follow [Show the camera feed](#show-the-camera-feed).
+
+## Show the camera feed
+
+This section lets the calendar show the footage of a camera that saves its files in an OMV shared folder (a folder OMV shares over the network) on the same Pi. The calendar only reads that folder. Three layers keep it from ever changing the footage, and the [design](design.md#the-camera-feed) says why. The setting is optional: with `CAMERA_FEED_DIR` empty, the calendar starts as before and shows no Camera option.
+
+The calendar runs as the service account `calendar` (see [Create the service account](#create-the-service-account)), so the Pi's permissions for that account decide what it can read. The steps give it read and enter permission on the share and nothing more. Enter permission, shown as `x`, lets an account open a folder and go through it. An ACL (access control list) is a list of extra permissions on a file or folder for named accounts, beside its owner and group.
+
+1. Find the share's path on the Pi. OMV puts a share under `/srv`, in a folder such as `/srv/dev-disk-by-uuid-<id>/<share name>`. Assumed: in the OMV admin page, Storage, then Shared Folders, lists the share, and `ls /srv` on the Pi shows the disk's folder. Below, `<feed>` stands for this path.
+2. Check that the account can enter every folder above the share, and that the ACL tools are installed:
+
+```sh
+namei -l <feed>
+sudo apt install -y acl
+```
+
+`namei -l` lists each folder on the way with its permissions. The account `calendar` needs the `x` permission for others, or an entry of its own, on every level. If a level lacks it, add it with `sudo setfacl -m u:calendar:x <that folder>`, which adds enter permission and no read permission. `acl` provides `setfacl` and `getfacl`. Assumed: the share's file system is mounted with ACL support, because OMV's ext4 disks normally are.
+
+3. Give `calendar` read and enter permission on what is in the share now and on what the camera adds later:
+
+```sh
+sudo setfacl -R -m u:calendar:rX <feed>
+sudo setfacl -R -d -m u:calendar:rX <feed>
+getfacl <feed>
+```
+
+The first command changes what exists. The second, with `-d`, sets the default ACL, which every new folder and file inherits, such as the camera's next dated folder. The capital `X` enters folders and reads files without making them runnable. `getfacl` should now list `user:calendar:r-x` and `default:user:calendar:r-x`. Assumed: the same can be set in OMV, in Storage, Shared Folders, by selecting the share and opening its Permissions or ACL button; the names of the screen's buttons were not checked. Assumed: saving the share's permissions in OMV may rewrite the ACL, so run `getfacl` again afterwards.
+
+4. Do not add `calendar` to the share's group or to the `users` group, because OMV groups often have write permission on a share, and the account would then be able to write. Leave the camera's own account and its access as they are, because the camera must keep writing. The named entry for `calendar` adds read and enter only, so the entries in `getfacl` for the owner, the group and the camera's account must read the same as before. Check also that the `mask` line, the ceiling that an ACL puts on named entries and the group, still lets the camera write. Assumed: `setfacl` leaves the mask as it was, because the mask grows only to fit the new entry.
+5. Put the share's path in `.env` and restart:
+
+```sh
+cd ~/calendar
+nano .env
+sudo docker compose up -d
+```
+
+In `.env`, set `CAMERA_FEED_DIR=<feed>`. A plain `up -d` is enough, because the container's settings changed, and `--force-recreate` is not needed for this.
+
+6. Check all three layers. As the account itself, reading works and writing is refused:
+
+```sh
+sudo -u calendar test -r <feed> && echo can read
+sudo -u calendar touch <feed>/write-test
+```
+
+The `touch` must print `Permission denied`. If it created the file, remove it with `sudo rm <feed>/write-test` and go back to step 4. Inside the container, listing works and writing is refused:
+
+```sh
+sudo docker compose exec calendar ls /app/camera
+sudo docker compose exec calendar sh -c 'touch /app/camera/write-test'
+```
+
+The `touch` must print `Read-only file system`. Then check that the camera, or another account that is meant to write, can still add a file. Last, open the calendar on a registered device and look for the Camera option in the day view.
+
+The three layers are the mount, which the container sees as read-only, the account's permission on the Pi, and the calendar's code, which never writes to the folder. A mistake in one leaves the other two, so a wrong ACL does not let the calendar change footage, and nor does a wrong mount.
+
+If the Camera option does not show, `CAMERA_FEED_DIR` is empty or the container was not restarted after you set it. If it shows "Can't read the feed folder", the account cannot enter one of the folders on the way, or the path in `.env` is wrong. Run `namei -l <feed>` again and the `sudo -u calendar test -r <feed>` check.
 
 ## Go back to an earlier release
 
@@ -305,3 +365,5 @@ The data folder stays until you delete it. The service account can be removed wi
 Checked by running the start-up check, as it was before device registration, on a development machine with Docker, with a stand-in for OMV: the proxy serves the calendar and passes on to port 8080 under the four names, closes other names without a response, replaces a forged client address, keeps the request limit per device, and the name server answers the two `.home.arpa` names. Checked against the files in `deploy/pi/`: the settings and file names.
 
 Checked in the code, not on a Pi: the upgrade to ids, the upgrade that drops categories and the upgrade that makes ends optional run when the calendar starts. Assumed: a release from before either of the first two starts on an upgraded database and fails when it saves a change, because it writes the old columns. Assumed: a release from before the third starts too, but does not list events without an end. Unchecked: none of the steps were followed on a Raspberry Pi, including the OMV port change, the `.local` announcements, the Tailscale setting, a restart, an update, and backup and restore. Checked: the workflow built, tested and ran the start-up check on a pull request on GitHub, before device registration. Unchecked: the start-up check that registers a device has not run. Unchecked: publishing a release has not been run.
+
+Checked for the camera feed with `docker compose config` and a made-up `.env`: a set `CAMERA_FEED_DIR` gives a read-only mount at `/app/camera` and `CAMERA_FEED` set in the container, and an empty or missing one gives an empty `CAMERA_FEED` and a still valid file. Unchecked: none of the camera feed steps were followed on a real Pi or OMV, including the OMV screen names, how ACLs behave on the real disk, the mask, and a real camera writing while the ACL is set. Unchecked: the start-up check was not run after the camera lines were added to `compose.yaml`.

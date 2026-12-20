@@ -14,8 +14,14 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       TRUSTED_PROXY: "true"
+      # Empty when CAMERA_FEED_DIR is empty, which turns the camera feed off.
+      CAMERA_FEED: ${CAMERA_FEED_DIR:+/app/camera}
     volumes:
       - ${CALENDAR_DATA_DIR:-./data}:/app/data
+      # The camera feed, read-only. A mount needs a source, so when CAMERA_FEED_DIR is empty this
+      # line points at the data folder above, also read-only. Nothing reads it then, because
+      # CAMERA_FEED is empty, and no new folder is created.
+      - ${CAMERA_FEED_DIR:-${CALENDAR_DATA_DIR:-./data}}:/app/camera:ro
 
   nginx:
     image: nginx:1.30-alpine
