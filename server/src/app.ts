@@ -1,4 +1,7 @@
 import {
+  cameraDayBodySchema,
+  cameraDaysBodySchema,
+  cameraRangeSchema,
   deviceInputSchema,
   eventDeleteSchema,
   eventInputSchema,
@@ -15,7 +18,10 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
 import { z } from "zod";
+import { FeedUnreadableError, type CameraFeed } from "./cameraFeed.js";
 import type { Db } from "./db.js";
 import {
   AdminRequiredError,
@@ -70,9 +76,15 @@ export interface AppOptions extends EventOptions {
   middleware?: MiddlewareHandler;
   /** Folder of the built web page. Without it only the API is served. */
   webDir?: string;
+  /** The camera feed folder. Without it the camera routes answer "off" and footage is not found. */
+  cameraFeed?: CameraFeed;
 }
 
 const API_PATH = /^\/api(\/|$)/;
+/** Footage is never the calendar page, whether or not a file matches. */
+const FOOTAGE_PATH = /^\/footage(\/|$)/;
+const CONTENT_TYPES = { video: "video/mp4", image: "image/jpeg" } as const;
+const RANGE_PATTERN = /^bytes=(\d*)-(\d*)$/;
 /** A missing asset is a fault, so it answers 404 instead of opening the page. */
 const ASSET_PATH = /^\/assets(\/|$)/;
 
@@ -181,6 +193,76 @@ function mountAdminRoutes(app: Hono<AppEnv>, db: Db, options: EventOptions): voi
   });
 }
 
+const cameraDateQuerySchema = z.object({ date: z.iso.date() });
+
+function mountCameraRoutes(app: Hono<AppEnv>, feed: CameraFeed | undefined): void {
+  app.get("/api/camera/items", async (c) => {
+    const { date } = parseOrThrow(cameraDateQuerySchema, c.req.query());
+    if (!feed) {
+      return c.json(cameraDayBodySchema.parse({ state: "off" }));
+    }
+    const [year, month, day] = date.split("-");
+    return c.json(cameraDayBodySchema.parse({ state: "ok", items: await feed.listDay(year, month, day) }));
+  });
+
+  app.get("/api/camera/days", async (c) => {
+    const { from, to } = parseOrThrow(cameraRangeSchema, c.req.query());
+    if (!feed) {
+      return c.json(cameraDaysBodySchema.parse({ state: "off" }));
+    }
+    return c.json(cameraDaysBodySchema.parse({ state: "ok", days: await feed.daysWithFootage(from, to) }));
+  });
+}
+
+type ByteRange = { start: number; end: number } | "unsatisfiable" | null;
+
+/** Reads one `bytes=a-b`, `bytes=a-` or `bytes=-n` range. Anything else is ignored (null). */
+function parseByteRange(header: string | undefined, size: number): ByteRange {
+  const match = header === undefined ? null : RANGE_PATTERN.exec(header.trim());
+  if (!match || (match[1] === "" && match[2] === "")) return null;
+  if (match[1] === "") {
+    const suffix = Number(match[2]);
+    return suffix === 0 || size === 0 ? "unsatisfiable" : { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(match[1]);
+  const end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+  return start >= size || end < start ? "unsatisfiable" : { start, end };
+}
+
+/** Footage sits outside /api, so a day of thumbnails does not use up the request limit. */
+function mountFootageRoute(app: Hono<AppEnv>, db: Db, options: EventOptions, feed: CameraFeed | undefined): void {
+  app.use("/footage/*", requireDevice(db, options));
+
+  app.get("/footage/:year/:month/:day/:file", async (c) => {
+    const { year, month, day, file: name } = c.req.param();
+    const file = feed ? await feed.openFile(year, month, day, name) : null;
+    if (!file) {
+      return errorResponse(c, 404, "not_found", "Footage not found");
+    }
+    c.header("Content-Type", CONTENT_TYPES[file.kind]);
+    c.header("Accept-Ranges", "bytes");
+    c.header("Cache-Control", "private, no-store");
+
+    const range = parseByteRange(c.req.header("range"), file.size);
+    if (range === "unsatisfiable") {
+      c.header("Content-Range", `bytes */${file.size}`);
+      return c.body(null, 416);
+    }
+    if (file.size === 0) {
+      c.header("Content-Length", "0");
+      return c.body(null, 200);
+    }
+    const { start, end } = range ?? { start: 0, end: file.size - 1 };
+    c.header("Content-Length", String(end - start + 1));
+    if (range) {
+      c.header("Content-Range", `bytes ${start}-${end}/${file.size}`);
+    }
+    // Cancelling the web stream, as a disconnecting client does, closes the file.
+    const body = Readable.toWeb(createReadStream(file.path, { start, end })) as ReadableStream<Uint8Array>;
+    return c.body(body, range ? 206 : 200);
+  });
+}
+
 /**
  * Serves the files of `webDir` to reads outside /api, and its index.html to any other such read
  * that is not under /assets, so the browser's own routes survive a reload.
@@ -189,9 +271,11 @@ function mountWebPage(app: Hono<AppEnv>, webDir: string): void {
   const serveFile = serveStatic({ root: webDir });
   const servePage = serveStatic({ root: webDir, path: "index.html" });
 
-  app.get("*", (c, next) => (API_PATH.test(c.req.path) ? next() : serveFile(c, next)));
+  const isServerPath = (path: string) => API_PATH.test(path) || FOOTAGE_PATH.test(path);
+
+  app.get("*", (c, next) => (isServerPath(c.req.path) ? next() : serveFile(c, next)));
   app.get("*", (c, next) => {
-    const isPageAddress = !API_PATH.test(c.req.path) && !ASSET_PATH.test(c.req.path);
+    const isPageAddress = !isServerPath(c.req.path) && !ASSET_PATH.test(c.req.path);
     return isPageAddress ? servePage(c, next) : next();
   });
 }
@@ -266,6 +350,8 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
   });
 
   mountAdminRoutes(app, db, eventOptions);
+  mountCameraRoutes(app, options.cameraFeed);
+  mountFootageRoute(app, db, eventOptions, options.cameraFeed);
 
   // After the API routes, so they are matched first.
   if (options.webDir) {
@@ -316,6 +402,10 @@ export function createApp(db: Db, options: AppOptions = {}): Hono<AppEnv> {
     }
     if (error instanceof VersionConflictError) {
       return errorResponse(c, 409, "version_conflict", error.message, { current: error.current });
+    }
+    if (error instanceof FeedUnreadableError) {
+      console.error(JSON.stringify({ level: "error", event: "feed_unreadable", message: error.message }));
+      return errorResponse(c, 503, "feed_unreadable", error.message);
     }
     console.error(JSON.stringify({ level: "error", event: "unhandled", message: error.message }));
     return errorResponse(c, 500, "internal", "Internal server error");

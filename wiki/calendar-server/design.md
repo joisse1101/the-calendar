@@ -24,6 +24,7 @@ Inside `server/src/`:
 - `names.ts` holds the admin changes, the admin overview and the count of wrong codes.
 - `app.ts` holds the routes and the mapping from errors to responses, built by `createApp(db, options)`.
 - `rateLimit.ts` holds the rate-limit middleware.
+- `cameraFeed.ts` is the one module that touches the camera folder, with `cameraNames.ts` (file names), `mp4Length.ts` (video length) and `lengthCache.ts` (remembered lengths) beside it.
 - `index.ts` reads the environment and starts the listener; nothing runs when it is only imported.
 - `testing/` holds the test helper that registers a device, and is left out of the build.
 
@@ -149,6 +150,18 @@ Wrong codes are counted per admin device in memory, like the rate limit. A store
 Each name holds at most one of twelve colours, kept in two tables, not on `names` itself: `colours` (`colour_id`, `colour`, seeded with the twelve ids in the default order) and `names_to_colours` (`name_id`, `colour_id`). The `names` and `colours` tables are the sources of truth and `names_to_colours` only pairs them; `name_id` is its primary key and `colour_id` is UNIQUE, so a name and a colour each appear once. A colour is read with `names LEFT JOIN names_to_colours LEFT JOIN colours`. A name with no colour has no pairing, because twelve unique colours cannot cover a thirteenth name; cycling the colours past twelve would have given two people one colour. The eighth step creates both tables, seeds `colours` and pairs the names that exist with the colours in id order, up to the twelfth, so an upgrade keeps every stored row. The ninth step rebuilds `admin_log` for `name_renamed`. `PATCH /api/me` is the one route outside `/api/admin` that changes a name. It takes no id and uses the name of the calling device, so a member can only change their own. A rename and a colour sent together share one transaction.
 
 A rename is logged as `name_renamed` with `old_name` and `new_name` as text. The log otherwise refers to names by id, but an id can only show a name's newest spelling, so the old and new spelling are kept in the entry. Its actor still reads as the person's current name. A colour change writes no log entry: it is cosmetic, and the issue asked only for renames.
+
+### The camera feed
+
+`createApp` takes an optional `cameraFeed`, and `index.ts` builds it from `CAMERA_FEED`. Without it the list routes answer `off` and `/footage` answers 404, so a missing setting is a normal state and not a fault. `index.ts` does not check the folder at start, so the server runs before the drive is mounted, and an unreadable folder is reported when it is asked for, as 503 `feed_unreadable`, which a client can tell apart from an empty day.
+
+Files are served from `/footage`, outside `/api`, and not from an `/api` route. A day of thumbnails is one request per picture, and that would use up the 120 requests per 60 seconds that [the rate limit](#rate-limit) allows. `/footage` still goes through the device check, so only a registered device reads it, and it is kept out of the page fallback so that a missing file is a 404 and never the calendar page. Single-range requests are answered with 206 and 416 because a browser's video player seeks that way. Anything else in `Range`, such as several ranges, is ignored and the whole file is sent, because that is valid and needs no extra code.
+
+The length of a video is read in `mp4Length.ts` from the `mvhd` header inside `moov`, reading only box headers and never the picture data, so a day of long videos is listed without reading them. A file that is damaged, still being written or fragmented has no usable header, and its length is unknown instead of guessed, because a wrong length shown to a person is worse than none. A failed read never fails the day. Reads are capped at 8 at once, so listing a day does not open hundreds of files together.
+
+Lengths are kept in a memory cache, `lengthCache.ts`, keyed by real path, size and modified time, so a changed file is read again. A file modified in the last minute is never kept, because the camera may still be writing it. A memory cache was chosen over a stored one because the feed is read only and the cache needs no migration: it is empty after a restart and fills again on the next listing. Assumed: reading the headers again after a restart is cheap enough on the Pi, because the reads are small, but it was not timed.
+
+The feed is protected in three layers, so that no one fault lets the calendar change the footage. Docker mounts the folder read only, the Linux permissions of the service account allow reads and no writes, and the code never opens a file for writing and refuses any path whose real path (symbolic links resolved) lies outside the real feed folder. How to set up the first two is on the [deployment overview](../deployment/overview.md).
 
 ### Editor name
 

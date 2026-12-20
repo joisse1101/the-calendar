@@ -1130,6 +1130,20 @@ describe("serving the web page", () => {
     expect(await res.text()).not.toContain("mock calendar page");
   });
 
+  it.each(["/footage", "/footage/", "/footage/2026/12/20/cam_20261220065753.mp4", "/footage/no/such/address/x"])(
+    "answers 404 JSON, not the page, for the footage address %s, and /changes still returns the page",
+    async (path) => {
+      const app = setupWithPageAsDevice();
+      const footage = await app.request(path);
+      const page = await app.request("/changes");
+
+      expect(footage.status).toBe(404);
+      expect(errorBodySchema.parse(await footage.json()).error.code).toBe("not_found");
+      expect(page.status).toBe(200);
+      expect(await page.text()).toBe(pageHtml);
+    },
+  );
+
   it.each(["/api", "/api/", "/api/nothing"])("answers %s with the JSON not_found error", async (path) => {
     const res = await setupWithPageAsDevice().request(path);
 
