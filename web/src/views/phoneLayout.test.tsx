@@ -125,7 +125,7 @@ describe("phone Calendar tab", () => {
   test("one request reads the data, as at desktop width", async () => {
     renderPhone();
     await screen.findByRole("grid");
-    expect(requests).toBeLessThanOrEqual(2); // events and change log
+    expect(requests).toBeLessThanOrEqual(3); // events, change log and the days with camera footage
   });
 });
 

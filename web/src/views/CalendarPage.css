@@ -110,3 +110,22 @@
     min-width: var(--tap);
   }
 }
+
+/* The filter and the Events | Camera switch share a row; the switch stays at the right end. */
+.calendar-page__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-height: var(--tap);
+}
+
+.calendar-page__top .camera-switch {
+  margin-left: auto;
+}
+
+/* Hidden but still taking its room, so the header does not shift when the switch changes. */
+.calendar-page__nav--kept {
+  visibility: hidden;
+}

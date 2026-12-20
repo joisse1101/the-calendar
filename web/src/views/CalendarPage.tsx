@@ -2,6 +2,7 @@ import type { CalendarEvent } from "@calendar/shared";
 import { useContext, useEffect, useImperativeHandle, useMemo, useState, type ReactNode, type Ref } from "react";
 import { Button, PageShell, PeoplePicker, ViewSelector, type SelectorOption, type View } from "../components";
 import { ConnectionContext, ConnectionProvider, useConnection } from "../hooks/useConnection";
+import { useCameraDays } from "../hooks/useCameraDays";
 import { useEvents } from "../hooks/useEvents";
 import { usePeopleFilter } from "../hooks/usePeopleFilter";
 import { useUnknownNames } from "../hooks/useUnknownNames";
@@ -18,7 +19,10 @@ import {
   weekDays,
 } from "../lib/calendarDates";
 import { isShownFor } from "../lib/eventPeople";
+import { toDayKey } from "../lib/groupByDay";
 import { useSessionNames } from "../session/SessionContext";
+import { CameraDay } from "./CameraDay";
+import { CameraSwitch, type DayMode } from "./CameraSwitch";
 import { DayView } from "./DayView";
 import { MonthView } from "./MonthView";
 import { PeopleFilterButton } from "./PeopleFilterButton";
@@ -119,6 +123,12 @@ function CalendarPageBody({
     [view, date.getFullYear(), date.getMonth(), date.getDate()],
   );
   const { events, status, error, hasLoaded, hasEverLoaded, reload, invalidate } = useEvents({ from, to });
+  // After useEvents, so the events are read first.
+  const camera = useCameraDays(toDayKey(days[0]), toDayKey(days[days.length - 1]));
+  // Which side of the Events | Camera switch is chosen; the date is shared, so the day arrows move both.
+  const [dayMode, setDayMode] = useState<DayMode>("events");
+  const hasCamera = camera.feed === "on";
+  const isCameraChosen = hasCamera && dayMode === "camera";
   useImperativeHandle(ref, () => ({ reload, invalidate }), [reload, invalidate]);
   useUnknownNames(events);
   const { offline, reportRead } = useConnection();
@@ -151,6 +161,8 @@ function CalendarPageBody({
   // Without a session there are no names to choose from.
   const canFilter = useSessionNames().length > 0;
 
+  const cameraSwitch = <CameraSwitch mode={isCameraChosen ? "camera" : "events"} onChange={setDayMode} />;
+  const peoplePicker = canFilter && !isPhone && <PeoplePicker label="Showing" value={filter} onChange={setFilter} />;
   const viewProps = { events: shownEvents, date, onSelectEvent };
   // The Changes tab and the Settings screen each replace the calendar and its controls.
   const isChangesShown = changes !== undefined || settings !== undefined;
@@ -174,7 +186,11 @@ function CalendarPageBody({
       action={
         !isChangesShown &&
         !isPhone && (
-          <Button variant="primary" className="calendar-page__nav" onClick={() => onAddEvent(date)}>
+          <Button
+            variant="primary"
+            className={isCameraChosen && view === "day" ? "calendar-page__nav calendar-page__nav--kept" : "calendar-page__nav"}
+            onClick={() => onAddEvent(date)}
+          >
             Add event
           </Button>
         )
@@ -192,7 +208,14 @@ function CalendarPageBody({
       {settings}
       {/* Hidden, not unmounted, so the view and date survive a visit to the Changes tab. */}
       <div className="calendar-page" hidden={isChangesShown}>
-        {canFilter && !isPhone && <PeoplePicker label="Showing" value={filter} onChange={setFilter} />}
+        {hasCamera && !isPhone && view === "day" ? (
+          <div className="calendar-page__top">
+            {peoplePicker}
+            {cameraSwitch}
+          </div>
+        ) : (
+          peoplePicker
+        )}
         {showViews && !isPhone && <SelectedDay date={date} events={shownEvents} isUnread={isUnread} />}
         {status === "loading" && !hasEverLoaded && !showOffline && (
           <p role="status" className="calendar-page__status">
@@ -212,6 +235,8 @@ function CalendarPageBody({
             {...viewProps}
             view={view === "week" ? "week" : "month"}
             isUnread={isUnread}
+            modeSwitch={hasCamera ? cameraSwitch : undefined}
+            cameraDay={isCameraChosen ? <CameraDay date={date} /> : undefined}
             onSelectDate={setDate}
             onAddEvent={onAddEvent}
           />
@@ -222,7 +247,8 @@ function CalendarPageBody({
         {showViews && !isPhone && view === "week" && (
           <WeekView {...viewProps} isUnread={isUnread} onSelectDate={setDate} onAddEvent={onAddEvent} />
         )}
-        {showViews && !isPhone && view === "day" && (
+        {showViews && !isPhone && view === "day" && isCameraChosen && <CameraDay date={date} />}
+        {showViews && !isPhone && view === "day" && !isCameraChosen && (
           <DayView {...viewProps} isUnread={isUnread} onAddEvent={onAddEvent} />
         )}
         {/* A later load: laid over the top edge so nothing moves, and last so it paints over the view. */}

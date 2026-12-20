@@ -1,4 +1,5 @@
 import type { CalendarEvent, SessionName } from "@calendar/shared";
+import type { ReactNode } from "react";
 import { Button } from "../components";
 import { formatDate, formatMonth, formatShortDay, formatWeekTitle, isSameDay, monthGridDays, weekDays } from "../lib/calendarDates";
 import { countFittingDots, dotColourClasses, peopleWords, type ColourClass } from "../lib/eventPeople";
@@ -57,6 +58,10 @@ export interface PhoneCalendarProps extends ViewProps {
   view: "month" | "week";
   /** True while the range was never read, so the day is not called empty. */
   isUnread?: boolean;
+  /** The Events | Camera switch for the chosen day; absent when no camera feed is set up. */
+  modeSwitch?: ReactNode;
+  /** The camera's day; while given it takes the place of the day's events. */
+  cameraDay?: ReactNode;
 }
 
 /** The date, the number of events, who they are for and, for each multi-day one, its day. */
@@ -69,7 +74,17 @@ function dayLabel(day: Date, items: readonly DayItem[], names: readonly SessionN
 }
 
 /** The phone Calendar tab: a grid of the month or week, the chosen day's events and the add button. */
-export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDate, onSelectEvent, onAddEvent }: PhoneCalendarProps) {
+export function PhoneCalendar({
+  view,
+  events,
+  date,
+  isUnread = false,
+  modeSwitch,
+  cameraDay,
+  onSelectDate,
+  onSelectEvent,
+  onAddEvent,
+}: PhoneCalendarProps) {
   const days = view === "month" ? monthGridDays(date) : weekDays(date);
   const byDay = groupByDay(events);
   const names = useSessionNames();
@@ -141,10 +156,12 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
         })}
       </div>
       <section className="phone-calendar__section">
-        <SelectedDay date={date} events={events} isUnread={isUnread} />
-        {dayEvents.length === 0 ? (
-          !isUnread && <p className="phone-calendar__empty">Nothing planned for this day.</p>
-        ) : (
+        <SelectedDay date={date} events={events} isUnread={isUnread} modeSwitch={modeSwitch} />
+        {cameraDay}
+        {!cameraDay && dayEvents.length === 0 && !isUnread && (
+          <p className="phone-calendar__empty">Nothing planned for this day.</p>
+        )}
+        {!cameraDay && dayEvents.length > 0 && (
           <ul aria-label={`Events on ${formatDate(date)}`} className="phone-calendar__list">
             {dayEvents.map((item) => (
               <li key={eventKey(item.event)} className="phone-calendar__event">
