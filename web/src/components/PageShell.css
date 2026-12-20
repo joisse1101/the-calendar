@@ -5,6 +5,11 @@ body {
   overflow-x: hidden;
 }
 
+/* Room for the scrollbar always, so a taller page does not shift the page sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: var(--font-family-body);
@@ -156,6 +161,11 @@ h1 {
     min-width: 0;
     margin: 0;
     font-size: var(--title-size-phone);
+  }
+
+  /* Ahead of the title, which already leads the header. */
+  .page-shell__back {
+    order: -2;
   }
 
   .page-shell__nav .button {

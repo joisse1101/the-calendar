@@ -84,6 +84,13 @@ export function formatShortDay(date: Date): string {
   return `${date.getDate()} ${SHORT_MONTH_FORMAT.format(date)}`;
 }
 
+const SHORT_WEEKDAY_FORMAT = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
+/** A day as a phone header title: "Sat 12 Dec". */
+export function formatShortDayTitle(date: Date): string {
+  return `${SHORT_WEEKDAY_FORMAT.format(date)} ${formatShortDay(date)}`;
+}
+
 /** The week of the date without its year: "7 to 13 Dec", with the start month when it differs. */
 export function formatWeekSpan(date: Date): string {
   const days = weekDays(date);

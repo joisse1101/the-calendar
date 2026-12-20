@@ -49,9 +49,15 @@
 }
 
 /* The day number is drawn as a round button in the middle of the cell. */
-.month-view__day-number {
+.month-view__dayline {
   display: flex;
   align-self: center;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.month-view__day-number {
+  display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;

@@ -40,7 +40,13 @@
   border-bottom-right-radius: var(--radius-md);
 }
 
-.view-selector__option:hover {
+.view-selector__option:disabled {
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+  cursor: not-allowed;
+}
+
+.view-selector__option:hover:not(:disabled) {
   background: var(--bg-surface-hover);
   border-color: var(--border-color);
 }

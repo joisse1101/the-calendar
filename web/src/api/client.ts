@@ -2,6 +2,8 @@ import {
   adminDeviceSchema,
   adminNameSchema,
   adminOverviewSchema,
+  cameraDayBodySchema,
+  cameraDaysBodySchema,
   changeLogEntrySchema,
   colourSchema,
   deviceSessionSchema,
@@ -12,6 +14,8 @@ import {
   type AdminName,
   type AdminOverview,
   type CalendarEvent,
+  type CameraDayBody,
+  type CameraDaysBody,
   type Colour,
   type ChangeLogEntry,
   type DeviceInput,
@@ -32,6 +36,7 @@ const CHANGE_LOG_PATH = "/api/change-log";
 const SESSION_PATH = "/api/device/session";
 const ADMIN_PATH = "/api/admin";
 const ME_PATH = "/api/me";
+const CAMERA_PATH = "/api/camera";
 
 /** Errors that mean the server no longer sees this device as the page does. */
 const DEVICE_REFUSAL_CODES: readonly ApiErrorCode[] = [
@@ -197,6 +202,24 @@ export async function listChangeLog(limit?: number, before?: number): Promise<Ch
     throw new ApiError(response.status, "unknown", "Unexpected change log response");
   }
   return changeLogEntrySchema.array().parse(body.entries);
+}
+
+/**
+ * GET /api/camera/items: the camera's files of one day (`date` is YYYY-MM-DD), or `{ state: "off" }`
+ * when no feed is set up. Throws an ApiError with code `feed_unreadable` when the folder cannot be read.
+ */
+export async function getCameraDay(date: string): Promise<CameraDayBody> {
+  const response = await request(`${CAMERA_PATH}/items?${new URLSearchParams({ date }).toString()}`);
+  return cameraDayBodySchema.parse(await response.json());
+}
+
+/**
+ * GET /api/camera/days: the dates from `from` to `to` (YYYY-MM-DD) that have footage, or
+ * `{ state: "off" }` when no feed is set up. Throws like `getCameraDay`.
+ */
+export async function getCameraDays(from: string, to: string): Promise<CameraDaysBody> {
+  const response = await request(`${CAMERA_PATH}/days?${new URLSearchParams({ from, to }).toString()}`);
+  return cameraDaysBodySchema.parse(await response.json());
 }
 
 /** POST /api/device/session: this device's state. The answer sets or renews its identity cookie. */

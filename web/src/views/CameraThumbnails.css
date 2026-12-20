@@ -1,0 +1,189 @@
+.camera-thumbs__filter {
+  width: var(--camera-filter-w);
+  max-width: 100%;
+}
+
+.camera-thumbs__hours {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.camera-thumbs__hour {
+  display: grid;
+  grid-template-columns: var(--camera-hour-label-w) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: thin solid var(--border-subtle);
+}
+
+.camera-thumbs__hour-title {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-sm);
+  font-weight: 500;
+}
+
+.camera-thumbs__hour-title small {
+  display: block;
+  font-family: var(--font-family-body);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.camera-thumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.camera-thumbs__thumb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: var(--camera-thumb-w);
+  padding: 0;
+  font-family: var(--font-family-body);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+.camera-thumbs__thumb:focus-visible {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--space-1);
+}
+
+.camera-thumbs__picture {
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--cam-frame);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.camera-thumbs__thumb:hover .camera-thumbs__picture {
+  box-shadow: var(--shadow-glow-md);
+  outline: thin solid var(--border-hover);
+}
+
+.camera-thumbs__thumb--selected .camera-thumbs__picture {
+  outline: var(--focus-ring-width) solid var(--border-focus);
+  outline-offset: var(--focus-ring-width);
+}
+
+.camera-thumbs__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-thumbs__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--camera-play-mark);
+  height: var(--camera-play-mark);
+  margin: calc(var(--camera-play-mark) / -2) 0 0 calc(var(--camera-play-mark) / -2);
+  color: var(--text-on-accent);
+  background: var(--scrim);
+  border-radius: 50%;
+}
+
+.camera-thumbs__play .icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.camera-thumbs__length {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  padding: 0 var(--gap-tight);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-xs);
+  color: var(--text-on-accent);
+  background: var(--scrim);
+  border-radius: var(--radius-md);
+}
+
+.camera-thumbs__caption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+
+.camera-thumbs__caption b {
+  font-family: var(--font-family-mono);
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+/* Phone: one row for each item, the picture at the left. */
+@media (max-width: 639px) {
+  .camera-thumbs__filter {
+    width: 100%;
+  }
+
+  .camera-thumbs__hour {
+    display: block;
+    padding: var(--space-2) 0 0;
+    border-top: 0;
+  }
+
+  .camera-thumbs__hour-title {
+    display: flex;
+    justify-content: space-between;
+    margin: var(--space-2) 0 var(--space-1);
+    color: var(--text-muted);
+  }
+
+  .camera-thumbs__hour-title small {
+    display: inline;
+  }
+
+  .camera-thumbs__list {
+    display: block;
+  }
+
+  .camera-thumbs__thumb {
+    display: grid;
+    grid-template-columns: var(--camera-row-pic-w) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: center;
+    width: 100%;
+    min-height: var(--tap);
+    padding: var(--space-1) 0;
+  }
+
+  .camera-thumbs__caption {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+}
+
+@media (pointer: coarse) {
+  .camera-thumbs__thumb {
+    min-height: var(--tap);
+    min-width: var(--tap);
+  }
+}

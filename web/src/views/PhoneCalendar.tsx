@@ -1,10 +1,12 @@
 import type { CalendarEvent, SessionName } from "@calendar/shared";
+import type { ReactNode } from "react";
 import { Button } from "../components";
 import { formatDate, formatMonth, formatShortDay, formatWeekTitle, isSameDay, monthGridDays, weekDays } from "../lib/calendarDates";
 import { countFittingDots, dotColourClasses, peopleWords, type ColourClass } from "../lib/eventPeople";
 import { eventKey, groupByDay, toDayKey, type DayItem } from "../lib/groupByDay";
 import { weekLanes, type LaneSegment } from "../lib/lanes";
 import { useSessionNames } from "../session/SessionContext";
+import { CameraKeyLine, CameraMark, withFootageName, type FootageDays } from "./CameraMark";
 import { EventButton } from "./EventButton";
 import { PhoneBand } from "./PhoneBand";
 import { hardStops, PEOPLE_COLOURS } from "./phoneColours";
@@ -57,10 +59,14 @@ export interface PhoneCalendarProps extends ViewProps {
   view: "month" | "week";
   /** True while the range was never read, so the day is not called empty. */
   isUnread?: boolean;
+  /** The Events | Camera switch for the chosen day; absent when no camera feed is set up. */
+  modeSwitch?: ReactNode;
+  /** The days with camera footage, which get a mark and a key line; absent while the feed is not on. */
+  footageDays?: FootageDays;
 }
 
 /** The date, the number of events, who they are for and, for each multi-day one, its day. */
-function dayLabel(day: Date, items: readonly DayItem[], names: readonly SessionName[]): string {
+function eventsLabel(day: Date, items: readonly DayItem[], names: readonly SessionName[]): string {
   if (items.length === 0) return formatDate(day);
   const count = `${items.length} ${items.length === 1 ? "event" : "events"}`;
   const who = new Set(items.flatMap(({ event }) => peopleWords(event.people, names)));
@@ -68,8 +74,22 @@ function dayLabel(day: Date, items: readonly DayItem[], names: readonly SessionN
   return `${formatDate(day)}, ${count}, for ${[...who].join(", ")}${runs.join("")}`;
 }
 
+function dayLabel(day: Date, items: readonly DayItem[], names: readonly SessionName[], hasFootage: boolean): string {
+  return withFootageName(eventsLabel(day, items, names), hasFootage);
+}
+
 /** The phone Calendar tab: a grid of the month or week, the chosen day's events and the add button. */
-export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDate, onSelectEvent, onAddEvent }: PhoneCalendarProps) {
+export function PhoneCalendar({
+  view,
+  events,
+  date,
+  isUnread = false,
+  modeSwitch,
+  footageDays,
+  onSelectDate,
+  onSelectEvent,
+  onAddEvent,
+}: PhoneCalendarProps) {
   const days = view === "month" ? monthGridDays(date) : weekDays(date);
   const byDay = groupByDay(events);
   const names = useSessionNames();
@@ -81,6 +101,7 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
 
   return (
     <div className="phone-calendar">
+      {footageDays && <CameraKeyLine isPhone />}
       <div role="grid" aria-label={view === "month" ? formatMonth(date) : formatWeekTitle(date)} className="phone-calendar__grid">
         <div role="row" className="phone-calendar__row">
           {WEEKDAYS.map((name) => (
@@ -97,6 +118,7 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
               {row.map((day, column) => {
                 const key = toDayKey(day);
                 const items = byDay.get(key) ?? [];
+                const hasFootage = footageDays?.has(key) ?? false;
                 const dotted = items.map((item) => item.event).filter((event) => !bandedIds.has(eventKey(event)));
                 const isOutside = view === "month" && day.getMonth() !== date.getMonth();
                 const bandRows = bandRowsUnder(bands, column);
@@ -115,7 +137,7 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
                     <button
                       type="button"
                       className="phone-calendar__day"
-                      aria-label={dayLabel(day, items, names)}
+                      aria-label={dayLabel(day, items, names, hasFootage)}
                       aria-current={isSameDay(day, today) ? "date" : undefined}
                       tabIndex={key === activeKey ? 0 : -1}
                       ref={registerDay(key)}
@@ -125,8 +147,9 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
                       }}
                       onKeyDown={(event) => moveByKey(event, keys.indexOf(key))}
                     >
-                      <span aria-hidden="true" className="phone-calendar__number">
-                        {day.getDate()}
+                      <span aria-hidden="true" className="phone-calendar__numline">
+                        <span className="phone-calendar__number">{day.getDate()}</span>
+                        {hasFootage && <CameraMark />}
                       </span>
                       <DayDots events={dotted} names={names} />
                     </button>
@@ -141,10 +164,11 @@ export function PhoneCalendar({ view, events, date, isUnread = false, onSelectDa
         })}
       </div>
       <section className="phone-calendar__section">
-        <SelectedDay date={date} events={events} isUnread={isUnread} />
-        {dayEvents.length === 0 ? (
-          !isUnread && <p className="phone-calendar__empty">Nothing planned for this day.</p>
-        ) : (
+        <SelectedDay date={date} events={events} isUnread={isUnread} hasFootage={footageDays?.has(toDayKey(date))} modeSwitch={modeSwitch} />
+        {dayEvents.length === 0 && !isUnread && (
+          <p className="phone-calendar__empty">Nothing planned for this day.</p>
+        )}
+        {dayEvents.length > 0 && (
           <ul aria-label={`Events on ${formatDate(date)}`} className="phone-calendar__list">
             {dayEvents.map((item) => (
               <li key={eventKey(item.event)} className="phone-calendar__event">

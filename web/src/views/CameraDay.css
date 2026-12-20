@@ -1,0 +1,186 @@
+.camera-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-family: var(--font-family-body);
+  color: var(--text-main);
+}
+
+.camera-day__sr {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.camera-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--panel-pad);
+  background: var(--bg-surface);
+  border: thin solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.camera-card__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.camera-card__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.camera-card__note {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+/* Laid over the top edge, so nothing moves; seen only when the load outlasts the delay. */
+.camera-day__loading {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  height: var(--space-1);
+  background: var(--brand-accent);
+  opacity: 0;
+  animation: camera-day-loading 0s var(--loading-delay) forwards;
+}
+
+@keyframes camera-day-loading {
+  to {
+    opacity: 1;
+  }
+}
+
+.camera-day__loading-text {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.camera-day__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: thin solid var(--color-danger);
+  border-radius: var(--radius-md);
+}
+
+.camera-day__error p {
+  flex: 1 1 var(--camera-error-msg-basis);
+  margin: 0;
+}
+
+.camera-day__empty {
+  align-items: center;
+  justify-content: center;
+  min-height: var(--camera-empty-min-h);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.camera-day__empty p {
+  margin: 0;
+}
+
+.camera-day__skeleton-viewer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--panel-pad);
+  min-height: var(--camera-viewer-min-h);
+}
+
+.camera-day__skeleton-stage {
+  flex: 1 1 var(--camera-stage-min-w);
+  max-width: var(--camera-stage-max-w);
+  aspect-ratio: 16 / 9;
+  background: var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.camera-day__skeleton-meta {
+  display: flex;
+  flex: 1 1 var(--camera-meta-basis);
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.camera-day__skeleton-line,
+.camera-day__skeleton-button {
+  background: var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.camera-day__skeleton-line {
+  height: var(--camera-skeleton-line-h);
+}
+
+.camera-day__skeleton-line--short {
+  width: 40%;
+}
+
+.camera-day__skeleton-steps {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.camera-day__skeleton-steps > * {
+  flex: 1 1 0;
+}
+
+.camera-day__skeleton-button {
+  height: var(--tap);
+}
+
+.camera-day__skeleton-filter {
+  width: var(--camera-filter-w);
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  .camera-day {
+    gap: var(--space-3);
+  }
+
+  .camera-card {
+    padding: var(--space-3);
+  }
+
+  .camera-day__skeleton-viewer {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .camera-day__skeleton-stage {
+    flex: none;
+    max-width: none;
+  }
+}
+
+/* The section takes focus so the arrow keys and Space work after a press on the strip; it is not a control. */
+.camera-day:focus {
+  outline: none;
+}

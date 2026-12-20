@@ -12,6 +12,8 @@ The web app shows events in a month, a week and a day view, and lets every regis
 | Make an event repeat | Use "Repeats" in the form, see [Repeat fields](#repeat-fields) |
 | Change or delete one date of a series, or more | Use the choice at the top of the form, see [Change part of a series](#change-part-of-a-series) |
 | See only some people's events | Use "Showing", see [Show only some people](#show-only-some-people) |
+| Look at the camera's footage for a day | Choose Camera in the Events \| Camera switch, see [Camera](#camera) |
+| Find the days that have footage | Look for the camera mark in Month or Week, see [Camera marks](#camera-marks) |
 | Move to another period | Use Previous, Next or Today, see [Header](#header) |
 | Add an event | Press Add event, see [Add or edit an event](#add-or-edit-an-event) |
 | Change an event | Select the event, edit the form and press "Save event", see [Add or edit an event](#add-or-edit-an-event) |
@@ -38,6 +40,55 @@ In Week and Day, multi-day events come first, then all-day events, then timed ev
 The first time events load, the page shows "Loading events…" in place of the view. From then on the view stays on screen when you move to another period or view. Until the events arrive it shows no events and no count, and does not call the period empty. A thin bar along its top edge marks a load that takes more than a moment (about 300 ms), so a fast answer does not flash one. The bar takes no room, and it carries the text "Loading events…" for screen readers.
 
 A period you have already seen shows its events straight away, with no bar, while they are read again in the background. A change another person made appears when that read answers. After a save or delete the page forgets the periods it is not showing, so they load like new ones. When the server answers with an error the page shows an alert with the reason and a Retry button; events already on screen for that period stay.
+
+## Camera
+
+When the server has a camera feed set up, a person can look at the camera's footage for the selected day. The feed is a folder of videos and images that the server reads, see the [camera feed](../calendar-server/reference.md#camera-feed) in the server reference. When the server says no feed is configured, the page shows no switch and no camera mark, and the Day view shows events only.
+
+### The Events | Camera switch
+
+The switch has two choices, Events and Camera, and Events is chosen when the page opens. On a desktop and a tablet it sits in the Day view, beside the people filter. On a phone it sits under the selected day, in the day list. It keeps its place and size whichever side is chosen. On a desktop and a tablet the Add event button keeps its room but is hidden while Camera is chosen, so nothing in the header moves.
+
+The choice belongs to the page and is not part of the address, so a reload goes back to Events. The date stays the same, so Previous, Next and Today move the camera day as they move the events. A phone's Previous and Next move by one day while the camera day is open.
+
+### Camera marks
+
+Month, Week and the phone's day grid draw a small camera mark on a day that has footage and on no other day. The date button's name ends with ", camera footage" for those days, and the line that counts the selected day's events ends with it too. A key line above Month and Week, and above the phone's day grid, explains the mark: "A day with this mark has camera footage." On a desktop and a tablet it adds "Pick the day, open the Day view and choose Camera.". The marks and the key line appear only while the feed is on.
+
+### The camera day
+
+The camera day shows a heading for the date with what the day holds, such as "6 videos, 7 images" or "No footage", then three parts.
+
+The timeline runs from 00:00 to 24:00. Each video is a bar that starts at the video's time and runs for its length, with a minimum width, and each image is a dot. The time is the one in the file's name, as written. A video whose length could not be read gets the minimum width. On today only, a line marks the current time and the key says "Now" with the time. Pressing the strip picks the nearest item, and the earlier one when two are equally near. The bars and dots are also buttons, so the keyboard reaches them.
+
+The viewer plays the picked video in the browser's own player, or shows the picked image. It also says the item's time and file name, the length of a video, and "Item n of m". When nothing is picked it says "Pick a time on the timeline", and a new day starts with nothing picked. A file that cannot be played says "Can't play this file" and offers "Download file".
+
+Previous and Next, and the Left and Right arrow keys, step through all the items of the day in time order. At the first or last item the step stops, and the viewer says "That is the first item of the day" or "That is the last item of the day". They never move to another day, and with nothing picked both buttons are disabled. Space plays or pauses a picked video. The page leaves these keys alone where a control uses them itself, such as the video's own controls.
+
+"Footage by hour" lists the items as thumbnails grouped by hour, with a filter of All, Videos and Images, each with its count. A filter with no items is disabled. The filter changes only the list: the timeline and the stepping still use every item of the day. Choosing a thumbnail picks that item. An image shows itself, and a video shows a play mark and its length.
+
+Known difference: the design board says the filter also changes the stepping, while the page steps through all items. This is to be decided.
+
+### Camera states
+
+While the day is read, the timeline shows grey bars and the viewer and list show grey shapes under the status "Loading camera footage". The other states are these.
+
+| State | What the page says |
+| --- | --- |
+| A day with no files | "No camera footage for 20 December." and "Footage shows up here when the feed folder has files for this day.", with an empty timeline |
+| The feed folder cannot be read | "Can't read the feed folder. Check that it is available and try again." and a Retry button |
+| The server cannot be reached | "Camera footage cannot be loaded while the server is unreachable." and the page's offline banner |
+| Another failure | "Could not load camera footage:" and the reason, with a Retry button |
+
+Retry reads the day again. The offline banner's Retry reads the camera day as well as the events, and so does the browser's report that the network is back. The day arrows keep working in every state.
+
+### On a phone
+
+Choosing Camera in the phone's day list opens the camera day as a screen of its own, with a back arrow named "Back to the calendar" at the left of its header and no tab bar. The arrow returns to the calendar and to Events. The header then shows the short date, and Previous and Next move by one day.
+
+### Where the data comes from
+
+The page reads a day's items from `/api/camera/items` and the days that have footage from `/api/camera/days`, and the browser loads each video and image from under `/footage`. The routes are in the [server reference](../calendar-server/reference.md#endpoints).
 
 ## Repeating events
 
@@ -144,3 +195,5 @@ Every change is saved under the name the device is registered to. The page sends
 ## Checked and unchecked
 
 Checked by the tests in `web/src/views/` and `web/src/editing/`, which run under jsdom (a simulated browser) against an in-memory fake of the API. Checked once in headless Chrome, with the built stylesheet and mock data in the light theme: the bars and rows of the month at 1280 and 768 px, of the week at 1280 px and of the phone month at 390 px, and "Last changed by" on the day row at 768 px. Unchecked: the repeat mark and the rule line in any real browser, because they were checked only under jsdom. Unchecked: the look of the form's date and time fields and their "Clear" buttons in any real browser. Unchecked: the repeat fields, the custom box and the choice of what to change in any real browser, at any width, and whether nothing moves while typing in them, because they were checked only under jsdom. Unchecked: the wrapping of the weekday toggles at 320 px. Unchecked: the screens against the real server in a real browser, and the keyboard behaviour in real browsers. Unchecked: the layouts in a real phone or tablet browser, see the [responsive layout overview](../responsive-layout/overview.md).
+
+The camera parts were read from the code in `web/src/views/` and `web/src/hooks/`, and the code was written with tests under jsdom. Unchecked: nothing in the camera day was compared in a browser against the design files at 1440, 768 and 390 px, because the design review comes in a later task of this change. Unchecked: the real camera and a real Raspberry Pi. Unchecked: playing a real video in a real browser, so the player, the length of a bar and the "Can't play this file" message are untried there.

@@ -2,6 +2,7 @@ import { Button } from "../components";
 import { formatDate, isSameDay, weekDays } from "../lib/calendarDates";
 import { eventKey, groupByDay, toDayKey } from "../lib/groupByDay";
 import { inLanes, weekLanes, weekRun } from "../lib/lanes";
+import { CameraMark, withFootageName, type FootageDays } from "./CameraMark";
 import { EventButton, EventGap } from "./EventButton";
 import type { ViewProps } from "./types";
 import "./WeekView.css";
@@ -11,9 +12,11 @@ const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 export type WeekViewProps = ViewProps & {
   /** True while the week was never read, so it is not called empty. */
   isUnread?: boolean;
+  /** The days with camera footage, which get a mark; absent while the feed is not on. */
+  footageDays?: FootageDays;
 };
 
-export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, isUnread = false }: WeekViewProps) {
+export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent, isUnread = false, footageDays }: WeekViewProps) {
   const byDay = groupByDay(events);
   const days = weekDays(date);
   const segments = weekLanes(byDay, days[0]);
@@ -32,6 +35,7 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
       <div className="week-view__columns">
         {days.map((day, column) => {
           const label = formatDate(day);
+          const hasFootage = footageDays?.has(toDayKey(day)) ?? false;
           const columnClass = isSameDay(day, date) ? "week-view__day week-view__day--selected" : "week-view__day";
           const numberClass = isSameDay(day, today) ? "week-view__date week-view__date--today" : "week-view__date";
           return (
@@ -43,13 +47,14 @@ export function WeekView({ events, date, onSelectDate, onSelectEvent, onAddEvent
                 <button
                   type="button"
                   className={numberClass}
-                  aria-label={label}
+                  aria-label={withFootageName(label, hasFootage)}
                   aria-current={isSameDay(day, today) ? "date" : undefined}
                   aria-pressed={isSameDay(day, date)}
                   onClick={() => onSelectDate(day)}
                 >
                   {day.getDate()}
                 </button>
+                {hasFootage && <CameraMark />}
               </h3>
               <ul aria-label={`Events on ${label}`} className="week-view__events">
                 {inLanes(byDay.get(toDayKey(day)) ?? [], segments).map((item, lane) =>

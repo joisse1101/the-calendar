@@ -7,6 +7,8 @@ export type View = (typeof VIEWS)[number];
 export interface SelectorOption<T extends string> {
   value: T;
   label: string;
+  /** A choice that cannot be made now, such as a filter that would show nothing. */
+  disabled?: boolean;
 }
 
 const VIEW_OPTIONS: ReadonlyArray<SelectorOption<View>> = [
@@ -45,8 +47,12 @@ export function ViewSelector<T extends string = View>({
     refs.current.get(next)?.focus();
   }
 
+  /** Moves to the next choice that is not disabled, wrapping round; stays put when there is none. */
   function step(offset: number) {
-    select(options[(tabbable + offset + options.length) % options.length].value);
+    for (let distance = 1; distance <= options.length; distance++) {
+      const candidate = options[(((tabbable + offset * distance) % options.length) + options.length) % options.length];
+      if (!candidate.disabled) return select(candidate.value);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -79,6 +85,7 @@ export function ViewSelector<T extends string = View>({
             type="button"
             role="radio"
             aria-checked={option.value === value}
+            disabled={option.disabled}
             tabIndex={index === tabbable ? 0 : -1}
             ref={(el) => {
               if (el) refs.current.set(option.value, el);

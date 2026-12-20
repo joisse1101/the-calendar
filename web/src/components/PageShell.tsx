@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useViewport } from "../hooks/useViewport";
 import { IconButton } from "./IconButton";
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
+import { ArrowLeftIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { Button } from "./Button";
 import { OfflineBanner } from "./OfflineBanner";
 import "./PageShell.css";
@@ -11,6 +11,8 @@ export interface PeriodNavigation {
   onPrevious: () => void;
   onNext: () => void;
   onToday: () => void;
+  /** What a step moves by, which Previous and Next then name: "day" gives "Previous day". */
+  unit?: string;
 }
 
 export interface PageShellProps {
@@ -18,6 +20,8 @@ export interface PageShellProps {
   title: string;
   /** Previous, Next and Today; left out where there is no period to move. */
   navigation?: PeriodNavigation;
+  /** A phone screen opened from the calendar: a back arrow, named `label`, leads the header. */
+  back?: { label: string; onBack: () => void };
   /** The view selector. */
   views?: ReactNode;
   /** The profile control; tablet and desktop only. */
@@ -31,7 +35,11 @@ export interface PageShellProps {
   children?: ReactNode;
 }
 
-export function PageShell({ title, navigation, views, account, action, aside, offline, children }: PageShellProps) {
+function stepLabel(direction: "Previous" | "Next", unit: string | undefined): string {
+  return unit ? `${direction} ${unit}` : direction;
+}
+
+export function PageShell({ title, navigation, back, views, account, action, aside, offline, children }: PageShellProps) {
   const isPhone = useViewport() === "phone";
   return (
     <div className="page-shell">
@@ -41,12 +49,17 @@ export function PageShell({ title, navigation, views, account, action, aside, of
           <span>The Calendar</span>
         </div>
         <div className="page-shell__nav">
+          {back && (
+            <IconButton label={back.label} className="page-shell__back" onClick={back.onBack}>
+              <ArrowLeftIcon />
+            </IconButton>
+          )}
           {navigation && (
             <>
-              <IconButton label="Previous" onClick={navigation.onPrevious}>
+              <IconButton label={stepLabel("Previous", navigation.unit)} onClick={navigation.onPrevious}>
                 <ChevronLeftIcon />
               </IconButton>
-              <IconButton label="Next" onClick={navigation.onNext}>
+              <IconButton label={stepLabel("Next", navigation.unit)} onClick={navigation.onNext}>
                 <ChevronRightIcon />
               </IconButton>
             </>

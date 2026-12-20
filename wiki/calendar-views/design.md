@@ -66,6 +66,20 @@ The filter lives in the calendar page, which works out the shown events once and
 
 `web/src/views/PeopleFilterButton.tsx` draws the phone's button and the sheet it opens. The button takes the rest of its row and cuts a long list of names short, so changing the choice moves nothing.
 
+### The camera day and its two hooks
+
+`web/src/hooks/useCameraDays.ts` reads which dates of the visible range have footage from `/api/camera/days`, and `web/src/hooks/useCameraDay.ts` reads one day's items from `/api/camera/items`. Both go through the API client in `web/src/api/client.ts`, which checks the answer against the shared schemas. The page calls `useCameraDays` once, after `useEvents`, and passes the set of dates to Month, Week and the phone grid, so a mark cannot appear in one view and not in another. The days answer also says whether a feed is configured, so no extra request decides whether the switch and the marks show. Once it says "off", no further request is made, because a feed is set when the server starts. Once it says "on", a later failed read keeps it on, so the switch does not vanish while the server is unreachable.
+
+`useCameraDay` sorts a failed read into a state the screen has a message for: unreadable, offline or another error. A read that is still out for a new date reports "loading", so the screen never shows the previous day's items under the new date. An answer for an earlier date is dropped.
+
+The Events | Camera choice is state of `CalendarPage` and is not in the address. The date is shared, so the day arrows move both. The choice shows only while the feed is on, so a feed that is off ignores it. `web/src/views/CameraSwitch.tsx` reuses the view selector, which keeps the switch the same size on both sides. On a phone the choice opens the camera day as its own screen. `PageShell` takes a `back` prop for its arrow, and the page tells the app when that screen is open, through `onCameraScreenChange`, so `web/src/editing/CalendarApp.tsx` hides the tab bar that would sit over it.
+
+`web/src/views/CameraDay.tsx` holds the picked item as the file name together with the day, so changing the day clears the pick without an effect. Stepping works on the whole sorted list from `web/src/lib/cameraItems.ts`, and the thumbnail filter is applied only inside `CameraThumbnails`. The page steps through all items, as the change's requirement says, so a step never skips an item that the timeline still draws. The design board says the filter also changes the stepping. That is a known difference, to be decided.
+
+The pure parts are in `web/src/lib/cameraItems.ts`: the order of items, the nearest item to a point on the strip (the earlier on a tie, because the list is sorted and only a closer item replaces the best one), the file path under `/footage`, the grouping by hour and the labels. A time is read from the text of the item's time and never turned into a `Date`, so the camera's local time shows as written. The timeline gives a video a width from its length, and a video of unknown length gets none, so the stylesheet's minimum width applies. The now line shows only when the date is today.
+
+The camera day uses the keys itself: Left and Right step, and Space plays or pauses. It leaves them alone when the key comes from a control that uses it, such as the video's own controls, a button or the filter's radios, so a keyboard user is not surprised.
+
 ### Grid for the month, lists for week and day
 
 Month is an ARIA grid (rows, gridcells and arrow-key movement) because it is a two-dimensional table of days. Only one cell is in the tab order at a time (roving tabindex), so Tab leaves the grid in one step and arrows move inside it. Arrow keys, Home, End and Enter are handled only when the cell itself has focus, so events inside a cell keep their own keys. Week uses one list per day and Day uses one list, because a list gives a screen reader the item count with no extra work. The Day view shows a text for an empty day, and the Week view shows one text for an empty week, instead of a blank space.
@@ -107,3 +121,5 @@ The server takes the editor name from the registered device, so the client sends
 ## Checked and unchecked
 
 Checked against the code and tests in `web/src/`. Assumed: the fake and the real server agree on the version rule, because the fake follows the same shared types and no test runs both. Unchecked: the screens in a real browser against the real server. Unchecked: the loading bar, its delay and its announcement in a real browser and screen reader, and whether month rows grow when events arrive.
+
+The camera parts were read from the code in `web/src/views/`, `web/src/hooks/` and `web/src/lib/cameraItems.ts`. Unchecked: nothing was compared in a browser against the design files at 1440, 768 and 390 px, because the design review comes in a later task of this change. Unchecked: the real camera and a real Raspberry Pi. Unchecked: playing a real video in a real browser.

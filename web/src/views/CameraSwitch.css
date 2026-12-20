@@ -1,0 +1,11 @@
+/* A set width on a wide screen, so the switch is the same size on both sides; the full row on a phone. */
+.camera-switch {
+  flex: none;
+  width: var(--camera-switch-w);
+}
+
+@media (max-width: 639px) {
+  .camera-switch {
+    width: 100%;
+  }
+}

@@ -35,6 +35,23 @@ describe("ViewSelector", () => {
     expect(onChange).toHaveBeenCalledWith("week");
   });
 
+  test("a disabled choice cannot be picked and the arrow keys skip it", async () => {
+    const onChange = vi.fn();
+    const options = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B", disabled: true },
+      { value: "c", label: "C" },
+    ];
+    render(<ViewSelector options={options} value="a" onChange={onChange} label="Letters" />);
+
+    expect(screen.getByRole("radio", { name: "B" })).toBeDisabled();
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}");
+
+    expect(onChange).toHaveBeenCalledWith("c");
+    expect(onChange).not.toHaveBeenCalledWith("b");
+  });
+
   test("arrow keys move the selection and wrap around", async () => {
     render(<Harness />);
     await userEvent.tab();

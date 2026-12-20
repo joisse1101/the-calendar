@@ -1,5 +1,6 @@
 import {
   COLOUR_IDS,
+  cameraRangeSchema,
   compareByStart,
   deviceInputSchema,
   eventDeleteSchema,
@@ -20,6 +21,7 @@ import {
   type AdminName,
   type AdminOverview,
   type CalendarEvent,
+  type CameraItem,
   type ChangeLogEntry,
   type Colour,
   type DeviceSession,
@@ -43,6 +45,9 @@ export interface MockWrite {
 export type SeedEvent = Pick<CalendarEvent, "title" | "start" | "end"> &
   Partial<Pick<CalendarEvent, "allDay" | "people" | "timeZone" | "repeat" | "updatedBy">>;
 
+/** The feed a test sets on the mock server. */
+export type MockCamera = "off" | "unreadable" | { items: Record<string, CameraItem[]> };
+
 export interface MockServer {
   /** Drop-in replacement for fetch: `vi.stubGlobal("fetch", server.fetch)`. */
   fetch: typeof fetch;
@@ -54,7 +59,18 @@ export interface MockServer {
   writes: () => MockWrite[];
   /** Copy of the change log, newest first, as GET /api/change-log returns it. */
   changeLog: () => ChangeLogEntry[];
-  /** Number of requests received, including failed ones. */
+  /**
+   * What the camera routes answer: "off" (the default), "unreadable" (503 `feed_unreadable`), or a feed
+   * holding `items` by date, "YYYY-MM-DD". A date with no entry has no footage.
+   */
+  setCamera: (feed: MockCamera) => void;
+  /** Every request to /api/camera, as "GET /path?query". Camera requests are not in `requests`. */
+  cameraRequests: () => string[];
+  /** The next camera request answers `status` (default 500), or fails like a network error. */
+  failCameraNext: (status?: number | "network") => void;
+  /** The next camera request waits until the returned function is called. */
+  stallCameraNext: () => () => void;
+  /** Number of requests received, including failed ones, but not camera requests. */
   requestCount: () => number;
   /** Every request received, as "METHOD /path", including failed ones. */
   requests: () => string[];
@@ -197,6 +213,10 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
   const stallGates: Array<Promise<void>> = [];
   const pending: Array<"network" | number> = [];
   const received: string[] = [];
+  const cameraReceived: string[] = [];
+  const cameraPending: Array<"network" | number> = [];
+  const cameraGates: Array<Promise<void>> = [];
+  let camera: MockCamera = "off";
   let nextId = 1;
   let nextDeviceId = 1;
   let codeCount = 0;
@@ -584,6 +604,24 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     return new Response(null, { status: 204 });
   }
 
+  function cameraAnswer(url: URL): Response {
+    if (camera === "unreadable") return codedResponse(503, "feed_unreadable", "The camera folder cannot be read");
+    if (url.pathname === "/api/camera/items") {
+      const date = url.searchParams.get("date") ?? "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return errorResponse(400, "date: must be a date");
+      return jsonResponse(200, camera === "off" ? { state: "off" } : { state: "ok", items: camera.items[date] ?? [] });
+    }
+    const range = cameraRangeSchema.safeParse(Object.fromEntries(url.searchParams));
+    if (!range.success) return errorResponse(400, range.error.issues[0].message);
+    if (camera === "off") return jsonResponse(200, { state: "off" });
+    const { from, to } = range.data;
+    const { items } = camera;
+    const days = Object.keys(items)
+      .filter((date) => date >= from && date <= to && items[date].length > 0)
+      .sort();
+    return jsonResponse(200, { state: "ok", days });
+  }
+
   async function admin(path: string, method: string, init: RequestInit | undefined, caller: Caller): Promise<Response> {
     if (!caller.name.isAdmin) return codedResponse(403, "admin_required", "Only an admin can do this");
     if (path === "/api/admin/overview" && method === "GET") return jsonResponse(200, overview());
@@ -613,6 +651,8 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
       if (method === "POST") return create(init, editor);
     }
     if (url.pathname === "/api/change-log" && method === "GET") return changes(url);
+    const isCameraRoute = url.pathname === "/api/camera/items" || url.pathname === "/api/camera/days";
+    if (isCameraRoute && method === "GET") return cameraAnswer(url);
     const match = /^\/api\/events\/(\d+)$/.exec(url.pathname);
     if (match) {
       const id = Number(match[1]);
@@ -623,9 +663,29 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     return errorResponse(404, "Route not found");
   }
 
+  /** A camera request has its own record and its own forced answers, so it never takes one meant for the calendar. */
+  async function cameraFetch(url: URL, init: RequestInit | undefined, who: () => Caller | Response): Promise<Response> {
+    cameraReceived.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`);
+    const forced = cameraPending.shift();
+    if (forced === "network") {
+      throw new TypeError("Failed to fetch");
+    }
+    if (forced !== undefined) {
+      return errorResponse(forced, `Forced ${forced}`);
+    }
+    const gate = cameraGates.shift();
+    if (gate) {
+      await gate;
+    }
+    return route(url, init, who);
+  }
+
   function fetchWith(who: () => Caller | Response): typeof fetch {
     return async (input, init) => {
       const url = requestUrl(input);
+      if (url.pathname.startsWith("/api/camera/")) {
+        return cameraFetch(url, init, who);
+      }
       received.push(`${init?.method ?? "GET"} ${url.pathname}`);
       const forced = pending.shift();
       if (forced === "network") {
@@ -652,6 +712,18 @@ export function createMockServer(initial: SeedEvent[] = []): MockServer {
     seed,
     writes: () => [...writes],
     changeLog: newestFirst,
+    setCamera: (feed) => {
+      camera = feed;
+    },
+    cameraRequests: () => [...cameraReceived],
+    failCameraNext: (status = 500) => {
+      cameraPending.push(status);
+    },
+    stallCameraNext: () => {
+      let release: () => void = () => undefined;
+      cameraGates.push(new Promise<void>((resolve) => (release = resolve)));
+      return release;
+    },
     requestCount: () => received.length,
     requests: () => [...received],
     failNext: (status = 500) => {

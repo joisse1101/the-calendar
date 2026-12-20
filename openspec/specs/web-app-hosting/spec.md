@@ -17,7 +17,7 @@ When it is given a built web page, the server SHALL deliver the page, its files 
 - **THEN** the API works and `/` answers 404
 
 ### Requirement: Page addresses open the calendar
-The server SHALL answer a read of any address outside `/api` that names no file with the calendar page.
+The server SHALL answer a read of any address outside `/api` and `/footage` that names no file with the calendar page.
 
 #### Scenario: Reload on the changes route
 - **WHEN** a browser reloads `/changes`
@@ -26,6 +26,10 @@ The server SHALL answer a read of any address outside `/api` that names no file 
 #### Scenario: Missing file
 - **WHEN** a browser asks for a file under `/assets/` that does not exist
 - **THEN** the response is 404
+
+#### Scenario: Missing footage
+- **WHEN** a browser asks for an address under `/footage` that names no item
+- **THEN** the response is 404, not the calendar page
 
 ### Requirement: API answers stay JSON
 The server SHALL answer an unknown address under `/api` with the standard JSON error, never with the web page.

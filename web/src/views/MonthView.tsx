@@ -2,6 +2,7 @@ import type { KeyboardEvent } from "react";
 import { formatDate, formatMonth, isSameDay, monthGridDays } from "../lib/calendarDates";
 import { eventKey, groupByDay, toDayKey } from "../lib/groupByDay";
 import { inLanes, monthRun, weekLanes } from "../lib/lanes";
+import { CameraMark, withFootageName, type FootageDays } from "./CameraMark";
 import { EventButton, EventGap } from "./EventButton";
 import type { ViewProps } from "./types";
 import { useGridFocus } from "./useGridFocus";
@@ -14,9 +15,11 @@ const CELL_ROW_LIMIT = 3;
 export type MonthViewProps = Omit<ViewProps, "onAddEvent"> & {
   /** Called by "+N more" to open a day in full. */
   onOpenDay: (date: Date) => void;
+  /** The days with camera footage, which get a mark; absent while the feed is not on. */
+  footageDays?: FootageDays;
 };
 
-export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay }: MonthViewProps) {
+export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay, footageDays }: MonthViewProps) {
   const days = monthGridDays(date);
   const byDay = groupByDay(events);
   const today = new Date();
@@ -56,6 +59,7 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
             const rowsOfDay = inLanes(byDay.get(key) ?? [], segments);
             // Gaps count towards the rows of a cell, but not towards the events behind "+N more".
             const hiddenCount = rowsOfDay.slice(CELL_ROW_LIMIT).filter(Boolean).length;
+            const hasFootage = footageDays?.has(key) ?? false;
             const classes = ["month-view__cell"];
             if (!inMonth) classes.push("month-view__cell--outside");
             if (isSameDay(day, today)) classes.push("month-view__cell--today");
@@ -63,7 +67,7 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
               <div
                 key={key}
                 role="gridcell"
-                aria-label={formatDate(day)}
+                aria-label={withFootageName(formatDate(day), hasFootage)}
                 aria-selected={isSameDay(day, date)}
                 tabIndex={isActive ? 0 : -1}
                 className={classes.join(" ")}
@@ -74,8 +78,9 @@ export function MonthView({ events, date, onSelectDate, onSelectEvent, onOpenDay
                 }}
                 onKeyDown={(e) => onKeyDown(e, index, day)}
               >
-                <span className="month-view__day-number" aria-hidden="true">
-                  {day.getDate()}
+                <span className="month-view__dayline" aria-hidden="true">
+                  <span className="month-view__day-number">{day.getDate()}</span>
+                  {hasFootage && <CameraMark />}
                 </span>
                 <ul className="month-view__events">
                   {rowsOfDay.slice(0, CELL_ROW_LIMIT).map((item, lane) =>

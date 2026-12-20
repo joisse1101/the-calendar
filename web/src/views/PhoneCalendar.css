@@ -59,6 +59,19 @@
   box-shadow: 0 0 0 var(--focus-ring-width) var(--border-focus);
 }
 
+/* The mark sits beside the number, which keeps its place in the middle of the cell. */
+.phone-calendar__numline {
+  position: relative;
+  display: inline-flex;
+}
+
+.phone-calendar__numline .camera-mark {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translateY(-50%);
+}
+
 .phone-calendar__cell[aria-selected="true"] .phone-calendar__day[aria-current="date"] .phone-calendar__number {
   box-shadow:
     0 0 0 var(--hairline) var(--bg-surface),
