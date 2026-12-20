@@ -13,6 +13,7 @@
   position: absolute;
   top: 0;
   transform: translateX(-50%);
+  white-space: nowrap;
   font-family: var(--font-family-mono);
   font-size: var(--font-xs);
   color: var(--text-muted);

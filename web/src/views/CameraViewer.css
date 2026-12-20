@@ -108,6 +108,7 @@
 
 .camera-viewer__steps > * {
   flex: 1 1 0;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -144,6 +145,18 @@
 
 .camera-viewer__download:hover {
   color: var(--brand-text-hover);
+}
+
+/* Tablet and phone: the meta column is too narrow beside the picture, so it goes under it. */
+@media (max-width: 1023px) {
+  .camera-card.camera-viewer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .camera-viewer__stage {
+    flex: none;
+  }
 }
 
 /* Phone: the picture runs the full width, with the details under it. */

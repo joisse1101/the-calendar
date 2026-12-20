@@ -5,6 +5,11 @@ body {
   overflow-x: hidden;
 }
 
+/* Room for the scrollbar always, so a taller page does not shift the page sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: var(--font-family-body);

@@ -7,7 +7,8 @@ import { renderCameraDay, stubCameraServer } from "../test/cameraDay";
 import { setViewportWidth } from "../test/mockViewport";
 import { TestSession } from "../test/session";
 import { CalendarPage } from "./CalendarPage";
-import { CAMERA_DAY_KEY, DAY_ITEMS } from "./cameraFixtures";
+import { CAMERA_DAY, CAMERA_DAY_KEY, DAY_ITEMS } from "./cameraFixtures";
+import { CameraDay } from "./CameraDay";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -34,12 +35,36 @@ describe("the camera day while loading", () => {
   });
 });
 
+describe("the camera day's header slot", () => {
+  const renderWithLead = () => render(<CameraDay date={CAMERA_DAY} lead={(summary) => <p data-testid="lead">{summary ?? "empty"}</p>} />);
+
+  test("says Loading while the day is read, then what it holds", async () => {
+    const server = stubCameraServer(DAY_ITEMS);
+    const release = server.stallCameraNext();
+    renderWithLead();
+
+    expect(await screen.findByTestId("lead")).toHaveTextContent("Loading");
+    release();
+    await screen.findByRole("button", { name: "Image at 08:00:00" });
+    expect(screen.getByTestId("lead")).not.toHaveTextContent("Loading");
+  });
+
+  test("says Feed folder unreadable when the folder cannot be read", async () => {
+    const server = stubCameraServer(DAY_ITEMS);
+    server.setCamera("unreadable");
+    renderWithLead();
+
+    await screen.findByRole("alert");
+    expect(screen.getByTestId("lead")).toHaveTextContent("Feed folder unreadable");
+  });
+});
+
 describe("the camera day without footage", () => {
   test("shows an empty message and an empty timeline", async () => {
     stubCameraServer([]);
     renderCameraDay();
 
-    expect(await screen.findByText("No camera footage for March 4.")).toBeInTheDocument();
+    expect(await screen.findByText("No camera footage for 4 March.")).toBeInTheDocument();
     expect(screen.getByText("Footage shows up here when the feed folder has files for this day.")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /^Day timeline/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Image|Video) at / })).toBeNull();
@@ -150,7 +175,7 @@ describe("the camera day inside the calendar page", () => {
     await userEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Retry" }));
 
     await waitFor(() => expect(itemRequests(server).length).toBeGreaterThan(before));
-    expect(await screen.findByText("No camera footage for March 5.")).toBeInTheDocument();
+    expect(await screen.findByText("No camera footage for 5 March.")).toBeInTheDocument();
     expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
   });
 
@@ -159,7 +184,7 @@ describe("the camera day inside the calendar page", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(await screen.findByText("No camera footage for March 5.")).toBeInTheDocument();
+    expect(await screen.findByText("No camera footage for 5 March.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(await screen.findByRole("button", { name: "Image at 08:00:00" })).toBeInTheDocument();
   });

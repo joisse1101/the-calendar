@@ -17,7 +17,8 @@ export interface CameraDayProps {
   reloadToken?: number;
   /**
    * What stands above the camera day, such as the date's heading. It is given what the day holds,
-   * as "6 videos, 7 images" or "No footage", or null while that is not known (loading or unreadable).
+   * as "6 videos, 7 images" or "No footage", "Loading" while it is read, "Feed folder unreadable" when the
+   * folder cannot be read, or null for any other state.
    */
   lead?: (summary: string | null) => ReactNode;
 }
@@ -30,7 +31,7 @@ interface Picked {
 
 type FocusTarget = "previous" | "next";
 
-const DAY_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long" });
+const DAY_MONTH_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 /** Elements that use the arrow keys or Space themselves, so the camera day leaves those keys alone. */
 const OWN_ARROW_KEYS = "input, textarea, select, video, [contenteditable], [role='radiogroup']";
 const OWN_SPACE = `button, a, ${OWN_ARROW_KEYS}`;
@@ -86,6 +87,13 @@ export function CameraDay({ date, reloadToken = 0, lead }: CameraDayProps) {
     focusAfterStep.current = null;
   }, [selected?.name]);
 
+  /** The words in the header slot beside the date: what the day holds, or the state that stands in for it. */
+  function headerSummary(): string | null {
+    if (status === "loading") return "Loading";
+    if (status === "unreadable") return "Feed folder unreadable";
+    return camera.status === "loaded" ? summariseItems(items) : null;
+  }
+
   /** Steps through all the day's items, whatever the thumbnail filter shows; it stops at the ends. */
   function stepBy(direction: 1 | -1, isFromButton: boolean) {
     const target = items[index + direction];
@@ -123,7 +131,7 @@ export function CameraDay({ date, reloadToken = 0, lead }: CameraDayProps) {
 
   return (
     <>
-      {lead?.(camera.status === "loaded" ? summariseItems(items) : null)}
+      {lead?.(headerSummary())}
       <section aria-label={`Camera on ${label}`} className="camera-day" tabIndex={-1} onKeyDown={onKeyDown}>
         <h3 className="camera-day__sr">Camera on {label}</h3>
         {status === "loading" && (
