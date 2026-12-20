@@ -13,6 +13,7 @@ import {
   type UpdatedSeries,
 } from "./seriesWrites.js";
 
+export * from "./camera.js";
 export * from "./repeat.js";
 export * from "./seriesWrites.js";
 
@@ -176,6 +177,15 @@ export const eventRangeSchema = z
     path: ["to"],
   });
 
+/** Query of the camera days route: from and to as dates, at most RANGE_MAX_DAYS apart. */
+export const cameraRangeSchema = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine(({ from, to }) => !(Date.parse(to) - Date.parse(from) > RANGE_MAX_MS), {
+    message: `the range must be at most ${RANGE_MAX_DAYS} days`,
+    path: ["to"],
+  });
+export type CameraRange = z.infer<typeof cameraRangeSchema>;
+
 /** Query of GET /api/events/:id. */
 export const occurrenceQuerySchema = z.object({ occurrenceDate: z.iso.date().optional() });
 
@@ -306,6 +316,7 @@ export const errorCodeSchema = z.enum([
   "colour_taken",
   "code_invalid",
   "code_attempts",
+  "feed_unreadable",
   "internal",
 ]);
 
